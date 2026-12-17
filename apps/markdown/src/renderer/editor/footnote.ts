@@ -96,11 +96,15 @@ export function tokenizeFootnoteDefinition(
  * true line start when a paragraph is being cut — is skipped.
  */
 export function footnoteDefStart(src: string): number {
-  let br = src.indexOf('\n')
+  // marked probes one paragraph at a time: stop at the first blank line so a
+  // document without definitions in this paragraph is not scanned to EOF
+  const blank = /\r?\n[ \t]*\r?\n/.exec(src)
+  const windowSrc = blank ? src.slice(0, blank.index) : src
+  let br = windowSrc.indexOf('\n')
   while (br >= 0) {
     const lineStart = br + 1
-    const next = src.indexOf('\n', lineStart)
-    const line = src.slice(lineStart, next < 0 ? undefined : next)
+    const next = windowSrc.indexOf('\n', lineStart)
+    const line = windowSrc.slice(lineStart, next < 0 ? undefined : next)
     if (DEF_OPEN_RE.test(line)) return lineStart
     br = next
   }

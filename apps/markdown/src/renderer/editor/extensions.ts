@@ -4,9 +4,8 @@ import { Table, TableKit } from '@tiptap/extension-table'
 import { OrderedList, TaskList } from '@tiptap/extension-list'
 import { LooseBulletList, LooseOrderedList, LooseTaskList } from './looseLists'
 import { CodeBlock } from '@tiptap/extension-code-block'
-import { ReactNodeViewRenderer } from '@tiptap/react'
 import { Placeholder } from '@tiptap/extensions'
-import { CodeBlockView } from './CodeBlockView'
+import { createCodeBlockNodeView } from './CodeBlockView'
 import { ImageAwareLink, LocalImage } from './localImage'
 import { HtmlAnchor } from './htmlAnchor'
 import { LinkFollow, type LinkFollowOptions } from './linkFollow'
@@ -113,7 +112,7 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
     }),
     CodeBlock.extend({
       addNodeView() {
-        return ReactNodeViewRenderer(CodeBlockView)
+        return createCodeBlockNodeView
       },
       // the stock handler only takes a fence at column 0; CommonMark allows 1-3 spaces
       parseMarkdown: (token, h) => {

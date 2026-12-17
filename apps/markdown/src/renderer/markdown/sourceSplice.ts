@@ -43,6 +43,8 @@ export interface SourceMap {
   units: Unit[]
   /** JSON keys of the document's top-level nodes when the source was loaded */
   keys: string[]
+  /** top-level nodes the keys were built from, for reference-equality fast paths */
+  nodes?: PmNode[]
   /** whether the source ended with a newline */
   finalNewline: boolean
   /** the document's majority conventions, for blocks that are new */
@@ -57,8 +59,16 @@ function isEmptyParagraph(node: PmNode): boolean {
   return node.type.name === 'paragraph' && node.childCount === 0
 }
 
+/** Immutable ProseMirror nodes keep one JSON key: unchanged blocks never re-stringify. */
+const nodeKeyCache = new WeakMap<PmNode, string>()
+
 function nodeKey(node: PmNode): string {
-  return JSON.stringify(node.toJSON())
+  let key = nodeKeyCache.get(node)
+  if (key === undefined) {
+    key = JSON.stringify(node.toJSON())
+    nodeKeyCache.set(node, key)
+  }
+  return key
 }
 
 function lex(editor: Editor, source: string): MarkedToken[] | null {
@@ -169,6 +179,13 @@ export function buildSourceMap(editor: Editor, doc: PmNode, source: string): Sou
 
   const tokens = splitAbsorbedBlankLines(rawTokens)
   const nonSpace = tokens.map((t) => t.type !== 'space')
+  let firstNonSpace = -1
+  let lastNonSpace = -1
+  for (let i = 0; i < nonSpace.length; i++) {
+    if (!nonSpace[i]) continue
+    if (firstNonSpace < 0) firstNonSpace = i
+    lastNonSpace = i
+  }
   const definitions = new Map<string, string>()
   for (const token of tokens) {
     if (token.type !== 'def') continue
@@ -184,8 +201,8 @@ export function buildSourceMap(editor: Editor, doc: PmNode, source: string): Sou
     let produced: string[]
     let space = false
     if (token.type === 'space') {
-      const hasPrevious = nonSpace.slice(0, i).some(Boolean)
-      const hasNext = nonSpace.slice(i + 1).some(Boolean)
+      const hasPrevious = firstNonSpace >= 0 && firstNonSpace < i
+      const hasNext = lastNonSpace > i
       produced = new Array<string>(implicitParagraphs(token.raw, hasPrevious, hasNext)).fill(
         'paragraph',
       )
@@ -239,41 +256,67 @@ export function buildSourceMap(editor: Editor, doc: PmNode, source: string): Sou
   }
   if (types.length !== doc.childCount) return null
   const keys: string[] = []
+  const nodes: PmNode[] = []
   for (let i = 0; i < doc.childCount; i++) {
     const child = doc.child(i)
     if (child.type.name !== types[i]) return null
+    nodes.push(child)
     keys.push(nodeKey(child))
   }
   return {
     units,
     keys,
+    nodes,
     finalNewline: source.endsWith('\n'),
     style: styleHintsFromTokens(rawTokens),
   }
 }
 
 /** longest common subsequence as old→new index pairs, monotonic; -1 where unmatched */
-function matchNodes(oldKeys: string[], newKeys: string[]): Int32Array {
+function matchNodes(
+  oldKeys: readonly string[],
+  oldNodes: readonly PmNode[] | undefined,
+  newNodes: readonly PmNode[],
+): Int32Array {
   const n = oldKeys.length
-  const m = newKeys.length
+  const m = newNodes.length
   const match = new Int32Array(n).fill(-1)
+  const newKeys: Array<string | undefined> = new Array(m)
+  const keyOfNew = (index: number): string => {
+    let key = newKeys[index]
+    if (key === undefined) {
+      key = nodeKey(newNodes[index]!)
+      newKeys[index] = key
+    }
+    return key
+  }
+  // Unchanged top-level nodes keep their object identity across transactions;
+  // reference equality skips nodeKey entirely for the untouched prefix/suffix.
   let prefix = 0
-  while (prefix < n && prefix < m && oldKeys[prefix] === newKeys[prefix]) {
+  while (prefix < n && prefix < m) {
+    const same =
+      (oldNodes !== undefined && oldNodes[prefix] === newNodes[prefix]) ||
+      oldKeys[prefix] === keyOfNew(prefix)
+    if (!same) break
     match[prefix] = prefix
     prefix++
   }
   let suffix = 0
-  while (
-    suffix < n - prefix &&
-    suffix < m - prefix &&
-    oldKeys[n - 1 - suffix] === newKeys[m - 1 - suffix]
-  ) {
-    match[n - 1 - suffix] = m - 1 - suffix
+  while (suffix < n - prefix && suffix < m - prefix) {
+    const oldIndex = n - 1 - suffix
+    const newIndex = m - 1 - suffix
+    const same =
+      (oldNodes !== undefined && oldNodes[oldIndex] === newNodes[newIndex]) ||
+      oldKeys[oldIndex] === keyOfNew(newIndex)
+    if (!same) break
+    match[oldIndex] = newIndex
     suffix++
   }
   const rows = n - prefix - suffix
   const cols = m - prefix - suffix
   if (rows === 0 || cols === 0 || rows * cols > MAX_LCS_CELLS) return match
+  // materialize keys only for the unmatched middle blocks that need comparing
+  for (let j = 0; j < cols; j++) keyOfNew(prefix + j)
   // classic DP over the middle; the table is small after trimming
   const width = cols + 1
   const table = new Int32Array((rows + 1) * width)
@@ -281,7 +324,7 @@ function matchNodes(oldKeys: string[], newKeys: string[]): Int32Array {
     const oldKey = oldKeys[prefix + i]
     for (let j = cols - 1; j >= 0; j--) {
       table[i * width + j] =
-        oldKey === newKeys[prefix + j]
+        oldKey === keyOfNew(prefix + j)
           ? table[(i + 1) * width + j + 1]! + 1
           : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!)
     }
@@ -289,7 +332,7 @@ function matchNodes(oldKeys: string[], newKeys: string[]): Int32Array {
   let i = 0
   let j = 0
   while (i < rows && j < cols) {
-    if (oldKeys[prefix + i] === newKeys[prefix + j]) {
+    if (oldKeys[prefix + i] === keyOfNew(prefix + j)) {
       match[prefix + i] = prefix + j
       i++
       j++
@@ -366,7 +409,7 @@ export function spliceMarkdown(editor: Editor, doc: PmNode, map: SourceMap): str
   if (!manager) return editor.getMarkdown()
   const newNodes: PmNode[] = []
   for (let i = 0; i < doc.childCount; i++) newNodes.push(doc.child(i))
-  const match = matchNodes(map.keys, newNodes.map(nodeKey))
+  const match = matchNodes(map.keys, map.nodes, newNodes)
 
   let out = ''
   let needSeparator = false

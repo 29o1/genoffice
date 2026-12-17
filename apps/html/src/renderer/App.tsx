@@ -76,7 +76,7 @@ const inTextField = (target: EventTarget | null) =>
   !!target.closest('.cm-editor, input, textarea, [contenteditable=""], [contenteditable="true"]')
 const PREVIEW_DEBOUNCE_MS = 150
 const LARGE_HTML_CHARS = 300_000
-const PREVIEW_DEBOUNCE_LARGE_MS = 450
+const PREVIEW_DEBOUNCE_LARGE_MS = 900
 const DEFAULT_ENVELOPE: Envelope = { bom: false, eol: '\n', trailingNewline: true }
 /** live style pokes are written to the source as one set_style op this long after the last change */
 const STYLE_COMMIT_MS = 600
@@ -308,6 +308,14 @@ export default function App() {
     },
     [getMap],
   )
+  const lastViewRef = useRef(view)
+  // entering preview must not wait out the debounce: flush the pending buffer right away
+  useEffect(() => {
+    const previous = lastViewRef.current
+    lastViewRef.current = view
+    if (previous === view || view !== 'preview' || status !== 'ready') return
+    if (pushedTextRef.current !== text) pushPreview(text)
+  }, [view, status, text, pushPreview])
   // push the instrumented buffer to html-preview:// and reload the frame, debounced per keystroke
   useEffect(() => {
     if (status !== 'ready' || view === 'source' || pushedTextRef.current === text) return
@@ -743,10 +751,11 @@ export default function App() {
         )
       }
       if (
-        viewRef.current === 'source' &&
+        viewRef.current !== 'preview' &&
         (c.contentLength ?? textRef.current.length) >= LARGE_HTML_CHARS
       ) {
-        if (selectedSidRef.current !== null) selectSid(null, { toPreview: false })
+        if (selectedSidRef.current !== null)
+          selectSid(null, { toPreview: viewRef.current !== 'source' })
         return
       }
       // [pos, pos+1): a cursor sitting on a boundary belongs to the element that starts there

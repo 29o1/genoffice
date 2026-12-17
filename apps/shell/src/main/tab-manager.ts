@@ -623,7 +623,8 @@ export class TabManager {
     const previous = this.tabs.find((t) => t.id === this.activeId)
     if (previous) previous.lastActiveAt = now
     target.lastActiveAt = now
-    for (const t of this.tabs) t.view?.setVisible(t.id === id)
+    if (previous && previous.id !== id) previous.view?.setVisible(false)
+    target.view?.setVisible(true)
     const bounds = this.contentBounds()
     // a bring-forward while the window is minimized or mid-restore must not
     // zero-size the view being activated (same guard as layout())

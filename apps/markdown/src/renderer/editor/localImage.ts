@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
+import type { Node as PmNode } from '@tiptap/pm/model'
 import { Image } from '@tiptap/extension-image'
 import { Link } from '@tiptap/extension-link'
 import { Paragraph } from '@tiptap/extension-paragraph'
@@ -196,6 +197,42 @@ export const LocalImage = Image.extend({
         parseHTML: (element) => unresolveImageSrc(element.getAttribute('src') ?? ''),
         renderHTML: (attrs) => ({ src: resolveImageSrc(String(attrs.src ?? '')) }),
       },
+    }
+  },
+
+  // Loading hints are view-only DOM attributes: keeping them out of
+  // `renderHTML` leaves the serialized HTML and markdown bytes untouched,
+  // while the live image loads lazily and decodes off the main path.
+  addNodeView() {
+    if (typeof document === 'undefined') return null
+    return ({ node }) => {
+      const img = document.createElement('img')
+      const sync = (value: PmNode): void => {
+        const attrs: Record<string, string> = {}
+        const src = resolveImageSrc(String(value.attrs.src ?? ''))
+        if (src) attrs.src = src
+        for (const key of ['alt', 'title', 'width', 'height'] as const) {
+          const attrValue = value.attrs[key]
+          if (attrValue !== null && attrValue !== undefined) attrs[key] = String(attrValue)
+        }
+        for (const name of ['src', 'alt', 'title', 'width', 'height']) {
+          if (!(name in attrs)) img.removeAttribute(name)
+        }
+        for (const [name, attrValue] of Object.entries(attrs)) img.setAttribute(name, attrValue)
+        img.setAttribute('loading', 'lazy')
+        img.setAttribute('decoding', 'async')
+      }
+      sync(node)
+      let current = node
+      return {
+        dom: img,
+        update(next: PmNode) {
+          if (next.type !== current.type) return false
+          current = next
+          sync(next)
+          return true
+        },
+      }
     }
   },
 

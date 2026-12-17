@@ -4,7 +4,7 @@ import {
   serializeMarkdown,
   type MarkdownSourceSnapshot,
 } from './markdown/roundtripSerializer'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import { ImageViewer, useAutoSavePref, IS_MAC_PLATFORM, isCommandKey } from '@genoffice/ui'
 import {
@@ -13,7 +13,9 @@ import {
 } from '@genoffice/electron-utils/headless-export'
 import { EditorContent, useEditor } from '@tiptap/react'
 import { FindPanel, type FindFocusRequest, type FindPanelStrings } from '@genoffice/ui'
+import { getText, getTextSerializersFromSchema } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
+import type { Node as PmNode, Schema } from '@tiptap/pm/model'
 import { TextSelection } from '@tiptap/pm/state'
 import { exportImages } from './export/imageExport'
 import type { StringKey } from './i18n/locale'
@@ -36,7 +38,6 @@ import { buildExtensions } from './editor/extensions'
 import { tiptapFindTarget } from './editor/findTarget'
 import { collectOutline, type OutlineItem } from './editor/outline'
 import {
-  computeActiveOutlinePos,
   focusReadScroller,
   headingElementAt,
   scrollHeadingElement,
@@ -58,6 +59,7 @@ import type { MarkdownTheme } from '../shared/markdown-theme'
 import { pageSizeInches, pageViewWidthPx, type MarkdownPageSize } from '../shared/markdown-page'
 import { ImageHostDialog } from './components/ImageHostDialog'
 import { OutlinePane } from './components/OutlinePane'
+import { HeadingPalette } from './components/HeadingPalette'
 import { SourcePane } from './components/SourcePane'
 import { SlashMenu, type SlashMenuHandle } from './components/SlashMenu'
 import { WikiSuggestMenu, type WikiSuggestMenuHandle } from './components/WikiSuggestMenu'
@@ -71,7 +73,7 @@ import { FrontmatterPanel } from './components/FrontmatterPanel'
 import { DOCX_MAX_IMAGE_PX, exportDocxBytes } from './export/docxExport'
 import { decodeImageDataUrl, toDocxImage } from './export/exportImage'
 import { buildPrintHtml } from './export/printHtml'
-import { diagramSvgToPng, renderDiagram } from './editor/diagrams'
+import { diagramSvgToPng, forceRenderAllDiagrams, renderDiagram } from './editor/diagrams'
 import type { DiagramLanguage } from './editor/diagrams'
 import type { ExportFormat, SaveMode } from '../shared/ipc'
 import { uiOp } from './editor/ops'
@@ -92,6 +94,15 @@ const MIN_ZOOM = 50
 const MAX_ZOOM = 200
 const ZOOM_STEP = 10
 const SOURCE_APPLY_DEBOUNCE_MS = 150
+const SPLIT_SYNC_DEBOUNCE_MS = 180
+const LARGE_DOC_SPLIT_SYNC_DEBOUNCE_MS = 450
+const LARGE_DOC_BLOCK_THRESHOLD = 250
+const LARGE_DOC_SOURCE_MAP_DELAY_MS = 3000
+const DOC_STATS_DEBOUNCE_MS = 120
+const SOURCE_MAP_IDLE_MS = 1200
+const SELECTION_STATS_DEBOUNCE_MS = 100
+const SELECTION_STATS_CHAR_CAP = 200_000
+const READING_WIDTH_STORAGE_KEY = 'mdapp.readingWidth'
 const LINK_UNFOLLOWED_KEY = {
   unsaved: 'linkNeedsSave',
   fragment: 'linkFragmentMissing',
@@ -105,6 +116,106 @@ const EMPTY_ENVELOPE: DocEnvelope = {
   eol: '\n',
   trailingNewline: true,
   bom: false,
+}
+
+type ReadingWidth = 'comfortable' | 'wide' | 'full'
+type SourceMapIdleHandle =
+  { kind: 'idle'; id: number } | { kind: 'timeout'; id: ReturnType<typeof setTimeout> }
+
+const READING_WIDTH_ORDER: readonly ReadingWidth[] = ['comfortable', 'wide', 'full']
+/** CSS width for each preset; null keeps the stylesheet default for comfortable. */
+const READING_WIDTH_CSS: Record<ReadingWidth, string | null> = {
+  comfortable: null,
+  wide: '1040px',
+  full: '100%',
+}
+const READING_WIDTH_LABEL: Record<ReadingWidth, StringKey> = {
+  comfortable: 'readingWidthComfortable',
+  wide: 'readingWidthWide',
+  full: 'readingWidthFull',
+}
+
+function readReadingWidth(): ReadingWidth {
+  const stored = localStorage.getItem(READING_WIDTH_STORAGE_KEY)
+  return stored === 'wide' || stored === 'full' ? stored : 'comfortable'
+}
+
+/** Count Unicode code points without allocating an intermediate array. */
+function countCodePoints(text: string): number {
+  let count = 0
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) i++
+    }
+    count++
+  }
+  return count
+}
+
+export function statsOf(text: string): { words: number; chars: number } {
+  return { words: countWords(text), chars: countCodePoints(text) }
+}
+
+const BLOCK_STATS = new WeakMap<PmNode, { words: number; chars: number }>()
+const TEXT_SERIALIZER_CACHE = new WeakMap<Schema, ReturnType<typeof getTextSerializersFromSchema>>()
+const BLOCK_SEPARATOR = '\n\n'
+
+function textSerializersFor(schema: Schema): ReturnType<typeof getTextSerializersFromSchema> {
+  let serializers = TEXT_SERIALIZER_CACHE.get(schema)
+  if (!serializers) {
+    serializers = getTextSerializersFromSchema(schema)
+    TEXT_SERIALIZER_CACHE.set(schema, serializers)
+  }
+  return serializers
+}
+
+/**
+ * Incremental document statistics: untouched top-level blocks hit the WeakMap.
+ * Each block's text comes from Tiptap's `getText`, and the separator count
+ * mirrors `getTextBetween` — a later top-level block adds one before itself,
+ * and a container's first direct block adds one because its document position
+ * is already past the document start.
+ */
+export function statsOfDoc(doc: PmNode, schema: Schema): { words: number; chars: number } {
+  const textSerializers = textSerializersFor(schema)
+  let words = 0
+  let chars = 0
+  let childPos = 0
+  for (let i = 0; i < doc.childCount; i++) {
+    const child = doc.child(i)
+    const pos = childPos
+    childPos += child.nodeSize
+    const serializer = textSerializers[child.type.name]
+    if (serializer) {
+      if (child.isBlock && pos > 0) chars += BLOCK_SEPARATOR.length
+      const text = serializer({
+        node: child,
+        pos,
+        parent: doc,
+        index: i,
+        range: { from: 0, to: doc.content.size },
+      })
+      const block = statsOf(text)
+      words += block.words
+      chars += block.chars
+      continue
+    }
+    let block = BLOCK_STATS.get(child)
+    if (!block) {
+      const text = getText(child, { blockSeparator: BLOCK_SEPARATOR, textSerializers })
+      block = statsOf(text)
+      BLOCK_STATS.set(child, block)
+    }
+    words += block.words
+    chars += block.chars
+    let separators = 0
+    if (child.isBlock && pos > 0) separators += 1
+    if (child.firstChild?.isBlock) separators += 1
+    chars += separators * BLOCK_SEPARATOR.length
+  }
+  return { words, chars }
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -149,6 +260,8 @@ function applyImageRewrites(
 /** Measure a document image via the DOM (the editor already displays it) */
 export { deriveAutoFileName } from './auto-file-name'
 
+const MemoEditorContent = memo(EditorContent)
+
 export default function App() {
   const { lang, t } = useI18n()
   const [status, setStatus] = useState<LoadStatus>('loading')
@@ -176,12 +289,15 @@ export default function App() {
   const [fmText, setFmText] = useState('')
   const [autoSave, setAutoSave] = useAutoSavePref('mdapp.autoSave', window.markdownApi)
   const [showFind, setShowFind] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const paletteOpenRef = useRef(false)
+  paletteOpenRef.current = paletteOpen
   const [findFocus, setFindFocus] = useState<FindFocusRequest>({ field: 'find', nonce: 0 })
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [outlineWidth, setOutlineWidth] = useState(
     () => Number(localStorage.getItem('mdapp.outlineWidth')) || undefined,
   )
-  const [activePos, setActivePos] = useState<number | null>(null)
+  const [largeDoc, setLargeDoc] = useState(false)
   const [splitRatio, setSplitRatio] = useState(() => readSplitRatio())
   const [backlinksOpen, setBacklinksOpen] = useState(false)
   const [tagsOpen, setTagsOpen] = useState(false)
@@ -202,7 +318,11 @@ export default function App() {
   // the raw pane is on screen: the source view, or the left half of Split
   const paneVisibleRef = useRef(false)
   const pendingSourceRef = useRef<string | null>(null)
+  const sourceComposingRef = useRef(false)
+  const sourceFocusCaretRef = useRef<{ start: number; end: number; value: string } | null>(null)
   const sourceApplyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const splitSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const lastSyncedRef = useRef<{ doc: PmNode; fm: string } | null>(null)
   const syncSourceFromEditorRef = useRef<() => void>(() => {})
   const [spellcheck, setSpellcheck] = useState(
     () => localStorage.getItem('mdapp.spellcheck') !== '0',
@@ -235,6 +355,7 @@ export default function App() {
     window.markdownApi.setMarkdownPageSize(size).catch(() => {})
   }
   const mdPageWidthPx = pageViewWidthPx(mdPageSize)
+  const [readingWidth, setReadingWidth] = useState<ReadingWidth>(() => readReadingWidth())
   const [viewImage, setViewImage] = useState<string | null>(null)
   useEffect(() => {
     const onEvent = (e: Event) => setViewImage((e as CustomEvent<{ src: string }>).detail.src)
@@ -249,6 +370,8 @@ export default function App() {
   const [zoom, setZoom] = useState(100)
 
   const statusRef = useRef<LoadStatus>('loading')
+  const textModeRef = useRef<TextMode>('markdown')
+  textModeRef.current = textMode
   const dirtyRef = useRef(false)
   const savingRef = useRef(false)
   const [roundTripEnabled] = useState(roundTripMarkdownEnabled)
@@ -258,9 +381,85 @@ export default function App() {
   // blocks of the text on disk paired with the editor's nodes; null until a
   // file is loaded or saved, and whenever the pairing could not be established
   const sourceMapRef = useRef<SourceMap | null>(null)
+  const pendingSourceMapRef = useRef<{ doc: PmNode; body: string } | null>(null)
+  const sourceMapIdleRef = useRef<SourceMapIdleHandle | null>(null)
+
+  const cancelSourceMapIdle = useCallback(() => {
+    const handle = sourceMapIdleRef.current
+    if (!handle) return
+    sourceMapIdleRef.current = null
+    if (handle.kind === 'idle') window.cancelIdleCallback(handle.id)
+    else clearTimeout(handle.id)
+  }, [])
+
+  /** Resolve the lazily scheduled source map before any lossless splice read. */
+  const materializeSourceMap = useCallback(
+    (current: Editor): SourceMap | null => {
+      const pending = pendingSourceMapRef.current
+      if (!pending) return sourceMapRef.current
+      pendingSourceMapRef.current = null
+      cancelSourceMapIdle()
+      sourceMapRef.current = buildSourceMap(current, pending.doc, pending.body)
+      lastSyncedRef.current = null
+      return sourceMapRef.current
+    },
+    [cancelSourceMapIdle],
+  )
+
+  /** Queue the idle source-map build; large docs wait longer so typing stays smooth. */
+  const scheduleSourceMapIdle = useCallback(() => {
+    cancelSourceMapIdle()
+    const materialize = () => {
+      sourceMapIdleRef.current = null
+      const pending = pendingSourceMapRef.current
+      const current = editorRef.current
+      if (!pending || !current || statusRef.current !== 'ready') return
+      pendingSourceMapRef.current = null
+      sourceMapRef.current = buildSourceMap(current, pending.doc, pending.body)
+    }
+    const startIdle = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(materialize, { timeout: SOURCE_MAP_IDLE_MS })
+        sourceMapIdleRef.current = { kind: 'idle', id }
+      } else {
+        const id = setTimeout(materialize, SOURCE_MAP_IDLE_MS)
+        sourceMapIdleRef.current = { kind: 'timeout', id }
+      }
+    }
+    const pending = pendingSourceMapRef.current
+    if (pending && pending.doc.childCount > LARGE_DOC_BLOCK_THRESHOLD) {
+      const id = setTimeout(() => {
+        sourceMapIdleRef.current = null
+        startIdle()
+      }, LARGE_DOC_SOURCE_MAP_DELAY_MS)
+      sourceMapIdleRef.current = { kind: 'timeout', id }
+    } else {
+      startIdle()
+    }
+  }, [cancelSourceMapIdle])
+
+  /** Defer the lexer-heavy source map build so opening and saving return immediately. */
+  const scheduleSourceMap = useCallback(
+    (doc: PmNode, body: string) => {
+      cancelSourceMapIdle()
+      sourceMapRef.current = null
+      pendingSourceMapRef.current = { doc, body }
+      lastSyncedRef.current = null
+      scheduleSourceMapIdle()
+    },
+    [cancelSourceMapIdle, scheduleSourceMapIdle],
+  )
+
+  /** Restart the large-doc idle delay whenever the user edits so typing keeps priority. */
+  const deferPendingLargeDocSourceMap = useCallback(() => {
+    const pending = pendingSourceMapRef.current
+    if (!pending || pending.doc.childCount <= LARGE_DOC_BLOCK_THRESHOLD) return
+    scheduleSourceMapIdle()
+  }, [scheduleSourceMapIdle])
+
   /** the body a save writes: unchanged blocks verbatim from disk, edited runs re-serialized */
   const bodyMarkdown = (current: Editor): string => {
-    const map = sourceMapRef.current
+    const map = materializeSourceMap(current)
     return map ? spliceMarkdown(current, current.state.doc, map) : current.getMarkdown()
   }
   const filePathRef = useRef<string | null>(null)
@@ -276,12 +475,14 @@ export default function App() {
   const slashMenuRef = useRef<SlashMenuHandle>(null)
   const wikiSuggestMenuRef = useRef<WikiSuggestMenuHandle>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const pendingJumpPosRef = useRef<number | null>(null)
+  const progressBarRef = useRef<HTMLDivElement>(null)
   const splitBodyRef = useRef<HTMLDivElement>(null)
   const sourceTextareaRef = useRef<HTMLTextAreaElement>(null)
   const splitDraggingRef = useRef(false)
   const splitActiveRef = useRef(false)
   splitActiveRef.current = splitActive
-  const activeOutlineFrameRef = useRef<number | null>(null)
+  const largeDocRef = useRef(false)
   const scrollSyncRef = useRef<ReturnType<typeof createScrollSync> | null>(null)
   if (!scrollSyncRef.current) {
     scrollSyncRef.current = createScrollSync({
@@ -294,6 +495,16 @@ export default function App() {
     () => setZoom((value) => Math.max(MIN_ZOOM, Math.round(value) - ZOOM_STEP)),
     [],
   )
+  const cycleReadingWidth = useCallback(() => {
+    setReadingWidth((previous) => {
+      const next =
+        READING_WIDTH_ORDER[
+          (READING_WIDTH_ORDER.indexOf(previous) + 1) % READING_WIDTH_ORDER.length
+        ]!
+      localStorage.setItem(READING_WIDTH_STORAGE_KEY, next)
+      return next
+    })
+  }, [])
   const zoomIn = useCallback(
     () => setZoom((value) => Math.min(MAX_ZOOM, Math.round(value) + ZOOM_STEP)),
     [],
@@ -438,10 +649,48 @@ export default function App() {
   // status-bar text statistics: Word's CJK counting rule (asian chars count
   // one by one, non-asian words by whitespace) shared with the docs status bar
   const [docStats, setDocStats] = useState<{ words: number; chars: number } | null>(null)
-  const statsOf = (text: string) => ({
-    words: countWords(text),
-    chars: Array.from(text).length,
-  })
+  const docStatsRef = useRef<{ words: number; chars: number } | null>(null)
+  const outlineRef = useRef<OutlineItem[]>([])
+  const docStatsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const selectionStatsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [selectionStats, setSelectionStats] = useState<{
+    words: number
+    chars: number
+  } | null>(null)
+
+  const applyOutline = useCallback((items: OutlineItem[]) => {
+    const previous = outlineRef.current
+    if (
+      previous.length === items.length &&
+      previous.every(
+        (item, index) =>
+          item.level === items[index]!.level &&
+          item.text === items[index]!.text &&
+          item.pos === items[index]!.pos,
+      )
+    ) {
+      return
+    }
+    outlineRef.current = items
+    setOutlineItems(items)
+  }, [])
+
+  const applyDocStats = useCallback((next: { words: number; chars: number }) => {
+    const previous = docStatsRef.current
+    if (previous && previous.words === next.words && previous.chars === next.chars) return
+    docStatsRef.current = next
+    setDocStats(next)
+  }, [])
+
+  const scheduleSplitSync = useCallback(() => {
+    if (!paneVisibleRef.current || pendingSourceRef.current !== null) return
+    if (splitSyncTimerRef.current) clearTimeout(splitSyncTimerRef.current)
+    const delay = largeDocRef.current ? LARGE_DOC_SPLIT_SYNC_DEBOUNCE_MS : SPLIT_SYNC_DEBOUNCE_MS
+    splitSyncTimerRef.current = setTimeout(() => {
+      splitSyncTimerRef.current = null
+      syncSourceFromEditorRef.current()
+    }, delay)
+  }, [])
 
   const editor = useEditor({
     extensions,
@@ -450,14 +699,102 @@ export default function App() {
     editorProps: { attributes: { class: 'doc-editor', spellcheck: String(spellcheck) } },
     // uiOnly transactions (toggle fold state) never reach the file — not dirty
     onUpdate: ({ editor: updated, transaction }) => {
-      if (!transaction.getMeta('uiOnly')) markDirty()
-      setOutlineItems(collectOutline(updated))
-      setDocStats(statsOf(updated.getText()))
-      syncSourceFromEditorRef.current()
+      if (transaction.getMeta('uiOnly')) return
+      markDirty()
+      const nextLargeDoc = updated.state.doc.childCount > LARGE_DOC_BLOCK_THRESHOLD
+      if (largeDocRef.current !== nextLargeDoc) {
+        largeDocRef.current = nextLargeDoc
+        setLargeDoc(nextLargeDoc)
+      }
+      deferPendingLargeDocSourceMap()
+      scheduleSplitSync()
+      if (docStatsTimerRef.current) clearTimeout(docStatsTimerRef.current)
+      docStatsTimerRef.current = setTimeout(() => {
+        docStatsTimerRef.current = null
+        if (textModeRef.current !== 'markdown' || statusRef.current !== 'ready') return
+        const current = editorRef.current ?? updated
+        applyOutline(collectOutline(current))
+        applyDocStats(statsOfDoc(current.state.doc, current.schema))
+      }, DOC_STATS_DEBOUNCE_MS)
     },
   })
   editorRef.current = editor
   filePathRef.current = filePath
+
+  // selection stats: debounced on selection changes, cleared as soon as the caret collapses
+  useEffect(() => {
+    if (!editor) return
+    const clearTimer = () => {
+      if (selectionStatsTimerRef.current) {
+        clearTimeout(selectionStatsTimerRef.current)
+        selectionStatsTimerRef.current = null
+      }
+    }
+    const onSelectionUpdate = () => {
+      clearTimer()
+      const { from, to, empty } = editor.state.selection
+      if (empty || to <= from) {
+        setSelectionStats((previous) => (previous === null ? previous : null))
+        return
+      }
+      selectionStatsTimerRef.current = setTimeout(() => {
+        selectionStatsTimerRef.current = null
+        if (editor.isDestroyed) return
+        const selection = editor.state.selection
+        if (selection.empty || selection.to <= selection.from) {
+          setSelectionStats(null)
+          return
+        }
+        let text = editor.state.doc.textBetween(selection.from, selection.to, '\n\n')
+        if (text.length > SELECTION_STATS_CHAR_CAP) text = text.slice(0, SELECTION_STATS_CHAR_CAP)
+        const next = statsOf(text)
+        setSelectionStats((previous) =>
+          previous && previous.words === next.words && previous.chars === next.chars
+            ? previous
+            : next,
+        )
+      }, SELECTION_STATS_DEBOUNCE_MS)
+    }
+    editor.on('selectionUpdate', onSelectionUpdate)
+    return () => {
+      editor.off('selectionUpdate', onSelectionUpdate)
+      clearTimer()
+    }
+  }, [editor])
+
+  // reading progress hairline: passive rAF scroll listener writing one custom property
+  useEffect(() => {
+    if (sourceMode || !view.canvasVisible) return
+    const scroller = scrollRef.current
+    const bar = progressBarRef.current
+    if (!scroller || !bar) return
+    let frame: number | null = null
+    const update = () => {
+      frame = null
+      const max = scroller.scrollHeight - scroller.clientHeight
+      const ratio = max > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / max)) : 0
+      bar.style.setProperty('--md-progress', String(ratio))
+    }
+    const onScroll = () => {
+      if (frame !== null) return
+      frame = window.requestAnimationFrame(update)
+    }
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(() => onScroll()) : null
+    if (observer) {
+      observer.observe(scroller)
+      const page = scroller.querySelector<HTMLElement>('.doc-page')
+      if (page) observer.observe(page)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    // Measure on the next frame so opening never forces a synchronous full-document layout.
+    frame = window.requestAnimationFrame(update)
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      observer?.disconnect()
+      if (frame !== null) window.cancelAnimationFrame(frame)
+    }
+  }, [sourceMode, status, view.canvasVisible, viewMode, readingWidth, zoom, mdPageSize, largeDoc])
 
   useEffect(() => {
     localStorage.setItem('mdapp.spellcheck', spellcheck ? '1' : '0')
@@ -470,37 +807,12 @@ export default function App() {
     if (outlineWidth) localStorage.setItem('mdapp.outlineWidth', String(outlineWidth))
   }, [outlineWidth])
 
-  // rAF-throttled outline scroll spy: the active heading follows the scroller
+  // source files have no block document, so large-doc containment never applies
   useEffect(() => {
-    if (!outlineOpen || !view.canvasVisible) {
-      setActivePos(null)
-      return
-    }
-    const scroller = scrollRef.current
-    if (!scroller) return
-    const update = () => {
-      const current = editorRef.current
-      if (!current) return
-      const next = computeActiveOutlinePos(scroller, current, outlineItems)
-      setActivePos((previous) => (previous === next ? previous : next))
-    }
-    const onScroll = () => {
-      if (activeOutlineFrameRef.current !== null) return
-      activeOutlineFrameRef.current = window.requestAnimationFrame(() => {
-        activeOutlineFrameRef.current = null
-        update()
-      })
-    }
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    update()
-    return () => {
-      scroller.removeEventListener('scroll', onScroll)
-      if (activeOutlineFrameRef.current !== null) {
-        window.cancelAnimationFrame(activeOutlineFrameRef.current)
-        activeOutlineFrameRef.current = null
-      }
-    }
-  }, [editor, outlineItems, outlineOpen, view.canvasVisible, viewMode, sourceMode, status])
+    if (!sourceMode) return
+    largeDocRef.current = false
+    setLargeDoc(false)
+  }, [sourceMode])
 
   useEffect(() => () => scrollSyncRef.current?.dispose(), [])
   const baseTiptapTarget = useMemo(() => (editor ? tiptapFindTarget(editor) : null), [editor])
@@ -542,22 +854,39 @@ export default function App() {
       diskTextRef.current = raw
       overwriteRef.current = false
       setDiskNotice(null)
+      if (docStatsTimerRef.current) {
+        clearTimeout(docStatsTimerRef.current)
+        docStatsTimerRef.current = null
+      }
+      if (selectionStatsTimerRef.current) {
+        clearTimeout(selectionStatsTimerRef.current)
+        selectionStatsTimerRef.current = null
+      }
+      setSelectionStats(null)
       const mode = textModeForPath(path)
       setTextMode(mode)
       if (sourceApplyTimerRef.current) clearTimeout(sourceApplyTimerRef.current)
       sourceApplyTimerRef.current = null
+      if (splitSyncTimerRef.current) clearTimeout(splitSyncTimerRef.current)
+      splitSyncTimerRef.current = null
       pendingSourceRef.current = null
+      lastSyncedRef.current = null
       setSourceViewOpen(false)
       if (isSourceMode(mode)) {
         // source files keep their own bytes; the block editor never sees them
         const { text, format } = readSourceText(raw)
         sourceTextRef.current = text
         sourceFormatRef.current = format
-        setDocStats(statsOf(text))
+        sourceMapRef.current = null
+        pendingSourceMapRef.current = null
+        cancelSourceMapIdle()
+        largeDocRef.current = false
+        setLargeDoc(false)
+        applyDocStats(statsOf(text))
         setFilePath(path)
         setFmText('')
         setFmOpen(false)
-        setOutlineItems([])
+        applyOutline([])
         return
       }
       const envelope = parseDocText(raw)
@@ -569,21 +898,32 @@ export default function App() {
       editor
         ?.chain()
         .setMeta('addToHistory', false)
-        .setContent(body, { contentType: 'markdown' })
+        .setContent(body, { contentType: 'markdown', emitUpdate: false })
         .setTextSelection(1)
         .run()
       if (editor) {
-        sourceMapRef.current = buildSourceMap(editor, editor.state.doc, body)
+        const nextLargeDoc = editor.state.doc.childCount > LARGE_DOC_BLOCK_THRESHOLD
+        largeDocRef.current = nextLargeDoc
+        setLargeDoc(nextLargeDoc)
+        scheduleSourceMap(editor.state.doc, body)
+        applyOutline(collectOutline(editor))
+        applyDocStats(statsOfDoc(editor.state.doc, editor.schema))
         originalSourceRef.current = roundTripEnabled
           ? captureMarkdownSource(raw, envelope, editor.state.doc)
           : undefined
+      } else {
+        sourceMapRef.current = null
+        pendingSourceMapRef.current = null
+        cancelSourceMapIdle()
+        largeDocRef.current = false
+        setLargeDoc(false)
       }
       setFilePath(path)
       const inner = frontmatterInner(envelope.frontmatter)
       setFmText(inner)
       setFmOpen(inner !== '')
     },
-    [editor, roundTripEnabled],
+    [applyDocStats, applyOutline, cancelSourceMapIdle, editor, roundTripEnabled, scheduleSourceMap],
   )
 
   useEffect(() => {
@@ -706,24 +1046,49 @@ export default function App() {
     const applied = applySourceText(current, text)
     envelopeRef.current = applied.envelope
     sourceMapRef.current = applied.sourceMap
+    pendingSourceMapRef.current = null
+    cancelSourceMapIdle()
+    lastSyncedRef.current = null
     const inner = frontmatterInner(applied.envelope.frontmatter)
     setFmText(inner)
     // surface a frontmatter block that just appeared, but leave a panel the
     // user closed on purpose closed
     if (inner && !hadFrontmatter) setFmOpen(true)
-  }, [])
+  }, [cancelSourceMapIdle])
+
+  /** Sync the source pane from the editor now; returns whether the pane is current. */
+  const flushEditorToSource = useCallback((): boolean => {
+    if (splitSyncTimerRef.current) {
+      clearTimeout(splitSyncTimerRef.current)
+      splitSyncTimerRef.current = null
+    }
+    if (!paneVisibleRef.current || pendingSourceRef.current !== null) return false
+    const current = editorRef.current
+    if (!current || statusRef.current !== 'ready') return false
+    const fm = envelopeRef.current.frontmatter
+    const last = lastSyncedRef.current
+    if (last && last.doc === current.state.doc && last.fm === fm) return true
+    const text = currentFileText()
+    if (text === null) return false
+    lastSyncedRef.current = { doc: current.state.doc, fm }
+    setSourceText((prev) => (prev === text ? prev : text))
+    return true
+  }, [currentFileText])
 
   const openSource = useCallback(() => {
     if (sourceMode) return
     // flush any pending Split keystroke before re-reading the document
     flushSource()
-    const text = currentFileText()
-    if (text === null) return
-    setSourceText(text)
+    const wasPaneVisible = paneVisibleRef.current
+    paneVisibleRef.current = true
+    if (!flushEditorToSource()) {
+      paneVisibleRef.current = wasPaneVisible
+      return
+    }
     // the Find panel drives a selection in the canvas the user can no longer see
     setShowFind(false)
     setSourceViewOpen(true)
-  }, [currentFileText, flushSource, sourceMode])
+  }, [flushEditorToSource, flushSource, sourceMode])
 
   const closeSource = useCallback(() => {
     flushSource()
@@ -741,30 +1106,84 @@ export default function App() {
   // re-parse is debounced; the pane itself updates immediately.
   const onSourceChange = useCallback(
     (text: string) => {
+      sourceFocusCaretRef.current = null
       setSourceText(text)
       pendingSourceRef.current = text
-      setDocStats(statsOf(text))
+      applyDocStats(statsOf(text))
       markDirty()
       if (sourceApplyTimerRef.current) clearTimeout(sourceApplyTimerRef.current)
       sourceApplyTimerRef.current = setTimeout(flushSource, SOURCE_APPLY_DEBOUNCE_MS)
     },
-    [flushSource, markDirty],
+    [applyDocStats, flushSource, markDirty],
   )
 
   const onSourceFocusChange = useCallback(() => {
+    const textarea = sourceTextareaRef.current
+    const focused = textarea !== null && document.activeElement === textarea
+    if (!focused) sourceFocusCaretRef.current = null
+    if (focused && sourceComposingRef.current) return
+    if (focused && textarea) {
+      sourceFocusCaretRef.current = {
+        start: textarea.selectionStart,
+        end: textarea.selectionEnd,
+        value: textarea.value,
+      }
+    }
     flushSource()
-    const text = currentFileText()
-    if (text !== null) setSourceText((prev) => (prev === text ? prev : text))
-  }, [currentFileText, flushSource])
+    if (!sourceComposingRef.current) flushEditorToSource()
+  }, [flushEditorToSource, flushSource])
+
+  // Track IME composition on the raw source textarea so focus-driven value
+  // syncs never replace text mid-composition.
+  useEffect(() => {
+    const isSourceTextarea = (target: EventTarget | null) =>
+      target instanceof Element && target.classList.contains('source-textarea')
+    const onCompositionStart = (event: CompositionEvent) => {
+      if (isSourceTextarea(event.target)) sourceComposingRef.current = true
+    }
+    const onCompositionEnd = (event: CompositionEvent) => {
+      if (isSourceTextarea(event.target)) sourceComposingRef.current = false
+    }
+    document.addEventListener('compositionstart', onCompositionStart, true)
+    document.addEventListener('compositionend', onCompositionEnd, true)
+    return () => {
+      document.removeEventListener('compositionstart', onCompositionStart, true)
+      document.removeEventListener('compositionend', onCompositionEnd, true)
+    }
+  }, [])
+
+  // Restore the caret saved when focusing the pane triggered a controlled
+  // value sync, so clicking into the textarea does not jump to the end.
+  useLayoutEffect(() => {
+    const saved = sourceFocusCaretRef.current
+    if (!saved) return
+    sourceFocusCaretRef.current = null
+    const textarea = sourceTextareaRef.current
+    if (!textarea || document.activeElement !== textarea || sourceComposingRef.current) return
+    if (textarea.value === saved.value) return
+    const max = textarea.value.length
+    textarea.setSelectionRange(Math.min(saved.start, max), Math.min(saved.end, max))
+  }, [sourceText])
 
   // A programmatic edit, an external reload or (in Split) typing in the canvas
   // must show up in the pane; while the textarea is focused the user's own
   // half-typed text wins.
   syncSourceFromEditorRef.current = () => {
+    if (splitSyncTimerRef.current) {
+      clearTimeout(splitSyncTimerRef.current)
+      splitSyncTimerRef.current = null
+    }
     if (!paneVisibleRef.current || pendingSourceRef.current !== null) return
     if (document.activeElement?.classList.contains('source-textarea')) return
+    const current = editorRef.current
+    if (!current || statusRef.current !== 'ready') return
+    const fm = envelopeRef.current.frontmatter
+    const last = lastSyncedRef.current
+    if (last && last.doc === current.state.doc && last.fm === fm) return
     const text = currentFileText()
-    if (text !== null) setSourceText((prev) => (prev === text ? prev : text))
+    if (text === null) return
+    lastSyncedRef.current = { doc: current.state.doc, fm }
+    setSourceText((prev) => (prev === text ? prev : text))
   }
 
   useEffect(() => {
@@ -783,24 +1202,24 @@ export default function App() {
       const next = selectMode(prev, mode)
       if (next === prev) return
       const change = paneTransition(prev, next)
+      if (change === 'close') paneVisibleRef.current = false
       if (change === 'close' || prev.source) flushSource()
-      if (change === 'open') {
-        const text = currentFileText()
-        if (text !== null) setSourceText(text)
+      if (viewFlags(next).paneVisible) {
+        paneVisibleRef.current = true
+        flushEditorToSource()
       }
       setSourceViewOpen(false)
       setViewMode(mode)
       localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode)
     },
-    [currentFileText, flushSource, sourceMode],
+    [flushEditorToSource, flushSource, sourceMode],
   )
 
   // a document opened (or loaded) while Split is up seeds its pane
   useEffect(() => {
     if (!view.paneVisible || status !== 'ready' || pendingSourceRef.current !== null) return
-    const text = currentFileText()
-    if (text !== null) setSourceText(text)
-  }, [status, filePath, view.paneVisible, currentFileText])
+    flushEditorToSource()
+  }, [status, filePath, view.paneVisible, flushEditorToSource])
 
   // Read mode: the canvas stops taking edits; the empty uiOnly transaction lets
   // node views that select on `isEditable` re-render without dirtying the file
@@ -821,7 +1240,17 @@ export default function App() {
     focusReadScroller(scrollRef.current)
   }, [readOnly, viewMode, sourceViewOpen])
 
-  useEffect(() => () => clearTimeout(sourceApplyTimerRef.current ?? undefined), [])
+  useEffect(
+    () => () => {
+      clearTimeout(sourceApplyTimerRef.current ?? undefined)
+      if (splitSyncTimerRef.current) clearTimeout(splitSyncTimerRef.current)
+      if (docStatsTimerRef.current) clearTimeout(docStatsTimerRef.current)
+      if (selectionStatsTimerRef.current) clearTimeout(selectionStatsTimerRef.current)
+      pendingSourceMapRef.current = null
+      cancelSourceMapIdle()
+    },
+    [cancelSourceMapIdle],
+  )
 
   /** Serialize and write to disk; false when canceled/failed (caller keeps the tab open) */
   const doSave = useCallback(
@@ -873,7 +1302,8 @@ export default function App() {
           invalidateWikiHeads()
           const unchanged =
             editorRef.current?.state.doc === docAtSave &&
-            envelopeRef.current.frontmatter === fmAtSave
+            envelopeRef.current.frontmatter === fmAtSave &&
+            pendingSourceRef.current === null
           // Save As can rewrite sources absent from the visual projection (e.g. HTML).
           // Never reuse a snapshot containing paths from the previous location.
           if (result.imageRewrites?.length) originalSourceRef.current = undefined
@@ -883,20 +1313,17 @@ export default function App() {
           // the next save splices against what is now on disk: after image
           // rewrites that is writtenText paired with the rewritten document
           if (result.writtenText === undefined) {
-            sourceMapRef.current = buildSourceMap(
-              current,
-              docAtSave,
-              body ?? stripLegacyFencedDivs(parseDocText(text).body),
+            scheduleSourceMap(docAtSave, body ?? stripLegacyFencedDivs(parseDocText(text).body))
+          } else if (unchanged && editorRef.current) {
+            scheduleSourceMap(
+              editorRef.current.state.doc,
+              stripLegacyFencedDivs(parseDocText(result.writtenText).body),
             )
           } else {
-            sourceMapRef.current =
-              unchanged && editorRef.current
-                ? buildSourceMap(
-                    editorRef.current,
-                    editorRef.current.state.doc,
-                    stripLegacyFencedDivs(parseDocText(result.writtenText).body),
-                  )
-                : null
+            cancelSourceMapIdle()
+            pendingSourceMapRef.current = null
+            sourceMapRef.current = null
+            lastSyncedRef.current = null
           }
           if (
             unchanged &&
@@ -937,7 +1364,7 @@ export default function App() {
         savingRef.current = false
       }
     },
-    [flushSource, sourceMode, doSaveSource],
+    [cancelSourceMapIdle, doSaveSource, flushSource, scheduleSourceMap, sourceMode],
   )
 
   /** another program wrote the file: swap the text in, keep caret and scroll, leave undo history alone */
@@ -956,8 +1383,7 @@ export default function App() {
       }
       // an open pane (source view or Split) must reflect the reloaded text even if focused
       if (!isSourceMode(textModeForPath(path)) && paneVisibleRef.current) {
-        const text = currentFileText()
-        if (text !== null) setSourceText(text)
+        flushEditorToSource()
       } else {
         syncSourceFromEditorRef.current()
       }
@@ -977,7 +1403,7 @@ export default function App() {
       window.markdownApi.setDirty(false)
       setSaveState('idle')
     },
-    [loadFromPath, currentFileText],
+    [flushEditorToSource, loadFromPath],
   )
 
   const reloadNow = useCallback(async () => {
@@ -1028,6 +1454,7 @@ export default function App() {
               ),
             ].map((image) => image.decode().catch(() => {})),
           )
+          await forceRenderAllDiagrams(current.view.dom)
           const result = await exportImages(
             buildPrintHtml(current.view.dom, suggestedName),
             suggestedName,
@@ -1055,6 +1482,7 @@ export default function App() {
       }
       try {
         if (format === 'pdf') {
+          await forceRenderAllDiagrams(current.view.dom)
           const html = buildPrintHtml(current.view.dom, suggestedName)
           const sheet = pageSizeInches(mdPageSize)
           const result = await window.markdownApi.exportPdf({
@@ -1162,6 +1590,7 @@ export default function App() {
     frame.style.height = '0'
     frame.style.border = '0'
     try {
+      if (!sourceMode) await forceRenderAllDiagrams(current.view.dom)
       await new Promise<void>((resolve) => {
         frame.onload = () => resolve()
         frame.srcdoc = buildPrintHtml(printRoot, title)
@@ -1245,6 +1674,8 @@ export default function App() {
         while (savingRef.current) {
           await new Promise((resolve) => setTimeout(resolve, 50))
         }
+        // Apply a pending Split/Source keystroke before deciding it is clean.
+        flushSource()
         // The in-flight save may have already persisted everything.
         if (!dirtyRef.current) {
           window.markdownApi.sendCloseSaveResult(true)
@@ -1317,6 +1748,24 @@ export default function App() {
         return
       }
       const key = event.key.toLowerCase()
+      if (
+        key === 'o' &&
+        event.shiftKey &&
+        isCommandKey(event) &&
+        !event.altKey &&
+        !sourceMode &&
+        statusRef.current === 'ready'
+      ) {
+        event.preventDefault()
+        if (!paletteOpenRef.current) {
+          const current = editorRef.current
+          if (current) applyOutline(collectOutline(current))
+          setPaletteOpen(true)
+        } else {
+          setPaletteOpen(false)
+        }
+        return
+      }
       // ⌘ on the Mac, Ctrl elsewhere; on the Mac, Word's ⌃H Replace is the one
       // Control chord (⌘H is the system Hide role)
       const macReplace = IS_MAC_PLATFORM && event.ctrlKey && !event.metaKey && key === 'h'
@@ -1360,6 +1809,7 @@ export default function App() {
       window.removeEventListener('keydown', onKeyDown, true)
     }
   }, [
+    applyOutline,
     doSave,
     flushSource,
     printDoc,
@@ -1370,6 +1820,7 @@ export default function App() {
     pickViewMode,
     loadFromPath,
     reloadFromDisk,
+    sourceMode,
     t,
   ])
 
@@ -1410,19 +1861,37 @@ export default function App() {
       if (!view.canvasVisible) return
       const current = editorRef.current
       if (!current) return
+      const doc = current.state.doc
+      if (pos < 0 || pos > doc.content.size) return
+      if (doc.nodeAt(pos)?.type.name !== 'heading') {
+        applyOutline(collectOutline(current))
+        return
+      }
       if (!current.isEditable) {
         const dom = current.view.nodeDOM(pos)
         const el = dom instanceof HTMLElement ? dom : headingElementAt(current, pos)
         scrollHeadingElement(scrollRef.current, el)
+        focusReadScroller(scrollRef.current)
         return
       }
-      const selection = TextSelection.near(current.state.doc.resolve(pos))
+      const selection = TextSelection.near(doc.resolve(pos))
       current.view.dispatch(current.state.tr.setSelection(selection))
       current.view.focus()
       scrollHeadingIntoView(scrollRef.current, current, pos)
     },
-    [view.canvasVisible],
+    [applyOutline, view.canvasVisible],
   )
+
+  // A palette jump requested from the source view waits until the canvas is
+  // visible and laid out again, then lands on the heading.
+  useEffect(() => {
+    if (!view.canvasVisible) return
+    const pos = pendingJumpPosRef.current
+    if (pos === null) return
+    pendingJumpPosRef.current = null
+    const frame = window.requestAnimationFrame(() => jumpToOutline(pos))
+    return () => window.cancelAnimationFrame(frame)
+  }, [sourceViewOpen, view.canvasVisible, jumpToOutline])
 
   const fileName = filePath ? filePath.replace(/^.*[/\\]/, '') : null
   const statusText =
@@ -1435,6 +1904,8 @@ export default function App() {
           : saveState === 'saved'
             ? t('savedOk')
             : ''
+
+  const readingWidthCss = mdPageSize === 'auto' ? READING_WIDTH_CSS[readingWidth] : null
 
   const findStrings: FindPanelStrings = {
     findPlaceholder: t('findPlaceholder'),
@@ -1503,7 +1974,9 @@ export default function App() {
             onJump={jumpToOutline}
             width={outlineWidth}
             onResize={setOutlineWidth}
-            activePos={activePos}
+            editor={editor}
+            scrollRef={scrollRef}
+            layoutKey={`${viewMode}:${zoom}:${readingWidth}:${mdPageSize}`}
           />
         )}
         {backlinksOpen && !sourceMode && (
@@ -1516,6 +1989,9 @@ export default function App() {
           <TagsPane onOpen={(path) => void window.markdownApi.openSourcePath(path)} />
         )}
         <div className="app-content">
+          {!sourceMode && view.canvasVisible && (
+            <div className="md-read-progress" ref={progressBarRef} aria-hidden="true" />
+          )}
           {diskNotice && (
             <div className="disk-notice" role="status">
               <span>{t(diskNotice === 'changed' ? 'diskChangedMsg' : 'diskConflictMsg')}</span>
@@ -1585,10 +2061,14 @@ export default function App() {
                 onScroll={onCanvasScroll}
               >
                 <div
-                  className="doc-page"
+                  className={largeDoc ? 'doc-page doc-large' : 'doc-page'}
                   style={{
                     zoom: zoom / 100,
-                    ...(mdPageWidthPx ? { '--md-page-width': `${mdPageWidthPx}px` } : {}),
+                    ...(mdPageWidthPx
+                      ? { '--md-page-width': `${mdPageWidthPx}px` }
+                      : readingWidthCss
+                        ? { '--md-page-width': readingWidthCss }
+                        : {}),
                   }}
                 >
                   {fmOpen && (
@@ -1598,7 +2078,7 @@ export default function App() {
                       readOnly={readOnly}
                     />
                   )}
-                  <EditorContent editor={editor} />
+                  <MemoEditorContent editor={editor} />
                 </div>
               </div>
               {splitActive && (
@@ -1636,10 +2116,33 @@ export default function App() {
                   {t('statusChars', {
                     n: docStats.chars,
                   })}
+                  {docStats.words > 0 && (
+                    <>
+                      {' '}
+                      · {t('statusReadTime', { n: Math.max(1, Math.ceil(docStats.words / 220)) })}
+                    </>
+                  )}
+                  {selectionStats && (
+                    <>
+                      {' '}
+                      · {t('statusSelected', { w: selectionStats.words, c: selectionStats.chars })}
+                    </>
+                  )}
                 </span>
               )}
             </div>
             <div className="status-right">
+              {!sourceMode && mdPageSize === 'auto' && (
+                <button
+                  type="button"
+                  className="status-width-btn"
+                  aria-label={`${t('readingWidthTitle')}: ${t(READING_WIDTH_LABEL[readingWidth])}`}
+                  data-tip={`${t('readingWidthTitle')} · ${t(READING_WIDTH_LABEL[readingWidth])}`}
+                  onClick={cycleReadingWidth}
+                >
+                  {t(READING_WIDTH_LABEL[readingWidth])}
+                </button>
+              )}
               {statusText && (
                 <span className={`status-save status-${saveState}`}>{statusText}</span>
               )}
@@ -1686,6 +2189,20 @@ export default function App() {
           onDismiss={() => setWikiSuggestState(null)}
         />
       )}
+      <HeadingPalette
+        open={paletteOpen}
+        items={outlineItems}
+        onJump={(pos) => {
+          setPaletteOpen(false)
+          if (sourceViewOpenRef.current) {
+            pendingJumpPosRef.current = pos
+            closeSource()
+            return
+          }
+          jumpToOutline(pos)
+        }}
+        onClose={() => setPaletteOpen(false)}
+      />
       <ToastHost />
       {graphOpen && (
         <GraphView

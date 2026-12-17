@@ -168,10 +168,14 @@ export function tokenizeAlertBlock(
 
 /**
  * Offset of the first alert opening line after a newline. marked probes the
- * source minus its first character, so position 0 is never reported.
+ * source minus its first character, so position 0 is never reported. Only the
+ * current paragraph window before the first blank line is inspected so a
+ * large document of ordinary prose never scans to EOF.
  */
 export function alertBlockStart(src: string): number {
-  const match = OPEN_AFTER_BREAK_RE.exec(src)
+  const blank = /\r?\n[ \t]*\r?\n/.exec(src)
+  const windowSrc = blank ? src.slice(0, blank.index) : src
+  const match = OPEN_AFTER_BREAK_RE.exec(windowSrc)
   return match ? match.index + 1 : -1
 }
 
@@ -244,14 +248,181 @@ function alertIcon(type: AlertType): SVGSVGElement {
 
 // ── node view ──
 
+interface AlertViewHandle {
+  setEditorEditable(editable: boolean): void
+  refreshLocale(): void
+}
+
+/** editable-mode flip: above this view count, remaining views update in rAF batches */
+const ALERT_EDITABLE_SYNC_LIMIT = 32
+const ALERT_EDITABLE_BATCH_SIZE = 48
+
+/** alert views with an open type switcher; editability flips close them synchronously */
+const openAlertMenus = new Set<AlertBlockView>()
+
+function closeOpenAlertMenus(): void {
+  for (const view of [...openAlertMenus]) view.closeMenu()
+}
+
+/** One shared transaction listener per editor for every alert view in it. */
+class AlertEditableHub {
+  private readonly views = new Set<AlertViewHandle>()
+  private lastEditable: boolean
+  private disposed = false
+  private editableGeneration = 0
+  private editableFrame: number | null = null
+  private readonly onTransaction = (): void => {
+    if (this.disposed) return
+    const next = this.editor.isEditable !== false
+    if (next === this.lastEditable) return
+    this.lastEditable = next
+    if (!next) closeOpenAlertMenus()
+    this.applyEditable(next)
+  }
+
+  constructor(private readonly editor: Editor) {
+    this.lastEditable = editor.isEditable !== false
+    if (typeof editor.on === 'function') editor.on('transaction', this.onTransaction)
+  }
+
+  register(view: AlertViewHandle): void {
+    this.views.add(view)
+  }
+
+  unregister(view: AlertViewHandle): void {
+    if (!this.views.delete(view)) return
+    if (this.views.size === 0) this.dispose()
+  }
+
+  private cancelEditableBatch(): void {
+    this.editableGeneration++
+    if (this.editableFrame === null) return
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.editableFrame)
+    this.editableFrame = null
+  }
+
+  /**
+   * Flip every alert view's badge for a read/edit switch. Large documents get
+   * the first sync limit immediately so frame 0 is consistent and the rest in
+   * rAF batches, avoiding one synchronous rewrite of hundreds of badges.
+   */
+  private applyEditable(editable: boolean): void {
+    this.cancelEditableBatch()
+    if (
+      this.views.size <= ALERT_EDITABLE_SYNC_LIMIT ||
+      typeof requestAnimationFrame === 'undefined'
+    ) {
+      for (const view of this.views) view.setEditorEditable(editable)
+      return
+    }
+    const pending = this.views.values()
+    for (let i = 0; i < ALERT_EDITABLE_SYNC_LIMIT; i++) {
+      const next = pending.next()
+      if (next.done) return
+      next.value.setEditorEditable(editable)
+    }
+    const generation = this.editableGeneration
+    const flush = (): void => {
+      this.editableFrame = null
+      let applied = 0
+      while (applied < ALERT_EDITABLE_BATCH_SIZE) {
+        if (this.disposed || generation !== this.editableGeneration) return
+        const next = pending.next()
+        if (next.done) return
+        if (!this.views.has(next.value)) continue
+        next.value.setEditorEditable(editable)
+        applied++
+      }
+      if (this.disposed || generation !== this.editableGeneration) return
+      this.editableFrame = requestAnimationFrame(flush)
+    }
+    this.editableFrame = requestAnimationFrame(flush)
+  }
+
+  private dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    this.cancelEditableBatch()
+    if (typeof this.editor.off === 'function') {
+      this.editor.off('transaction', this.onTransaction)
+    }
+    if (alertHubs.get(this.editor) === this) alertHubs.delete(this.editor)
+  }
+}
+
+const alertHubs = new WeakMap<Editor, AlertEditableHub>()
+
+function alertHubFor(editor: Editor): AlertEditableHub {
+  let hub = alertHubs.get(editor)
+  if (!hub) {
+    hub = new AlertEditableHub(editor)
+    alertHubs.set(editor, hub)
+  }
+  return hub
+}
+
+// One shared lang observer for all live alerts; the callback refreshes every
+// view's localized labels once per mutation burst.
+const activeAlertViews = new Set<AlertViewHandle>()
+let alertLangObserver: MutationObserver | null = null
+let alertLangFrame: number | null = null
+
+function scheduleAlertLangFrame(): void {
+  const run = () => {
+    alertLangFrame = null
+    for (const view of activeAlertViews) view.refreshLocale()
+  }
+  if (typeof window.requestAnimationFrame === 'function') {
+    alertLangFrame = window.requestAnimationFrame(run)
+  } else {
+    alertLangFrame = window.setTimeout(run, 0)
+  }
+}
+
+function cancelAlertLangFrame(): void {
+  if (alertLangFrame === null) return
+  if (typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(alertLangFrame)
+  } else {
+    window.clearTimeout(alertLangFrame)
+  }
+  alertLangFrame = null
+}
+
+function retainAlertLocale(view: AlertViewHandle): void {
+  activeAlertViews.add(view)
+  if (
+    alertLangObserver === null &&
+    typeof MutationObserver !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    document.documentElement
+  ) {
+    alertLangObserver = new MutationObserver(() => {
+      cancelAlertLangFrame()
+      scheduleAlertLangFrame()
+    })
+    alertLangObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang'],
+    })
+  }
+}
+
+function releaseAlertLocale(view: AlertViewHandle): void {
+  activeAlertViews.delete(view)
+  if (activeAlertViews.size > 0) return
+  cancelAlertLangFrame()
+  alertLangObserver?.disconnect()
+  alertLangObserver = null
+}
+
 /**
  * Header (icon + localized title) outside the editable content; the badge
  * opens a five-way type switcher while the editor is editable. Read mode is a
  * `setEditable(false)` plus an empty transaction, which never reaches
- * `update()`, so editability is followed through the editor's transaction
- * event instead.
+ * `update()`, so editability is followed through the shared per-editor hub.
  */
-class AlertBlockView implements NodeView {
+class AlertBlockView implements NodeView, AlertViewHandle {
   dom: HTMLElement
   contentDOM: HTMLElement
   private node: PmNode
@@ -259,12 +430,11 @@ class AlertBlockView implements NodeView {
   private readonly getPos: () => number | undefined
   private readonly badge: HTMLButtonElement
   private readonly menu: HTMLElement
-  private readonly langObserver: MutationObserver | null = null
-  private langFrame: number | null = null
+  private readonly hub: AlertEditableHub
   private renderedType: AlertType | null = null
   private lastEditable: boolean | null = null
   private offDismiss: (() => void) | null = null
-  private readonly onTransaction = (): void => this.syncEditable()
+  private destroyed = false
 
   constructor(node: PmNode, editor: Editor, getPos: () => number | undefined) {
     this.node = node
@@ -284,7 +454,10 @@ class AlertBlockView implements NodeView {
     this.badge.addEventListener('mousedown', (event) => event.preventDefault())
     this.badge.addEventListener('click', (event) => {
       event.preventDefault()
-      if (!this.editor.isEditable) return
+      if (this.editor.isEditable === false) {
+        this.closeMenu()
+        return
+      }
       if (this.menu.hidden) this.openMenu()
       else this.closeMenu()
     })
@@ -309,6 +482,10 @@ class AlertBlockView implements NodeView {
       item.addEventListener('mousedown', (event) => event.preventDefault())
       item.addEventListener('click', (event) => {
         event.preventDefault()
+        if (this.editor.isEditable === false) {
+          this.closeMenu()
+          return
+        }
         this.setType(type)
         this.closeMenu()
       })
@@ -320,30 +497,19 @@ class AlertBlockView implements NodeView {
     this.contentDOM.className = 'md-alert-body'
     this.dom.append(header, this.contentDOM)
 
+    this.hub = alertHubFor(editor)
+    this.hub.register(this)
+    retainAlertLocale(this)
     this.render()
     this.syncEditable()
-    if (typeof editor.on === 'function') editor.on('transaction', this.onTransaction)
-    if (typeof MutationObserver !== 'undefined' && document.documentElement) {
-      this.langObserver = new MutationObserver(() => {
-        if (this.langFrame !== null) window.cancelAnimationFrame(this.langFrame)
-        this.langFrame = window.requestAnimationFrame(() => {
-          this.langFrame = null
-          this.render()
-          this.lastEditable = null
-          this.syncEditable()
-        })
-      })
-      this.langObserver.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['lang'],
-      })
-    }
   }
 
   private render(): void {
     const type = normalizeAlertType(this.node.attrs.type)
     this.renderedType = type
-    this.dom.className = `md-alert md-alert-${type}`
+    // Keep view-managed classes (ProseMirror-selectednode) intact on re-render.
+    for (const alertType of ALERT_TYPES) this.dom.classList.remove(`md-alert-${alertType}`)
+    this.dom.classList.add('md-alert', `md-alert-${type}`)
     this.dom.dataset.alertType = type
     const title = document.createElement('span')
     title.className = 'md-alert-title'
@@ -358,13 +524,23 @@ class AlertBlockView implements NodeView {
     }
   }
 
-  private syncEditable(): void {
-    const editable = this.editor.isEditable !== false
-    if (editable === this.lastEditable) return
+  setEditorEditable(editable: boolean): void {
+    if (this.destroyed || editable === this.lastEditable) return
     this.lastEditable = editable
     this.badge.disabled = !editable
     this.badge.title = editable ? t('alertTypeTitle') : ''
     if (!editable) this.closeMenu()
+  }
+
+  private syncEditable(): void {
+    this.setEditorEditable(this.editor.isEditable !== false)
+  }
+
+  refreshLocale(): void {
+    if (this.destroyed) return
+    this.render()
+    this.lastEditable = null
+    this.syncEditable()
   }
 
   private menuItems(): HTMLButtonElement[] {
@@ -382,6 +558,10 @@ class AlertBlockView implements NodeView {
   }
 
   private onMenuKeyDown(event: KeyboardEvent): void {
+    if (this.editor.isEditable === false) {
+      this.closeMenu()
+      return
+    }
     if (
       event.key !== 'ArrowDown' &&
       event.key !== 'ArrowUp' &&
@@ -404,8 +584,9 @@ class AlertBlockView implements NodeView {
   }
 
   private openMenu(): void {
-    if (!this.menu.hidden) return
+    if (this.editor.isEditable === false || !this.menu.hidden) return
     this.menu.hidden = false
+    openAlertMenus.add(this)
     this.badge.setAttribute('aria-expanded', 'true')
     this.offDismiss ??= installPopoverDismiss(() => this.closeMenu(), {
       inside: () => [this.badge, this.menu],
@@ -416,7 +597,8 @@ class AlertBlockView implements NodeView {
     this.focusMenuItem(checkedIndex >= 0 ? checkedIndex : 0)
   }
 
-  private closeMenu(): void {
+  closeMenu(): void {
+    openAlertMenus.delete(this)
     if (this.menu.hidden) return
     this.menu.hidden = true
     this.badge.setAttribute('aria-expanded', 'false')
@@ -425,8 +607,9 @@ class AlertBlockView implements NodeView {
   }
 
   private setType(type: AlertType): void {
+    if (this.editor.isEditable === false) return
     const pos = this.getPos()
-    if (typeof pos !== 'number' || !this.editor.isEditable) return
+    if (typeof pos !== 'number') return
     if (normalizeAlertType(this.node.attrs.type) === type) return
     const { tr } = this.editor.state
     tr.setNodeMarkup(pos, undefined, { ...this.node.attrs, type })
@@ -452,13 +635,11 @@ class AlertBlockView implements NodeView {
   }
 
   destroy(): void {
+    if (this.destroyed) return
+    this.destroyed = true
     this.closeMenu()
-    if (typeof this.editor.off === 'function') this.editor.off('transaction', this.onTransaction)
-    this.langObserver?.disconnect()
-    if (this.langFrame !== null) {
-      window.cancelAnimationFrame(this.langFrame)
-      this.langFrame = null
-    }
+    this.hub.unregister(this)
+    releaseAlertLocale(this)
   }
 }
 

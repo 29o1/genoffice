@@ -18,12 +18,16 @@ export const WIKI_EMBED_RE = /^!\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+))?\]\]/
  * `![[Note]]` an embed while `[[Note]]` stays a link.
  */
 export function wikiEmbedStart(src: string): number {
-  for (let i = 0; i < src.length - 2; i++) {
-    if (src[i] !== '!' || src[i + 1] !== '[' || src[i + 2] !== '[') continue
-    if (i > 0 && src[i - 1] === '\\') continue // `\!` is an escaped literal
-    return i
+  for (let at = 0; ;) {
+    const idx = src.indexOf('![[', at)
+    if (idx < 0) return -1
+    if (idx > 0 && src[idx - 1] === '\\') {
+      // `\!` is an escaped literal
+      at = idx + 1
+      continue
+    }
+    return idx
   }
-  return -1
 }
 
 /** media extensions an embed renders as a picture rather than a note card */

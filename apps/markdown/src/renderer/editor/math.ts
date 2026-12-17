@@ -6,6 +6,26 @@ import { BlockMath, InlineMath } from '@tiptap/extension-mathematics'
 import { openMathEditor } from './mathEdit'
 import { matchInlineMath, strictInlineMathStart } from './mathSyntax'
 
+const stockBlockMathTokenizer = BlockMath.config.markdownTokenizer!
+const stockBlockMathStart = stockBlockMathTokenizer.start as (src: string) => number
+
+/**
+ * The stock `BlockMath` start probe scans the whole remaining source for `$$`,
+ * so every block boundary on a 1 MB document walks to EOF. A display formula
+ * cannot start after a blank line; slice there before asking the stock probe.
+ */
+export const BoundedBlockMath = BlockMath.extend({
+  markdownTokenizer: {
+    name: stockBlockMathTokenizer.name,
+    level: stockBlockMathTokenizer.level,
+    start: (src: string) => {
+      const blank = /\r?\n[ \t]*\r?\n/.exec(src)
+      return stockBlockMathStart(blank ? src.slice(0, blank.index) : src)
+    },
+    tokenize: stockBlockMathTokenizer.tokenize,
+  },
+})
+
 const StrictInlineMath = InlineMath.extend({
   markdownTokenizer: {
     name: 'inlineMath',
@@ -235,5 +255,5 @@ const MathClickEdit = Extension.create({
 })
 
 export function buildMathExtensions(): AnyExtension[] {
-  return [BlockMath, StrictInlineMath, MathClickEdit]
+  return [BoundedBlockMath.configure({}), StrictInlineMath, MathClickEdit]
 }

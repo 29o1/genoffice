@@ -1,6 +1,7 @@
 import { Mark, Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
-import type { Selection } from '@tiptap/pm/state'
+import type { Selection, Transaction } from '@tiptap/pm/state'
+import { AddMarkStep, AttrStep, RemoveMarkStep } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { EditorView } from '@tiptap/pm/view'
 import type { Node as PmNode } from '@tiptap/pm/model'
@@ -31,12 +32,16 @@ export const WIKI_LINK_RE = /^\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+))?\]\]/
  * puts a wiki link in the running at all.
  */
 export function wikilinkStart(src: string): number {
-  for (let i = 0; i < src.length - 1; i++) {
-    if (src[i] !== '[' || src[i + 1] !== '[') continue
-    if (i > 0 && src[i - 1] === '\\') continue // `\[` is an escaped literal
-    return i
+  for (let at = 0; ;) {
+    const idx = src.indexOf('[[', at)
+    if (idx < 0) return -1
+    if (idx > 0 && src[idx - 1] === '\\') {
+      // `\[` is an escaped literal
+      at = idx + 1
+      continue
+    }
+    return idx
   }
-  return -1
 }
 
 /**
@@ -115,6 +120,46 @@ function wikiSpans(doc: PmNode): WikiSpan[] {
       }
     }
   })
+  return spans
+}
+
+/**
+ * Wiki spans inside one textblock, with the same literal mapping as
+ * `wikiSpans` but without walking document-wide inline descendants.
+ */
+function textblockWikiSpans(block: PmNode, blockPos: number): WikiSpan[] {
+  const spans: WikiSpan[] = []
+  const children: PmNode[] = []
+  const starts: number[] = []
+  let cursor = blockPos + 1
+  block.forEach((child) => {
+    children.push(child)
+    starts.push(cursor)
+    cursor += child.nodeSize
+  })
+  for (let i = 0; i < children.length;) {
+    if (!isWikiText(children[i])) {
+      i++
+      continue
+    }
+    let end = i + 1
+    while (end < children.length && isWikiText(children[end])) end++
+    const runStart = starts[i]!
+    let text = ''
+    for (let j = i; j < end; j++) text += children[j]!.text ?? ''
+    for (const link of wikiLiterals(text)) {
+      let pos = runStart
+      for (let j = i; j < end; j++) {
+        const nodeEnd = pos + children[j]!.nodeSize
+        const from = Math.max(pos, runStart + link.start)
+        const to = Math.min(nodeEnd, runStart + link.end)
+        if (to > from) spans.push({ raw: link.raw, from, to })
+        pos = nodeEnd
+        if (pos >= runStart + link.end) break
+      }
+    }
+    i = end
+  }
   return spans
 }
 
@@ -218,6 +263,129 @@ function markedText(node: any): string {
   return node.textContent ?? node.content?.[0]?.text ?? ''
 }
 
+/** whether an inserted slice recursively carries a wikiEmbed atom node */
+function contentHasWikiEmbed(content: unknown): boolean {
+  if (!content || typeof content !== 'object') return false
+  const candidate = content as {
+    type?: { name?: string }
+    descendants?: (f: (node: PmNode) => boolean | void) => void
+    forEach?: (f: (node: PmNode) => void) => void
+  }
+  if (candidate.type?.name === 'wikiEmbed') return true
+  if (typeof candidate.descendants === 'function') {
+    let found = false
+    candidate.descendants((node) => {
+      if (found) return false
+      if (node.type.name === 'wikiEmbed') {
+        found = true
+        return false
+      }
+      return true
+    })
+    return found
+  }
+  if (typeof candidate.forEach === 'function') {
+    let found = false
+    candidate.forEach((node) => {
+      if (found) return
+      if (contentHasWikiEmbed(node)) found = true
+    })
+    return found
+  }
+  return false
+}
+
+/** whether one textblock contains wiki syntax that a join/delete could expose */
+function textblockMayHaveWikiSyntax(block: PmNode): boolean {
+  if (block.textContent.includes('[[')) return true
+  let found = false
+  block.descendants((node) => {
+    if (found) return false
+    if (node.type.name === 'wikiEmbed') {
+      found = true
+      return false
+    }
+    return true
+  })
+  return found
+}
+
+/** whether any textblock touching a post-step range may spell wiki syntax */
+function rangeMayHaveWikiSyntax(doc: PmNode, from: number, to: number): boolean {
+  const size = doc.content.size
+  const start = Math.max(0, Math.min(size, from))
+  const end = Math.max(start, Math.min(size, to))
+  let found = false
+  const inspect = (block: PmNode): void => {
+    if (!found && textblockMayHaveWikiSyntax(block)) found = true
+  }
+  if (end > start) {
+    doc.nodesBetween(start, end, (node) => {
+      if (found) return false
+      if (node.isTextblock) {
+        inspect(node)
+        return false
+      }
+      return true
+    })
+  } else {
+    const $pos = doc.resolve(start)
+    for (let depth = $pos.depth; depth > 0; depth--) {
+      const node = $pos.node(depth)
+      if (node.isTextblock) {
+        inspect(node)
+        break
+      }
+    }
+  }
+  return found
+}
+
+/** whether a doc change inserted text containing `[`, could have joined brackets, or added a wiki mark */
+function docChangeMayAddWikiSyntax(tr: Transaction): boolean {
+  const size = tr.doc.content.size
+  for (let index = 0; index < tr.steps.length; index++) {
+    const step = tr.steps[index]!
+    if (step instanceof AttrStep) continue
+    if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) {
+      const mark = (step as unknown as { mark?: { type?: { name?: string } } }).mark
+      if (mark?.type?.name === 'wikiLink') return true
+      continue
+    }
+    const slice = step as unknown as {
+      slice?: { content?: { textContent?: string } }
+      from?: number
+      to?: number
+    }
+    // An embed is an atom node whose literal is not in textContent; any step
+    // inserting one (setContent, suggester completion, undo/redo) must resolve.
+    if (contentHasWikiEmbed(slice.slice?.content)) return true
+    const insertedText = slice.slice?.content?.textContent
+    if (
+      typeof insertedText === 'string' &&
+      (insertedText.includes('[') || insertedText.includes(']'))
+    ) {
+      return true
+    }
+    // Deleting between two existing brackets or joining split blocks can form
+    // `[[` without inserting one. Expand to the touched textblock(s) so a join
+    // at a far end of a literal is still seen.
+    if (typeof slice.from === 'number' && typeof slice.to === 'number' && slice.to > slice.from) {
+      const rest = tr.mapping.slice(index + 1)
+      const ancestor = tr.mapping.maps[index]!
+      let joined = false
+      ancestor.forEach((_oldFrom, _oldTo, newFrom, newTo) => {
+        if (joined) return
+        const from = Math.max(0, Math.min(size, rest.map(newFrom, -1)))
+        const to = Math.max(from, Math.min(size, rest.map(newTo, 1)))
+        if (rangeMayHaveWikiSyntax(tr.doc, from, to)) joined = true
+      })
+      if (joined) return true
+    }
+  }
+  return false
+}
+
 /**
  * Resolution lives in plugin state, not on the mark: a mark attribute is
  * document state, so writing the answer there would turn every resolution
@@ -241,6 +409,10 @@ export const WikiLinkResolve = Extension.create<WikiLinkOptions>({
     let generation = 0
     /** what the last resolution asked for; a pause that asks the same thing again is not a new question */
     let asked = ''
+    /** whether the latest document change could have introduced wiki syntax */
+    let lastChangeAddedBracket = true
+    /** whether the last resolver call failed, so the next edit must retry */
+    let lastFailed = false
     // embed targets the browser refused to load. The resolver walks the vault
     // root and the md-asset handler serves under that same root, so a picture
     // anywhere in the vault should load; a refusal remains possible (symlink
@@ -260,7 +432,15 @@ export const WikiLinkResolve = Extension.create<WikiLinkOptions>({
       ]
       if (raws.length === 0) {
         asked = ''
+        lastFailed = false
         if (view.isDestroyed) return
+        const current = key.getState(view.state) ?? EMPTY
+        if (
+          current.decorations === DecorationSet.empty &&
+          Object.keys(current.answers).length === 0
+        ) {
+          return
+        }
         view.dispatch(view.state.tr.setMeta(key, { decorations: DecorationSet.empty, answers: {} }))
         return
       }
@@ -276,11 +456,13 @@ export const WikiLinkResolve = Extension.create<WikiLinkOptions>({
       try {
         resolved = await options.resolve(fromPath, targets)
       } catch {
+        if (mine === generation) lastFailed = true
         return // an unavailable resolver must not break editing
       }
       // a later keystroke started a newer resolution; its answer is the current one
       if (mine !== generation || view.isDestroyed) return
       asked = question
+      lastFailed = false
       const answers: Record<string, WikiLinkResolved> = {}
       for (const raw of raws) {
         const answer = resolved[wikiTargetOf(raw)]
@@ -324,6 +506,8 @@ export const WikiLinkResolve = Extension.create<WikiLinkOptions>({
               () => {
                 const img = document.createElement('img')
                 img.className = 'wiki-embed-img'
+                img.loading = 'lazy'
+                img.decoding = 'async'
                 img.src = resolveImageSrc(answer!.path)
                 img.alt = span.inner
                 if (width !== null) img.style.width = `${width}px`
@@ -363,8 +547,13 @@ export const WikiLinkResolve = Extension.create<WikiLinkOptions>({
         key,
         state: {
           init: () => EMPTY,
-          apply: (tr, old) =>
-            tr.getMeta(key) ?? { ...old, decorations: old.decorations.map(tr.mapping, tr.doc) },
+          apply: (tr, old) => {
+            const meta = tr.getMeta(key) as WikiState | undefined
+            if (meta) return meta
+            if (tr.docChanged) lastChangeAddedBracket = docChangeMayAddWikiSyntax(tr)
+            if (!tr.docChanged || old.decorations === DecorationSet.empty) return old
+            return { ...old, decorations: old.decorations.map(tr.mapping, tr.doc) }
+          },
         },
         props: {
           decorations: (state) => (key.getState(state) ?? EMPTY).decorations,
@@ -386,10 +575,18 @@ export const WikiLinkResolve = Extension.create<WikiLinkOptions>({
           },
         },
         view: (view) => {
+          // Initial mount always resolves once so content loaded before the
+          // view existed is never missed.
           schedule(view)
           return {
             update: (v, prevState) => {
-              if (v.state.doc !== prevState.doc) schedule(v)
+              if (v.state.doc === prevState.doc) return
+              const current = key.getState(v.state) ?? EMPTY
+              const emptyState =
+                current.decorations === DecorationSet.empty &&
+                Object.keys(current.answers).length === 0
+              if (asked === '' && emptyState && !lastChangeAddedBracket && !lastFailed) return
+              schedule(v)
             },
             destroy: () => {
               if (timer) clearTimeout(timer)
@@ -440,9 +637,11 @@ export const WikiLink = Mark.create({
 })
 
 interface WikiAliasState {
-  /** hidden ranges per aliased link, recomputed on every document change */
+  /** hidden ranges per aliased link */
   links: HiddenLink[]
   decorations: DecorationSet
+  /** indices into `links` the selection currently touches (shown as syntax) */
+  touched: readonly number[]
 }
 
 interface HiddenLink {
@@ -451,7 +650,7 @@ interface HiddenLink {
   hidden: [number, number][]
 }
 
-const aliasEmpty: WikiAliasState = { links: [], decorations: DecorationSet.empty }
+const aliasEmpty: WikiAliasState = { links: [], decorations: DecorationSet.empty, touched: [] }
 
 /** exported for tests: the alias display pass owns this slice of plugin state */
 export const wikiAliasDisplayKey = new PluginKey<WikiAliasState>('wikiAliasDisplay')
@@ -462,9 +661,9 @@ export const wikiAliasDisplayKey = new PluginKey<WikiAliasState>('wikiAliasDispl
  * mark inside the brackets) is left visible — no segment spans the whole
  * literal, so hiding part of one segment could clip text the next one carries.
  */
-function hiddenLinks(doc: PmNode): HiddenLink[] {
+function hiddenLinksInSpans(spans: readonly WikiSpan[]): HiddenLink[] {
   const out: HiddenLink[] = []
-  for (const span of wikiSpans(doc)) {
+  for (const span of spans) {
     // positions come from the literal match, so a mark the edit grew past its
     // brackets contributes nothing
     if (span.to - span.from !== span.raw.length) continue
@@ -484,19 +683,164 @@ function hiddenLinks(doc: PmNode): HiddenLink[] {
   return out
 }
 
+/** one textblock's aliased links, scanning only that block */
+function hiddenLinksInBlock(block: PmNode, blockPos: number): HiddenLink[] {
+  return hiddenLinksInSpans(textblockWikiSpans(block, blockPos))
+}
+
+function hiddenLinks(doc: PmNode): HiddenLink[] {
+  const out: HiddenLink[] = []
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return true
+    out.push(...hiddenLinksInBlock(node, pos))
+    return false
+  })
+  return out
+}
+
+interface AliasTextblock {
+  readonly pos: number
+  readonly node: PmNode
+}
+
+/** Post-transaction textblocks touched by content or mark steps. */
+function aliasTouchedTextblocks(tr: Transaction): AliasTextblock[] {
+  const size = tr.doc.content.size
+  const blocks = new Map<number, PmNode>()
+  const addRange = (from: number, to: number) => {
+    const start = Math.max(0, Math.min(size, from))
+    const end = Math.max(start, Math.min(size, to))
+    if (end > start) {
+      tr.doc.nodesBetween(start, end, (node, pos) => {
+        if (node.isTextblock) {
+          blocks.set(pos, node)
+          return false
+        }
+        return true
+      })
+      return
+    }
+    const $pos = tr.doc.resolve(start)
+    for (let depth = $pos.depth; depth > 0; depth--) {
+      const node = $pos.node(depth)
+      if (node.isTextblock) {
+        blocks.set($pos.before(depth), node)
+        break
+      }
+    }
+  }
+  tr.steps.forEach((step, index) => {
+    if (step instanceof AttrStep) return
+    const rest = tr.mapping.slice(index + 1)
+    const ancestor = tr.mapping.maps[index]!
+    let ranged = false
+    ancestor.forEach((_oldFrom, _oldTo, newFrom, newTo) => {
+      ranged = true
+      addRange(Math.max(0, rest.map(newFrom, -1)), Math.min(size, rest.map(newTo, 1)))
+    })
+    if (!ranged && (step instanceof AddMarkStep || step instanceof RemoveMarkStep)) {
+      addRange(rest.map(ancestor.map(step.from, -1), -1), rest.map(ancestor.map(step.to, 1), 1))
+    }
+  })
+  return [...blocks.entries()].sort((a, b) => a[0] - b[0]).map(([pos, node]) => ({ pos, node }))
+}
+
+function mapHiddenLink(link: HiddenLink, mapping: Transaction['mapping']): HiddenLink | null {
+  const from = mapping.map(link.from, 1)
+  const to = mapping.map(link.to, -1)
+  if (to <= from || to - from !== link.to - link.from) return null
+  const hidden: [number, number][] = []
+  for (const [hiddenFrom, hiddenTo] of link.hidden) {
+    const nextFrom = mapping.map(hiddenFrom, 1)
+    const nextTo = mapping.map(hiddenTo, -1)
+    if (nextTo <= nextFrom) return null
+    hidden.push([nextFrom, nextTo])
+  }
+  return { from, to, hidden }
+}
+
+/** Indices of links the selection touches, found with a binary search over sorted links. */
+function selectionTouchedIndices(
+  links: readonly HiddenLink[],
+  selection: Selection | null | undefined,
+): number[] {
+  if (!selection || links.length === 0) return []
+  let lo = 0
+  let hi = links.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (links[mid]!.to < selection.from) lo = mid + 1
+    else hi = mid
+  }
+  const out: number[] = []
+  for (let i = lo; i < links.length; i++) {
+    const link = links[i]!
+    if (link.from > selection.to) break
+    if (selection.from <= link.to && selection.to >= link.from) out.push(i)
+  }
+  return out
+}
+
+function sameIndices(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
 /**
  * A link the selection touches shows its whole literal, as Obsidian's live
  * preview does: hidden text is otherwise still caret-reachable, and arrow keys
  * or Backspace would edit syntax the user cannot see.
  */
-function aliasDecorations(doc: PmNode, links: HiddenLink[], sel: Selection): DecorationSet {
+function aliasDecorations(
+  doc: PmNode,
+  links: readonly HiddenLink[],
+  touched: readonly number[],
+): DecorationSet {
+  if (links.length === 0) return DecorationSet.empty
   const out: Decoration[] = []
-  for (const link of links) {
-    if (sel.from <= link.to && sel.to >= link.from) continue
-    for (const [from, to] of link.hidden)
+  let touchedAt = 0
+  for (let i = 0; i < links.length; i++) {
+    if (touchedAt < touched.length && touched[touchedAt] === i) {
+      touchedAt++
+      continue
+    }
+    for (const [from, to] of links[i]!.hidden) {
       out.push(Decoration.inline(from, to, { class: 'wiki-alias-hidden' }))
+    }
   }
   return DecorationSet.create(doc, out)
+}
+
+function aliasStateForChange(tr: Transaction, old: WikiAliasState): WikiAliasState {
+  const blocks = aliasTouchedTextblocks(tr)
+  const ranges = blocks.map(({ pos, node }) => [pos, pos + node.nodeSize] as const)
+  const links: HiddenLink[] = []
+  for (const link of old.links) {
+    const mapped = mapHiddenLink(link, tr.mapping)
+    if (!mapped) continue
+    const stale = ranges.some(([start, end]) => mapped.from < end && mapped.to > start)
+    if (!stale) links.push(mapped)
+  }
+  for (const { pos, node } of blocks) {
+    links.push(...hiddenLinksInBlock(node, pos))
+  }
+  links.sort((a, b) => a.from - b.from || a.to - b.to)
+  const deduped: HiddenLink[] = []
+  for (const link of links) {
+    const previous = deduped[deduped.length - 1]
+    if (previous && previous.from === link.from && previous.to === link.to) continue
+    deduped.push(link)
+  }
+  if (deduped.length === 0 && old.links.length === 0 && old.decorations === DecorationSet.empty) {
+    return old
+  }
+  const touched = selectionTouchedIndices(deduped, tr.selection)
+  return {
+    links: deduped,
+    decorations: aliasDecorations(tr.doc, deduped, touched),
+    touched,
+  }
 }
 
 /**
@@ -516,12 +860,20 @@ export const WikiAliasDisplay = Extension.create({
         state: {
           init: (_config, state) => {
             const links = hiddenLinks(state.doc)
-            return { links, decorations: aliasDecorations(state.doc, links, state.selection) }
+            const touched = selectionTouchedIndices(links, state.selection)
+            return { links, decorations: aliasDecorations(state.doc, links, touched), touched }
           },
           apply: (tr, old) => {
-            if (!tr.docChanged && !tr.selectionSet) return old
-            const links = tr.docChanged ? hiddenLinks(tr.doc) : old.links
-            return { links, decorations: aliasDecorations(tr.doc, links, tr.selection) }
+            if (tr.docChanged) return aliasStateForChange(tr, old)
+            if (!tr.selectionSet) return old
+            if (old.links.length === 0) return old
+            const touched = selectionTouchedIndices(old.links, tr.selection)
+            if (sameIndices(touched, old.touched)) return old
+            return {
+              ...old,
+              decorations: aliasDecorations(tr.doc, old.links, touched),
+              touched,
+            }
           },
         },
         props: {

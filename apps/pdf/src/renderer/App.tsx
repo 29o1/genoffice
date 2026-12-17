@@ -463,6 +463,39 @@ const STALE_LOAD_RETRIES = 2
 const STALE_LOAD_RETRY_MS = 500
 const STALE_RELOAD_MS = 3000
 
+/** Cumulative row-top offsets in px: leading gap, then each scaled row height + gap. */
+export function rowTopsFromHeights(
+  rowHeights: readonly number[],
+  gap: number,
+  scale: number,
+): number[] {
+  const tops = new Array<number>(rowHeights.length)
+  let y = gap
+  for (let i = 0; i < rowHeights.length; i++) {
+    tops[i] = y
+    y += rowHeights[i]! * scale + gap
+  }
+  return tops
+}
+
+/** Row index at a scroll offset: the last row whose top is <= offset, or 0 when none is.
+ *  Binary search over non-decreasing row tops, matching the original linear threshold scan. */
+export function rowIndexAtOffset(rowTops: readonly number[], offset: number): number {
+  let lo = 0
+  let hi = rowTops.length - 1
+  let rowIdx = 0
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (rowTops[mid]! <= offset) {
+      rowIdx = mid
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  return rowIdx
+}
+
 export default function App() {
   const { lang, t } = useI18n()
   const collapse = useRibbonCollapse('genoffice-pdf-ribbon-collapsed', {
@@ -1974,16 +2007,6 @@ export default function App() {
     [dispSize],
   )
 
-  /** Cumulative row-top offset (with gaps), shared by scroll positioning and current-page calc */
-  const rowTop = useCallback(
-    (rowIdx: number) => {
-      let y = PAGE_GAP
-      for (let i = 0; i < rowIdx; i++) y += rowSize(rows[i]!).height * scale + PAGE_GAP
-      return y
-    },
-    [rows, rowSize, scale],
-  )
-
   /** Scale-free zoom anchor (see `captureZoomAnchor`) plus page-relative x and viewport point.
    *  Written back by a layout effect so it lands after React commits the resized pages; being
    *  scale-free, a burst of queued wheel ticks resolves against one anchor without oscillating. */
@@ -1993,6 +2016,12 @@ export default function App() {
   const rowPages = (el: HTMLElement, rowIdx: number) =>
     el.querySelectorAll(`.pdf-row[data-idx="${rowIdx}"] > .pdf-page`)
   const rowHeights = useMemo(() => rows.map((row) => rowSize(row).height), [rows, rowSize])
+  /** Cumulative row-top offsets (with gaps), shared by scroll positioning and current-page calc */
+  const rowTops = useMemo(
+    () => rowTopsFromHeights(rowHeights, PAGE_GAP, scale),
+    [rowHeights, scale],
+  )
+  const rowTop = useCallback((rowIdx: number) => rowTops[rowIdx] ?? PAGE_GAP, [rowTops])
   /** Committed layout: the native wheel listener can fire before the passive effect
    *  re-subscribes it, when its closure still holds the previous render's scale. */
   const layoutRef = useRef({ scale, rowHeights })
@@ -2157,15 +2186,11 @@ export default function App() {
     const el = scrollRef.current
     if (!el || rows.length === 0) return
     const anchor = el.scrollTop + el.clientHeight * 0.4
-    let rowIdx = 0
-    for (let i = 0; i < rows.length; i++) {
-      if (rowTop(i) <= anchor) rowIdx = i
-      else break
-    }
+    const rowIdx = rowIndexAtOffset(rowTops, anchor)
     const page = visList.indexOf(rows[rowIdx]![0]!) + 1
     setCurrentPage(page)
     setPageInput(String(page))
-  }, [rows, rowTop, visList])
+  }, [rows, rowTops, visList])
 
   const scrollToPage = (n: number) => {
     const el = scrollRef.current

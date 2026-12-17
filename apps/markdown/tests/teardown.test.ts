@@ -1,76 +1,62 @@
-import { act, createElement, type ReactElement } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Editor } from '@tiptap/core'
+import { buildExtensions } from '../src/renderer/editor/extensions'
 
-vi.mock('@tiptap/react', async () => {
-  const react = await import('react')
-  return {
-    NodeViewWrapper: ({
-      children,
-      className,
-    }: {
-      children: import('react').ReactNode
-      className?: string
-    }) => react.createElement('div', { className }, children),
-    NodeViewContent: () => react.createElement('code'),
-  }
-})
-
-import { CodeBlockView } from '../src/renderer/editor/CodeBlockView'
-
-const mountedRoots: Array<{ root: Root; container: HTMLElement }> = []
-
-function mount(element: ReactElement): { root: Root; container: HTMLElement } {
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  const root = createRoot(container)
-  act(() => root.render(element))
-  mountedRoots.push({ root, container })
-  return { root, container }
-}
-
-function unmount(root: Root): void {
-  const mounted = mountedRoots.find((entry) => entry.root === root)
-  act(() => root.unmount())
-  mounted?.container.remove()
-  if (mounted) mountedRoots.splice(mountedRoots.indexOf(mounted), 1)
-}
-
-beforeAll(() => {
-  Element.prototype.scrollTo ??= () => {}
-})
+const editors: Editor[] = []
 
 afterEach(() => {
-  for (const { root, container } of mountedRoots.splice(0)) {
-    act(() => root.unmount())
-    container.remove()
-  }
+  for (const editor of editors.splice(0)) editor.destroy()
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
-describe('CodeBlockView teardown', () => {
-  it('clears copy feedback timeout when its node view unmounts', async () => {
+function createEditor(markdown: string): { editor: Editor; host: HTMLDivElement } {
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const editor = new Editor({
+    element: host,
+    extensions: buildExtensions({
+      slashController: { onOpen() {}, onUpdate() {}, onKeyDown: () => false, onClose() {} },
+      slashItems: () => [],
+    }),
+    content: markdown,
+    contentType: 'markdown',
+  })
+  editors.push(editor)
+  return { editor, host }
+}
+
+describe('CodeBlockNodeView teardown', () => {
+  it('clears the copy feedback timeout when destroyed', async () => {
     vi.useFakeTimers()
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
       value: { writeText: vi.fn(async () => {}) },
     })
+    const { editor, host } = createEditor('```ts\nconst answer = 42\n```\n')
+    const copyBtn = host.querySelector<HTMLButtonElement>('.md-codeblock-copy')
+    expect(copyBtn).not.toBeNull()
+    copyBtn!.click()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(copyBtn!.getAttribute('data-copied')).toBe('true')
+
     const clearTimeout = vi.spyOn(window, 'clearTimeout')
-    const { root, container } = mount(
-      createElement(CodeBlockView, {
-        node: { attrs: { language: null }, textContent: 'const answer = 42' },
-        updateAttributes: vi.fn(),
-        editor: { isEditable: true },
-      } as never),
-    )
-
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>('.md-codeblock-copy')!.click()
-      await Promise.resolve()
-    })
-    unmount(root)
-
+    editor.destroy()
+    editors.splice(editors.indexOf(editor), 1)
     expect(clearTimeout).toHaveBeenCalled()
+  })
+
+  it('unregisters one shared hub and releases the shared lang observer on the last view', () => {
+    const { editor, host } = createEditor('```ts\na\n```\n\n```js\nb\n```\n')
+    expect(host.querySelectorAll('.md-codeblock')).toHaveLength(2)
+    const off = vi.spyOn(editor, 'off')
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect')
+    editor.destroy()
+    editors.splice(editors.indexOf(editor), 1)
+    expect(off).toHaveBeenCalledWith('transaction', expect.any(Function))
+    expect(off).toHaveBeenCalledWith('selectionUpdate', expect.any(Function))
+    expect(disconnect).toHaveBeenCalled()
   })
 })

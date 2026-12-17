@@ -22,7 +22,10 @@ export function applyScrollFraction(element: ScrollMetrics | null, fraction: num
   if (!element) return
   const max = element.scrollHeight - element.clientHeight
   if (!(max > 0)) return
-  element.scrollTop = Math.min(1, Math.max(0, fraction)) * max
+  const next = Math.min(1, Math.max(0, fraction)) * max
+  // skip sub-pixel no-op writes: they still fire scroll events and can re-lock the sync
+  if (Math.abs(next - element.scrollTop) < 0.5) return
+  element.scrollTop = next
 }
 
 export interface ScrollSyncOptions {
@@ -41,6 +44,7 @@ export function createScrollSync(options: ScrollSyncOptions): ScrollSyncControll
   const raf = options.raf ?? ((callback: () => void) => requestAnimationFrame(() => callback()))
   const cancelRaf = options.cancelRaf ?? ((id: number) => cancelAnimationFrame(id))
   let locked = false
+  let lockedDirection: 'source' | 'canvas' | null = null
   let frame: number | null = null
 
   const releaseLater = () => {
@@ -48,29 +52,43 @@ export function createScrollSync(options: ScrollSyncOptions): ScrollSyncControll
     frame = raf(() => {
       frame = null
       locked = false
+      lockedDirection = null
     })
   }
 
-  const sync = (from: ScrollMetrics | null, to: ScrollMetrics | null) => {
-    if (options.isPaused() || locked) return
+  const sync = (
+    direction: 'source' | 'canvas',
+    from: ScrollMetrics | null,
+    to: ScrollMetrics | null,
+  ) => {
+    if (options.isPaused()) return
+    if (locked) {
+      // the opposite pane's event is the programmatic echo of our own write;
+      // same-direction events while the lock is held are rapid user scrolls
+      // that coalesce into this frame
+      if (lockedDirection !== direction) return
+    } else {
+      locked = true
+      lockedDirection = direction
+      releaseLater()
+    }
     const fraction = scrollFraction(from)
     if (fraction === null) return
-    locked = true
-    releaseLater()
     applyScrollFraction(to, fraction)
   }
 
   return {
     fromSource(source, canvas) {
-      sync(source, canvas)
+      sync('source', source, canvas)
     },
     fromCanvas(canvas, source) {
-      sync(canvas, source)
+      sync('canvas', canvas, source)
     },
     dispose() {
       if (frame !== null) cancelRaf(frame)
       frame = null
       locked = false
+      lockedDirection = null
     },
   }
 }

@@ -890,6 +890,16 @@ export function Home() {
   // ── File search (names + indexed content); active while the box has text ──
   const [searchQuery, setSearchQuery] = useState('')
   const [searchPage, setSearchPage] = useState<FileSearchPage | null>(null)
+  // query/filter that produced the displayed page, so Enter cannot open a stale hit
+  const [searchPageQuery, setSearchPageQuery] = useState('')
+  const [searchPageFilter, setSearchPageFilter] = useState('')
+  // keyboard-highlighted search hit; -1 until the user arrows into the results
+  const [activeSearchIdx, setActiveSearchIdx] = useState(-1)
+  // path of the keyboard-active hit, so a background index refresh for the
+  // same query can re-select the same row
+  const activeHitPathRef = useRef<string | null>(null)
+  // (query, filter) key of the page currently displayed
+  const searchPageKeyRef = useRef<string | null>(null)
   const [settingsRequest, setSettingsRequest] = useState<SettingsTarget | null>(null)
   useEffect(
     () =>
@@ -1090,10 +1100,16 @@ export function Home() {
   }, [view, filter, groupFilter])
 
   const q = searchQuery.trim()
+  const searchResultsFresh =
+    searchPage !== null && searchPageQuery === q && searchPageFilter === filter
   useEffect(() => {
     if (!q) {
       searchSeq.current++
+      searchPageKeyRef.current = null
+      activeHitPathRef.current = null
       setSearchPage(null)
+      setSearchPageQuery('')
+      setSearchPageFilter('')
       return
     }
     let timer = 0
@@ -1106,7 +1122,20 @@ export function Home() {
       const ext = filter === 'all' ? undefined : filter
       void window.aiOffice.searchFiles({ q, ext, limit: 100 }).then((page) => {
         if (seq !== searchSeq.current) return
+        const key = `${q}\u0000${filter}`
+        const refreshing = searchPageKeyRef.current === key
+        searchPageKeyRef.current = key
         setSearchPage(page)
+        setSearchPageQuery(q)
+        setSearchPageFilter(filter)
+        if (refreshing && activeHitPathRef.current !== null) {
+          const idx = page.hits.findIndex((hit) => hit.path === activeHitPathRef.current)
+          if (idx < 0) activeHitPathRef.current = null
+          setActiveSearchIdx(idx)
+        } else {
+          activeHitPathRef.current = null
+          setActiveSearchIdx(-1)
+        }
         // results grow while the background index catches up
         if (page.index.pending > 0 || page.index.scanning) timer = window.setTimeout(run, 1500)
       })
@@ -1114,6 +1143,29 @@ export function Home() {
     timer = window.setTimeout(run, 150)
     return () => window.clearTimeout(timer)
   }, [q, filter])
+
+  // A new query or filter clears the keyboard selection; background refreshes
+  // of the same search keep it through activeHitPathRef.
+  useEffect(() => {
+    activeHitPathRef.current = null
+    setActiveSearchIdx(-1)
+  }, [searchQuery, filter])
+
+  // Remember the active hit by path whenever it points at a fresh result.
+  useEffect(() => {
+    if (!searchResultsFresh) return
+    if (activeSearchIdx < 0) {
+      activeHitPathRef.current = null
+      return
+    }
+    activeHitPathRef.current = searchPage?.hits[activeSearchIdx]?.path ?? null
+  }, [activeSearchIdx, searchResultsFresh, searchPage])
+
+  useEffect(() => {
+    if (activeSearchIdx < 0 || !searchResultsFresh) return
+    const row = document.getElementById(`search-result-${activeSearchIdx}`)
+    row?.scrollIntoView?.({ block: 'nearest' })
+  }, [activeSearchIdx, searchResultsFresh])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -2354,96 +2406,137 @@ export function Home() {
 
   const clearSearch = () => {
     setSearchQuery('')
+    setActiveSearchIdx(-1)
     searchInputRef.current?.focus()
   }
 
-  const renderSearchBox = () => (
-    <div className={`file-search${searchActive ? ' active' : ''}`}>
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
-        <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-      <input
-        ref={searchInputRef}
-        type="search"
-        value={searchQuery}
-        placeholder={t('searchFilesPlaceholder')}
-        aria-label={t('searchFilesPlaceholder')}
-        spellCheck={false}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        onCompositionStart={() => {
-          composingRef.current = true
-        }}
-        onCompositionEnd={(e) => {
-          composingRef.current = false
-          setSearchQuery(e.currentTarget.value)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && searchQuery) {
-            e.stopPropagation()
-            clearSearch()
-          }
-        }}
-      />
-      {searchQuery && (
-        <button className="file-search-clear" aria-label={t('searchClear')} onClick={clearSearch}>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-            <path
-              d="M2 2l8 8M10 2l-8 8"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      )}
-    </div>
-  )
-
-  const renderSearchRow = (hit: FileSearchHit) => (
-    <li
-      key={hit.path}
-      className="search-row"
-      role="button"
-      tabIndex={0}
-      onClick={() => void window.aiOffice.openPath(hit.path)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') void window.aiOffice.openPath(hit.path)
-      }}
-    >
-      <span className="recent-icon">
-        <FileBadge ext={hit.ext} size={24} />
-      </span>
-      <div className="search-main">
-        <div className="search-head">
-          <span className="search-name">{highlightText(hit.name, hit.needles)}</span>
-          <span className="search-path" title={dirOf(hit.path)}>
-            {highlightText(locationLabel(hit.path, roots), hit.needles)}
-          </span>
-        </div>
-        {hit.snippet && (
-          <p className="search-snippet">
-            {hit.snippet.map((part, i) =>
-              part.hit ? (
-                <mark key={i} className="search-hit">
-                  {part.text}
-                </mark>
-              ) : (
-                <span key={i}>{part.text}</span>
-              ),
-            )}
-          </p>
+  const renderSearchBox = () => {
+    const activeResultId =
+      searchResultsFresh && activeSearchIdx >= 0 && activeSearchIdx < (searchPage?.hits.length ?? 0)
+        ? `search-result-${activeSearchIdx}`
+        : undefined
+    return (
+      <div className={`file-search${searchActive ? ' active' : ''}`}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
+          <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <input
+          ref={searchInputRef}
+          type="search"
+          role="combobox"
+          value={searchQuery}
+          placeholder={t('searchFilesPlaceholder')}
+          aria-label={t('searchFilesPlaceholder')}
+          aria-controls="search-results-list"
+          aria-expanded={searchResultsFresh && (searchPage?.hits.length ?? 0) > 0}
+          aria-activedescendant={activeResultId}
+          spellCheck={false}
+          onChange={(e) => {
+            setSearchQuery(e.target.value)
+            setActiveSearchIdx(-1)
+          }}
+          onCompositionStart={() => {
+            composingRef.current = true
+          }}
+          onCompositionEnd={(e) => {
+            composingRef.current = false
+            setSearchQuery(e.currentTarget.value)
+            setActiveSearchIdx(-1)
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return
+            if (e.key === 'Escape' && searchQuery) {
+              e.stopPropagation()
+              clearSearch()
+              return
+            }
+            // A new query still waiting on the debounce/IPC must never open an older hit
+            if (!searchResultsFresh || e.currentTarget.value.trim() !== q) return
+            const hits = searchPage?.hits ?? []
+            if (hits.length === 0) return
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              setActiveSearchIdx((idx) => Math.min(idx + 1, hits.length - 1))
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              setActiveSearchIdx((idx) => (idx <= 0 ? hits.length - 1 : idx - 1))
+            } else if (e.key === 'Enter' && activeSearchIdx >= 0) {
+              const hit = hits[activeSearchIdx]
+              if (hit) {
+                e.preventDefault()
+                void window.aiOffice.openPath(hit.path)
+              }
+            }
+          }}
+        />
+        {searchQuery && (
+          <button className="file-search-clear" aria-label={t('searchClear')} onClick={clearSearch}>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path
+                d="M2 2l8 8M10 2l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
         )}
       </div>
-      <span className="search-time">{formatModified(hit.mtimeMs, i18n)}</span>
-    </li>
-  )
+    )
+  }
+
+  const renderSearchRow = (hit: FileSearchHit, index: number) => {
+    const isActive = searchResultsFresh && activeSearchIdx === index
+    return (
+      <li
+        key={hit.path}
+        id={`search-result-${index}`}
+        className={`search-row${isActive ? ' active' : ''}`}
+        role="option"
+        aria-selected={isActive}
+        tabIndex={-1}
+        onClick={() => {
+          if (searchResultsFresh) void window.aiOffice.openPath(hit.path)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && searchResultsFresh) void window.aiOffice.openPath(hit.path)
+        }}
+      >
+        <span className="recent-icon">
+          <FileBadge ext={hit.ext} size={24} />
+        </span>
+        <div className="search-main">
+          <div className="search-head">
+            <span className="search-name">{highlightText(hit.name, hit.needles)}</span>
+            <span className="search-path" title={dirOf(hit.path)}>
+              {highlightText(locationLabel(hit.path, roots), hit.needles)}
+            </span>
+          </div>
+          {hit.snippet && (
+            <p className="search-snippet">
+              {hit.snippet.map((part, i) =>
+                part.hit ? (
+                  <mark key={i} className="search-hit">
+                    {part.text}
+                  </mark>
+                ) : (
+                  <span key={i}>{part.text}</span>
+                ),
+              )}
+            </p>
+          )}
+        </div>
+        <span className="search-time">{formatModified(hit.mtimeMs, i18n)}</span>
+      </li>
+    )
+  }
 
   const renderSearchResults = () => {
     const page = searchPage
     const busy = !!page && (page.index.pending > 0 || page.index.scanning)
     return (
-      <div className="search-results" aria-live="polite">
+      <div className="search-results" aria-live="polite" aria-busy={!searchResultsFresh}>
         {/* count + Jev link lead the hits, so the toolbar keeps the same
             width (and layout) whether or not a search is running */}
         {renderSearchHeading()}
@@ -2456,7 +2549,9 @@ export function Home() {
         {page && page.hits.length === 0 && !busy
           ? renderEmpty(t('searchNoResults', { q }))
           : page && (
-              <ul className="search-list">{orderedSearchHits(page.hits).map(renderSearchRow)}</ul>
+              <ul id="search-results-list" className="search-list" role="listbox">
+                {orderedSearchHits(page.hits).map((hit, index) => renderSearchRow(hit, index))}
+              </ul>
             )}
       </div>
     )

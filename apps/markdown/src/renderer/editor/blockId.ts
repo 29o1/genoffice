@@ -1,6 +1,7 @@
 import { Extension } from '@tiptap/core'
 import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorState, Transaction } from '@tiptap/pm/state'
+import { AddMarkStep, AttrStep, RemoveMarkStep } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { Node as PmNode, ResolvedPos } from '@tiptap/pm/model'
 
@@ -154,23 +155,116 @@ function lonePlan(state: EditorState, pos: number, block: PmNode, prefix: string
   return { link: `${prefix}^${id}]]`, write: (tr) => tr.insert(after, paragraph) }
 }
 
+/** the marker decoration for one textblock, or null when it carries none */
+function markerDecorationFor(node: PmNode, pos: number): Decoration | null {
+  // code is code: a `^id` ending a code block is what the author typed
+  if (!node.isTextblock || node.type.name === 'codeBlock') return null
+  const match = /(?:^|\s)(\^[A-Za-z0-9-]+)(\s*)$/.exec(node.textContent)
+  const last = node.lastChild
+  if (!match || !last?.isText) return null
+  const marker = match[1]!
+  const tail = match[2]!
+  // split by an inline mark, the marker is left as it reads
+  if (!last.text!.endsWith(marker + tail)) return null
+  const end = pos + node.nodeSize - 1 - tail.length
+  return Decoration.inline(end - marker.length, end, { class: 'md-block-id' })
+}
+
 /** the marker ranges to dim: a trailing or lone `^id` that sits whole in its line's last text node */
 function markerDecorations(doc: PmNode): Decoration[] {
   const out: Decoration[] = []
   doc.descendants((node, pos) => {
-    // code is code: a `^id` ending a code block is what the author typed
-    if (!node.isTextblock || node.type.name === 'codeBlock') return
-    const match = /(?:^|\s)(\^[A-Za-z0-9-]+)(\s*)$/.exec(node.textContent)
-    const last = node.lastChild
-    if (!match || !last?.isText) return
-    const marker = match[1]!
-    const tail = match[2]!
-    // split by an inline mark, the marker is left as it reads
-    if (!last.text!.endsWith(marker + tail)) return
-    const end = pos + node.nodeSize - 1 - tail.length
-    out.push(Decoration.inline(end - marker.length, end, { class: 'md-block-id' }))
+    if (node.isTextblock) {
+      const decoration = markerDecorationFor(node, pos)
+      if (decoration) out.push(decoration)
+      // inline content cannot hold another textblock
+      return false
+    }
+    return true
   })
   return out
+}
+
+interface TextblockRef {
+  readonly pos: number
+  readonly node: PmNode
+}
+
+/**
+ * Post-transaction ranges touched by content/mark steps, expanded to the
+ * enclosing textblock boundaries. ProseMirror node positions are immutable
+ * once committed, so scanning only these blocks is enough.
+ */
+function touchedTextblocks(tr: Transaction): TextblockRef[] {
+  const size = tr.doc.content.size
+  const blocks = new Map<number, PmNode>()
+  const addRange = (from: number, to: number) => {
+    const start = Math.max(0, Math.min(size, from))
+    const end = Math.max(start, Math.min(size, to))
+    if (end > start) {
+      tr.doc.nodesBetween(start, end, (node, pos) => {
+        if (node.isTextblock) {
+          blocks.set(pos, node)
+          return false
+        }
+        return true
+      })
+      return
+    }
+    const $pos = tr.doc.resolve(start)
+    for (let depth = $pos.depth; depth > 0; depth--) {
+      const node = $pos.node(depth)
+      if (node.isTextblock) {
+        blocks.set($pos.before(depth), node)
+        break
+      }
+    }
+  }
+  tr.steps.forEach((step, index) => {
+    if (step instanceof AttrStep) return
+    const rest = tr.mapping.slice(index + 1)
+    const ancestor = tr.mapping.maps[index]!
+    let ranged = false
+    ancestor.forEach((_oldFrom, _oldTo, newFrom, newTo) => {
+      ranged = true
+      const from = Math.max(0, rest.map(newFrom, -1))
+      const to = Math.min(size, rest.map(newTo, 1))
+      addRange(from, to)
+    })
+    if (!ranged && (step instanceof AddMarkStep || step instanceof RemoveMarkStep)) {
+      const from = rest.map(ancestor.map(step.from, -1), -1)
+      const to = rest.map(ancestor.map(step.to, 1), 1)
+      addRange(from, to)
+    }
+  })
+  return [...blocks.entries()].sort((a, b) => a[0] - b[0]).map(([pos, node]) => ({ pos, node }))
+}
+
+function markerDecorationsIn(blocks: readonly TextblockRef[]): Decoration[] {
+  const out: Decoration[] = []
+  for (const { pos, node } of blocks) {
+    const decoration = markerDecorationFor(node, pos)
+    if (decoration) out.push(decoration)
+  }
+  return out
+}
+
+function applyMarkerTransaction(tr: Transaction, old: DecorationSet): DecorationSet {
+  const mapped = old.map(tr.mapping, tr.doc)
+  const blocks = touchedTextblocks(tr)
+  if (blocks.length === 0) return mapped
+  const stale: Decoration[] = []
+  for (const { pos, node } of blocks) {
+    const start = pos
+    const end = pos + node.nodeSize
+    for (const decoration of mapped.find(start, end)) {
+      if (decoration.from >= pos && decoration.to <= end) stale.push(decoration)
+    }
+  }
+  let next = stale.length ? mapped.remove(stale) : mapped
+  const fresh = markerDecorationsIn(blocks)
+  if (fresh.length) next = next.add(tr.doc, fresh)
+  return next
 }
 
 /** exported for tests: the marker pass owns this slice of plugin state */
@@ -232,8 +326,7 @@ export const BlockLink = Extension.create<BlockLinkOptions>({
         key: blockIdMarkerKey,
         state: {
           init: (_config, state) => DecorationSet.create(state.doc, markerDecorations(state.doc)),
-          apply: (tr, old) =>
-            tr.docChanged ? DecorationSet.create(tr.doc, markerDecorations(tr.doc)) : old,
+          apply: (tr, old) => (tr.docChanged ? applyMarkerTransaction(tr, old) : old),
         },
         props: {
           decorations: (state) => blockIdMarkerKey.getState(state),

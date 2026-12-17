@@ -166,6 +166,19 @@ const plainText = (token: InlineToken): string | null =>
 function highlightTokenStreams(input: InlineToken[]): InlineToken[] {
   const tokens = [...input]
   const out: InlineToken[] = []
+  // Precompute the next closer for every index once: a text token with an
+  // unpaired opener used to rescan the whole tail, making a stream of them
+  // quadratic. Consumed closers only move `i` forward, so this table stays
+  // valid for every remaining lookup.
+  const closeMatches: Array<RegExpExecArray | null> = new Array(tokens.length)
+  const nextClose: number[] = new Array(tokens.length + 1)
+  nextClose[tokens.length] = -1
+  for (let j = tokens.length - 1; j >= 0; j--) {
+    const t = plainText(tokens[j]!)
+    const m = t === null ? null : HIGHLIGHT_CLOSE_RE.exec(t)
+    closeMatches[j] = m
+    nextClose[j] = m ? j : nextClose[j + 1]!
+  }
   let i = 0
   while (i < tokens.length) {
     const token = tokens[i]!
@@ -176,18 +189,9 @@ function highlightTokenStreams(input: InlineToken[]): InlineToken[] {
       i += 1
       continue
     }
-    let close = -1
-    let closeMatch: RegExpExecArray | null = null
-    for (let j = i + 1; j < tokens.length; j++) {
-      const t = plainText(tokens[j]!)
-      const m = t === null ? null : HIGHLIGHT_CLOSE_RE.exec(t)
-      if (m) {
-        close = j
-        closeMatch = m
-        break
-      }
-    }
-    if (close === -1 || !closeMatch) {
+    const close = nextClose[i + 1]!
+    const closeMatch = close >= 0 ? closeMatches[close]! : null
+    if (close < 0 || !closeMatch) {
       out.push(token)
       i += 1
       continue
@@ -418,13 +422,50 @@ function dedupeMarks(nodes: JSONContent[]): JSONContent[] {
   })
 }
 
+/** whether any plain text token can take part in a `==highlight==` run */
+function hasHighlightCandidate(tokens: readonly InlineToken[]): boolean {
+  for (const token of tokens) {
+    if (token.type === 'text' && !token.tokens && token.text?.includes('==')) return true
+  }
+  return false
+}
+
+/** whether any token still carries a `*` or `_` emphasis delimiter */
+function hasEmphasisCandidate(tokens: readonly InlineToken[]): boolean {
+  for (const token of tokens) {
+    if (token.text !== undefined && (token.text.includes('*') || token.text.includes('_'))) {
+      return true
+    }
+    if (typeof token.raw === 'string' && (token.raw.includes('*') || token.raw.includes('_'))) {
+      return true
+    }
+    if (token.tokens && hasEmphasisCandidate(token.tokens)) return true
+  }
+  return false
+}
+
+/** whether any node in the parsed tree has more than one mark to dedupe */
+function hasMultipleMarks(nodes: readonly JSONContent[]): boolean {
+  for (const node of nodes) {
+    if (Array.isArray(node.marks) && node.marks.length > 1) return true
+    if (node.content && hasMultipleMarks(node.content)) return true
+  }
+  return false
+}
+
 export function patchInlineParsing(manager: unknown): void {
   const parser = manager as InlineParser
   const upstream = parser.parseInlineTokens.bind(parser)
   parser.parseInlineTokens = (tokens) => {
-    const prepared = highlightSameTokenRuns(prepareTokens(tokens))
-    const highlighted = highlightTokenStreams(prepared)
-    const emphasized = cjkEmphasisPass(highlighted)
-    return dropNewlineAfterHardBreak(dedupeMarks(upstream(emphasized)))
+    const prepared = prepareTokens(tokens)
+    const highlighted = hasHighlightCandidate(prepared)
+      ? highlightTokenStreams(highlightSameTokenRuns(prepared))
+      : prepared
+    const emphasized = hasEmphasisCandidate(highlighted)
+      ? cjkEmphasisPass(highlighted)
+      : highlighted
+    const parsed = upstream(emphasized)
+    const deduped = hasMultipleMarks(parsed) ? dedupeMarks(parsed) : parsed
+    return dropNewlineAfterHardBreak(deduped)
   }
 }

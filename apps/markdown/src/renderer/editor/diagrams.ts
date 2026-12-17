@@ -33,6 +33,22 @@ export function renderDiagram(language: DiagramLanguage, source: string): Promis
   return language === WAVEDROM_LANGUAGE ? renderWavedrom(source) : renderMermaid(source)
 }
 
+/**
+ * Force-render any viewport-deferred diagrams inside `editorRoot` before
+ * print / PDF / PNG export clones the live DOM. Wired by CodeBlockView.
+ */
+let diagramForceRenderHook: ((root: HTMLElement) => Promise<void>) | null = null
+
+export function setDiagramForceRenderHook(
+  hook: ((root: HTMLElement) => Promise<void>) | null,
+): void {
+  diagramForceRenderHook = hook
+}
+
+export async function forceRenderAllDiagrams(editorRoot: HTMLElement): Promise<void> {
+  if (diagramForceRenderHook) await diagramForceRenderHook(editorRoot)
+}
+
 const VIEWBOX_RE =
   /\bviewBox\s*=\s*["']\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+(-?[\d.]+)\s*["']/
 

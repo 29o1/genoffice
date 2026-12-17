@@ -22,7 +22,7 @@ export function parseDocText(raw: string): DocEnvelope {
   const bom = raw.startsWith('\uFEFF')
   if (bom) raw = raw.slice(1)
   const eol: DocEnvelope['eol'] = raw.includes('\r\n') ? '\r\n' : '\n'
-  const text = raw.replace(/\r\n/g, '\n')
+  const text = raw.includes('\r') ? raw.replace(/\r\n/g, '\n') : raw
   const trailingNewline = text === '' || text.endsWith('\n')
 
   let frontmatter = ''
@@ -68,6 +68,7 @@ export function buildFrontmatterRaw(inner: string): string {
  * The body content is kept; a toggle summary degrades to a bold paragraph.
  */
 export function stripLegacyFencedDivs(body: string): string {
+  if (!body.includes(':::')) return body
   const lines = body.split('\n')
   const out: string[] = []
   let codeFence: string | null = null

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
+import { redoDepth, undoDepth } from '@tiptap/pm/history'
 import {
   Dropdown,
   IS_MAC_PLATFORM,
@@ -329,7 +330,7 @@ function IconBtn({
   )
 }
 
-export function Ribbon({
+export const Ribbon = memo(function Ribbon({
   editor,
   disabled,
   dirty,
@@ -406,8 +407,8 @@ export function Ribbon({
         ordered: e.isActive('orderedList'),
         task: e.isActive('taskList'),
         alert: e.isActive('alertBlock'),
-        canUndo: e.can().undo(),
-        canRedo: e.can().redo(),
+        canUndo: undoDepth(e.state) > 0,
+        canRedo: redoDepth(e.state) > 0,
       }
     },
   })
@@ -791,4 +792,4 @@ export function Ribbon({
       <RibbonCollapseButton state={collapse} label={t('ribbonCollapse')} />
     </div>
   )
-}
+})

@@ -80,11 +80,22 @@ export function buildPrintHtml(editorRoot: HTMLElement, title: string): string {
   for (const el of clone.querySelectorAll('[contenteditable]'))
     el.removeAttribute('contenteditable')
 
-  // editor-only code block chrome (language picker + copy button) must not print
+  // editor-only code block chrome (language picker + copy button + fold UI) must not print
   for (const bar of clone.querySelectorAll(
-    '.md-codeblock-bar, .md-diagram-error, .ProseMirror-separator, .md-alert-menu, .md-alert-caret',
+    '.md-codeblock-bar, .md-codeblock-fold-btn, .md-codeblock-fold-footer, .md-diagram-error, .ProseMirror-separator, .md-alert-menu, .md-alert-caret',
   ))
     bar.remove()
+  for (const block of clone.querySelectorAll('.md-codeblock.md-codeblock-folded')) {
+    block.classList.remove('md-codeblock-folded')
+  }
+  for (const block of clone.querySelectorAll('.md-codeblock.md-diagram-pending')) {
+    block.classList.remove('md-diagram-pending')
+  }
+  // lazy image hints are screen-only: print decodes synchronously and needs no loading hint
+  for (const img of clone.querySelectorAll('img')) {
+    img.removeAttribute('loading')
+    img.setAttribute('decoding', 'sync')
+  }
   // an aliased wiki link prints as its alias, from the literal rather than the
   // view's hidden spans: a link under the caret has none, as it shows its syntax
   for (const link of clone.querySelectorAll('a.wiki-link')) {

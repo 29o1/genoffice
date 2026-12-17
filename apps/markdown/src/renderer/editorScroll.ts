@@ -61,6 +61,25 @@ export function scrollHeadingElement(
   const headingRect = element.getBoundingClientRect()
   const top = headingRect.top - scrollerRect.top + scroller.scrollTop - offset
   scrollElementTop(scroller, top)
+  // Large documents skip off-screen blocks with `content-visibility: auto`.
+  // When skipped blocks above the heading settle their real heights after the
+  // scroll, correct the landing once on the next frame.
+  if (
+    scroller.querySelector('.doc-large') !== null &&
+    typeof requestAnimationFrame === 'function'
+  ) {
+    requestAnimationFrame(() => {
+      const drift =
+        element.getBoundingClientRect().top - scroller.getBoundingClientRect().top - offset
+      if (Math.abs(drift) <= 32) return
+      const nextTop = scroller.scrollTop + drift
+      if (typeof scroller.scrollTo === 'function') {
+        scroller.scrollTo({ top: Math.max(0, nextTop), behavior: 'auto' })
+      } else {
+        scroller.scrollTop = Math.max(0, nextTop)
+      }
+    })
+  }
   return true
 }
 
@@ -82,14 +101,55 @@ export function computeActiveOutlinePos(
 ): number | null {
   if (!scroller || items.length === 0) return null
   const scrollerTop = scroller.getBoundingClientRect().top
+  let lo = 0
+  let hi = items.length - 1
   let active: number | null = null
-  for (const item of items) {
+
+  const relativeTopAt = (index: number): number | null => {
+    const item = items[index]
+    if (!item) return null
     const element = headingElementAt(editor, item.pos)
-    if (!element) continue
-    const relativeTop = element.getBoundingClientRect().top - scrollerTop
-    if (relativeTop <= threshold) active = item.pos
-    else break
+    if (!element) return null
+    return element.getBoundingClientRect().top - scrollerTop
   }
+
+  while (lo <= hi) {
+    let mid = (lo + hi) >> 1
+    let relativeTop = relativeTopAt(mid)
+    if (relativeTop === null) {
+      // Probe outward inside [lo, hi] for the nearest resolvable heading.
+      let resolved = false
+      const span = hi - lo
+      for (let delta = 1; delta <= span; delta += 1) {
+        if (mid - delta >= lo) {
+          const value = relativeTopAt(mid - delta)
+          if (value !== null) {
+            mid -= delta
+            relativeTop = value
+            resolved = true
+            break
+          }
+        }
+        if (mid + delta <= hi) {
+          const value = relativeTopAt(mid + delta)
+          if (value !== null) {
+            mid += delta
+            relativeTop = value
+            resolved = true
+            break
+          }
+        }
+      }
+      if (!resolved) break
+    }
+    if (relativeTop! <= threshold) {
+      active = items[mid]!.pos
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+
   return active
 }
 
