@@ -31,10 +31,10 @@ import {
   rendererUrl,
 } from '@genoffice/electron-utils'
 import { createI18n, getUiLang } from '@genoffice/i18n'
-import { generateImageTool, documentMediaRoots } from '@genoffice/ai-search'
 import { ImageExportSessions } from './image-export'
 import { printMarkdownPdf } from './print-pdf'
 import { atomicWriteFile } from './atomic-write'
+import { restrictFileToOwner, writeJsonAtomic } from '@genoffice/electron-utils/atomic-write'
 import {
   createDocumentDiskWatcher,
   type DocumentDiskWatcher,
@@ -652,7 +652,7 @@ export function markdownReadText(contents: WebContents): Promise<string> {
 
 /**
  * Save the live document to `filePath` with no dialog — the MCP close path
- * ("save before closing") and any agent that needs a silent write. Pointing the
+ * ("save before closing") and any caller that needs a silent write. Pointing the
  * view's save target at `filePath` first keeps `resolveSaveTarget` from ever
  * opening the save dialog, so the renderer's normal save (assets, manifest and
  * rewrite handling included) runs unattended.
@@ -717,7 +717,7 @@ async function resolveSaveTarget(
 ): Promise<string | null | 'canceled'> {
   const current = savePathByWc.get(e.sender.id)
   if (mode === 'save' && current) return current
-  // AI auto-naming: silent first save of an untitled document
+  // named silent first save of an untitled document
   if (mode === 'save' && !current && suggestedName) {
     const base = fileNameStem(suggestedName)
     if (base) {
@@ -729,7 +729,7 @@ async function resolveSaveTarget(
   }
   const win =
     BrowserWindow.fromWebContents(e.sender) ?? BrowserWindow.getFocusedWindow() ?? undefined
-  // A name proposed by the model (or the document's first heading) prefills the
+  // A proposed name (e.g. the document's first heading) prefills the
   // dialog rather than replacing it: the reader still chooses the location, and
   // cancelling still cancels. Without one, the dialog opens on the file's own
   // name, or on the untitled default for a document that has never been saved.
@@ -1081,30 +1081,40 @@ function registerMarkdownIpc(): void {
     },
   )
 
-  // markdown-owned (like docs:ai-generate-image): the shared ai:* handlers are
-  // shell-registered, but image generation is gated per app
-  ipcMain.handle(
-    MARKDOWN_CHANNELS.aiGenerateImage,
-    (e, op: { prompt?: unknown; aspectRatio?: unknown }) =>
-      generateImageTool(
-        join(app.getPath('userData'), 'ai-settings.json'),
-        {
-          prompt: String(op?.prompt ?? ''),
-          aspectRatio: op?.aspectRatio ? String(op.aspectRatio) : undefined,
-        },
-        // markdown keeps pasted/picked images as doc-relative assets, so the
-        // open document's own directory is the media root
-        { mediaRoots: documentMediaRoots(markdownFilePath(e.sender.id), undefined) },
-      ),
-  )
-
   // ---- image host (genoffice#388): bring-your-own storage for pasted images,
   // with the local assets/ copy kept as the renderer's fallback ----
   const imageHostConfigPath = (): string => join(app.getPath('userData'), 'markdown-settings.json')
 
-  const readImageHostConfig = async (): Promise<ImageHostConfig | null> => {
+  const readSettingsFile = async (): Promise<Record<string, unknown>> => {
     try {
       const raw = JSON.parse(await readFile(imageHostConfigPath(), 'utf8'))
+      return raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : {}
+    } catch {
+      return {}
+    }
+  }
+
+  // Serialize settings writes: each update reads the current file inside the
+  // critical section, so concurrent saves cannot clobber each other's keys.
+  let settingsWriteQueue: Promise<void> = Promise.resolve()
+  const updateMarkdownSettings = (patch: Record<string, unknown>): Promise<void> => {
+    const run = settingsWriteQueue.then(async () => {
+      const file = await readSettingsFile()
+      Object.assign(file, patch)
+      writeJsonAtomic(imageHostConfigPath(), file, 0o600)
+    })
+    settingsWriteQueue = run.catch(() => {})
+    return run
+  }
+
+  const readImageHostConfig = async (): Promise<ImageHostConfig | null> => {
+    const path = imageHostConfigPath()
+    // best-effort heal for settings files written before the 0600 mode
+    restrictFileToOwner(path)
+    try {
+      const raw = JSON.parse(await readFile(path, 'utf8'))
       return normalizeImageHostConfig(raw?.imageHost ?? null)
     } catch {
       return null
@@ -1122,14 +1132,7 @@ function registerMarkdownIpc(): void {
       const normalized = normalizeImageHostConfig(config)
       // an incomplete form is rejected without touching the stored host
       if (normalized === null && config !== null) return null
-      let file: Record<string, unknown>
-      try {
-        file = JSON.parse(await readFile(imageHostConfigPath(), 'utf8'))
-      } catch {
-        file = {}
-      }
-      file.imageHost = normalized
-      await atomicWriteFile(imageHostConfigPath(), Buffer.from(JSON.stringify(file, null, 2)))
+      await updateMarkdownSettings({ imageHost: normalized })
       return normalized
     },
   )
@@ -1148,14 +1151,7 @@ function registerMarkdownIpc(): void {
     MARKDOWN_CHANNELS.setMarkdownTheme,
     async (_e, theme: unknown): Promise<MarkdownTheme> => {
       const normalized = normalizeMarkdownTheme(theme)
-      let file: Record<string, unknown>
-      try {
-        file = JSON.parse(await readFile(imageHostConfigPath(), 'utf8'))
-      } catch {
-        file = {}
-      }
-      file.markdownTheme = normalized
-      await atomicWriteFile(imageHostConfigPath(), Buffer.from(JSON.stringify(file, null, 2)))
+      await updateMarkdownSettings({ markdownTheme: normalized })
       return normalized
     },
   )
@@ -1174,14 +1170,7 @@ function registerMarkdownIpc(): void {
     MARKDOWN_CHANNELS.setMarkdownPageSize,
     async (_e, size: unknown): Promise<MarkdownPageSize> => {
       const normalized = normalizeMarkdownPageSize(size)
-      let file: Record<string, unknown>
-      try {
-        file = JSON.parse(await readFile(imageHostConfigPath(), 'utf8'))
-      } catch {
-        file = {}
-      }
-      file.markdownPageSize = normalized
-      await atomicWriteFile(imageHostConfigPath(), Buffer.from(JSON.stringify(file, null, 2)))
+      await updateMarkdownSettings({ markdownPageSize: normalized })
       return normalized
     },
   )

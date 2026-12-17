@@ -4,11 +4,11 @@ GenOffice spreekt het Model Context Protocol, zodat een coding agent je document
 
 ## Registreren vanuit de app
 
-**Instellingen ▸ Integraties** is de plek waar dit gebeurt. Het paneel heeft twee helften, en je kunt een van beide gebruiken of allebei.
+**Instellingen ▸ Integraties** is de plek waar dit gebeurt. Het paneel toont de status van je lokale CLI-launcher en beide MCP-verbindingsroutes.
 
-**De skill.** Eén rij per coding agent die op deze computer is gevonden — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, elk met **Installeren**, **Bijwerken** en **Verwijderen**, plus **In een andere map installeren…**, **Skill downloaden (zip)** en **Pad kopiëren**. Staat je assistent er niet bij, wijs GenOffice dan een map aan waaruit hij `SKILL.md` leest, of sla de zip op en laat de assistent hem installeren. Skill en MCP kunnen naast elkaar staan: de assistent kiest er één, en ze doen precies hetzelfde.
+**Opdrachtregel.** Bij elke start wordt de locatie van de launcher weggeschreven naar `~/.genoffice/launcher`, en het paneel toont de eenregelige opdracht om `genoffice` indien nodig aan de PATH van je terminal toe te voegen.
 
-**MCP.** Er worden twee routes aangeboden: **Gestart door de assistent (aanbevolen)**, waarbij je de getoonde configuratie aan je client toevoegt en de assistent de server zelf start, en de **Lokale HTTP-server**, die de app voor je draait. Hoe dan ook eindigt de assistent tegen GenOffice te praten en typ je nooit een commando.
+**MCP.** Er worden twee routes aangeboden: **Gestart door de assistent (aanbevolen)**, waarbij je de getoonde configuratie aan je client toevoegt en de assistent de server zelf start, en de **Lokale HTTP-server**, die de app voor je draait. Hoe dan ook praat de client met GenOffice zonder handmatig CLI-opdrachten te typen.
 
 **Probeer het** Open een nieuwe chat in uw assistent en vraag het in gewone woorden, bijvoorbeeld:
 
@@ -58,7 +58,6 @@ Elke opdracht is een tool. De interessantste:
 - **`render`** — één PNG per pagina, opgemaakt door de renderer van de app, zodat de agent naar een slide kan kijken in plaats van ernaar te gokken.
 - **`pdf`** — de tekstlaag van een PDF, pagina per pagina, zonder app-proces.
 - **`info`** — metadata en een structuuroverzicht, meestal de goedkoopste eerste aanroep op een onbekend bestand.
-- **`search`, `image`, `media`** — de providers die in de app zijn ingesteld, zodat de agent geen eigen sleutels nodig heeft.
 - **`merge`** — vult een `{{key}}`-sjabloon.
 
 ## Schema's en een kleinere budget
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Waarom de skill
+## Op-referentie en ontwerpgidsen
 
-Een agent die de op-woordenlijst niet kent, gaat gokken. De skill neemt de referentie en de ontwerphoogedelen mee — hetzelfde materiaal als `genoffice guide` afdrukt —, zodat de assistent ops schrijft waarvan hij de specificatie echt heeft gelezen. Installeer hem vanuit het paneel hierboven, of met `genoffice skill` vanaf een terminal.
+Een agent die de op-woordenlijst niet kent, gaat gokken. GenOffice stelt de op-referentie en ontwerpgidsen voor presentaties rechtstreeks beschikbaar via de tool `guide` en MCP-bronnen `genoffice://guide/*` — hetzelfde materiaal dat `genoffice guide` afdrukt — zodat de client ops schrijft volgens exact de schema's waarop de executor valideert.
 
 ## Wat hij in de app kan bereiken
 
@@ -82,7 +81,7 @@ De server is niet beperkt tot bestanden op schijf. Zolang GenOffice draait, kan 
 - **`open_documents`** somt elk document op dat je open hebt — id, type, pad en of er onopgeslagen wijzigingen zijn —, en leest daarna de actuele inhoud van een document, slaat het ter plaatse op of sluit het, waarbij eerst wordt opgeslagen tenzij je hem vraagt het weg te gooien.
 - **De inhoudsgereedschappen** nemen die id (of dat pad) als hun `document`-argument, zodat een bewerking terechtkomt in het tabblad dat je al open hebt en het venster ernaar toe overschakelt.
 
-Twee dingen blijven buiten bereik: er is geen AI-paneel, en het updatevenster in de app geldt hier niet.
+Eén ding blijft buiten bereik: het updatevenster in de app geldt hier niet.
 
 ## Het paneel Lokale HTTP-server
 

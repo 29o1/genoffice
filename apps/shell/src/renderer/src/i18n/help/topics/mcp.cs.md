@@ -4,11 +4,11 @@ GenOffice mluví protokolem Model Context Protocol, takže programový agent mů
 
 ## Registrace v aplikaci
 
-Uděláte to v **Nastavení ▸ Integrace**. Panel má dvě poloviny a můžete použít jednu, druhou, nebo obě.
+Uděláte to v **Nastavení ▸ Integrace**. Panel zobrazuje stav místního spouštěče CLI i obě cesty připojení MCP.
 
-**Skill.** Jeden řádek na každého programového agenta nalezeného v tomto počítači — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, každý s **Nainstalovat**, **Aktualizovat** a **Odinstalovat**, navíc **Nainstalovat do jiné složky…**, **Stáhnout skill (zip)** a **Kopírovat cestu**. Pokud váš asistent v seznamu není, ukážte GenOffice složku, ze které čte `SKILL.md`, nebo uložte zip a nechte ho nainstalovat samotný asistent. Skill a MCP mohou stát vedle sebe: asistent si vybere jedno z nich a dělají přesně stejné věci.
+**Příkazový řádek.** Každé spuštění zapíše umístění spouštěče do `~/.genoffice/launcher` a panel ukáže jednořádkový příkaz, kterým v případě potřeby přidáte `genoffice` do proměnné PATH v terminálu.
 
-**MCP.** Nabízí se dvě cesta: **Spouští asistent (doporučeno)** — tam přidáte zobrazenou konfiguraci do svého klienta a asistent server spustí sám — a **Místní HTTP server**, který spustí aplikace za vás. Tak či onak nakonec asistent mluví s GenOffice a vy nikdy nenapíšete příkaz.
+**MCP.** Nabízejí se dvě cesty: **Spouští asistent (doporučeno)** — tam přidáte zobrazenou konfiguraci do svého klienta a asistent server spustí sám — a **Místní HTTP server**, který spustí aplikace za vás. Tak či onak klient komunikuje s GenOffice bez ručního zadávání příkazů CLI.
 
 **Vyzkoušejte** Otevřete v asistentovi nový chat a požádejte běžnými slovy, například:
 
@@ -58,7 +58,6 @@ Každý příkaz je nástroj. Zajímavé jsou tyto:
 - **`render`** — jeden PNG na stránku, vykreslený vykreslovačem aplikace, takže agent se může na snímek podívat, místo aby ho hádal.
 - **`pdf`** — textová vrstva PDF, stránka po stránce, bez procesu aplikace.
 - **`info`** — metadata a souhrn struktury, obvykle nejlevnější první volání na neznámém souboru.
-- **`search`, `image`, `media`** — poskytovatelé nastavení v aplikaci, takže agent nepotřebuje vlastní klíče.
 - **`merge`** — vyplní šablonu `{{key}}`.
 
 ## Schémata a menší rozpočet
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Proč skill
+## Referenční příručka op a návrhové průvodce
 
-Agent, který nezná slovní zásobu op, bude hádat. Skill přináší referenční příručku a návrhové průvodce — přesně ty materiály, které vypíše `genoffice guide` —, takže asistent píše ops, jejichž specifikaci si opravdu přečetl. Nainstalujte ho z panelu nahoře nebo příkazem `genoffice skill` z terminálu.
+Agent, který nezná slovní zásobu op, bude hádat. GenOffice zpřístupňuje referenční příručku op a průvodce návrhem snímků přímo přes nástroj `guide` a MCP zdroje `genoffice://guide/*` — tedy stejný materiál, jaký vypisuje `genoffice guide` — takže klient vytváří operace op přesně podle schémat, proti kterým executor validuje.
 
 ## Čeho se v aplikaci dostane
 
@@ -82,7 +81,7 @@ Server není omezen na soubory na disku. Dokud GenOffice běží, může agent p
 - **`open_documents`** vypíše každý dokument, který máte otevřený — id, typ, cestu a zda v něm jsou neuložené změny — a pak přečte aktuální obsah jednoho z nich, uloží ho na místě, nebo ho zavře, přičemž nejdřív uloží, pokud mu neřeknete, aby změny zahodil.
 - **Nástroje pro obsah** berou to id (nebo cestu) jako svůj argument `document`, takže úprava dopadne do karty, kterou už otevřenou máte, a okno se na ni přepne.
 
-Dvě věci zůstávají mimo dosah: není tu panel AI a dialog aktualizace v aplikaci zde neplatí. Pokud nějaký krok potřebuje okno, soubor otevřete.
+Jedna věc zůstává mimo dosah: dialog aktualizace v aplikaci zde neplatí.
 
 ## Panel místního HTTP serveru
 

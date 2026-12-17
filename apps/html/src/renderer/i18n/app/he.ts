@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const he = {
-  redactMenuLabel: 'הסתרת הבחירה מהמודל',
-  redactDialogDesc:
-    'המילים נשארות במסמך ובקובץ; המודל רואה רק את הסימון. תן לו שם כדי שיהיה ברור מה הוא מייצג.',
-  redactDialogScope:
-    'ההסתרה חלה רק על המודל באפליקציה הזו. CLI, כלי MCP וייצוא ללא ממשק קוראים את הקובץ ישירות ועדיין רואים את המילות האלה.',
-  redactDialogPlaceholder: 'שם הסימון, לדוגמה: טלפון הלקוח',
-  redactCancel: 'ביטול',
-  redactInsert: 'הסתר',
   diskChangedMsg: 'קובץ זה שונה על ידי תוכנית אחרת.',
   diskConflictMsg: 'קובץ זה השתנה בדיסק; שמירה תדרוס את השינויים האלה.',
   diskReload: 'טען מחדש',
@@ -51,7 +43,7 @@ export const he = {
   charCount: '{n} תווים',
   previewNeedsSave: 'תמונות וסגנונות יחסיים יוצגו בתצוגה המקדימה לאחר שמירת הקובץ',
   inspectHint: 'לחצו על אלמנט בתצוגה המקדימה לבחירה, לחיצה כפולה לעריכת טקסט',
-  nodeDynamic: 'אלמנט זה נוצר על ידי סקריפט הדף ואינו קיים במקור; ערכו דרך המקור או ה-AI',
+  nodeDynamic: 'אלמנט זה נוצר על ידי סקריפט הדף ואין לו מקור; ערכו אותו בעורך המקור',
   nodeDynamicShort: 'נוצר בסקריפט',
   nodeDirty: 'סקריפט הדף שינה אלמנט זה; עריכות במקור עלולות להידרס',
   nodeDirtyShort: 'שונה בסקריפט',
@@ -66,7 +58,6 @@ export const he = {
   openExternal: 'הקישור נפתח בדפדפן',
   save: 'שמירה (⌘S)',
   saveAs: 'שמירה בשם…',
-  aiNameFile: 'מתן שם באמצעות AI…',
   ribbonCollapse: 'כווץ את רצועת הכלים',
   ribbonExpand: 'הרחב את רצועת הכלים',
   ribbonGroupInsert: 'הוספה',

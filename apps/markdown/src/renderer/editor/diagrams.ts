@@ -1,6 +1,6 @@
 import type { NewImage } from '@genoffice/docx-engine'
-import { MERMAID_LANGUAGE, renderMermaid } from './mermaid'
-import { WAVEDROM_LANGUAGE, renderWavedrom } from './wavedrom'
+import { MERMAID_LANGUAGE, getCachedMermaid, renderMermaid } from './mermaid'
+import { WAVEDROM_LANGUAGE, getCachedWavedrom, renderWavedrom } from './wavedrom'
 
 /** Fenced-code languages that render as a picture instead of source */
 export const DIAGRAM_LANGUAGES = [MERMAID_LANGUAGE, WAVEDROM_LANGUAGE] as const
@@ -8,10 +8,25 @@ export type DiagramLanguage = (typeof DIAGRAM_LANGUAGES)[number]
 
 export type DiagramResult = { ok: true; svg: string } | { ok: false; error: string }
 
+/** Split a fence info string into its language name and trailing metadata. */
+export function splitInfoString(language: unknown): { name: string; meta: string } {
+  const raw = typeof language === 'string' ? language.trim() : ''
+  if (!raw) return { name: '', meta: '' }
+  const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(raw)
+  if (!match) return { name: '', meta: '' }
+  return { name: match[1]!, meta: (match[2] ?? '').trim() }
+}
+
 export function diagramLanguage(language: unknown): DiagramLanguage | null {
-  return (DIAGRAM_LANGUAGES as readonly unknown[]).includes(language)
-    ? (language as DiagramLanguage)
-    : null
+  const name = splitInfoString(language).name.toLowerCase()
+  return (DIAGRAM_LANGUAGES as readonly string[]).includes(name) ? (name as DiagramLanguage) : null
+}
+
+export function getCachedDiagram(
+  language: DiagramLanguage,
+  source: string,
+): DiagramResult | undefined {
+  return language === WAVEDROM_LANGUAGE ? getCachedWavedrom(source) : getCachedMermaid(source)
 }
 
 export function renderDiagram(language: DiagramLanguage, source: string): Promise<DiagramResult> {

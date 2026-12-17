@@ -11,18 +11,13 @@
 import { LANGS } from '@genoffice/i18n'
 import { topicTitle } from './help-titles'
 
-export type HelpGroupId = 'start' | 'apps' | 'ai' | 'manage'
+export type HelpGroupId = 'start' | 'apps' | 'manage'
 
 export interface HelpGroup {
   id: HelpGroupId
 }
 
-export const HELP_GROUPS: HelpGroup[] = [
-  { id: 'start' },
-  { id: 'apps' },
-  { id: 'ai' },
-  { id: 'manage' },
-]
+export const HELP_GROUPS: HelpGroup[] = [{ id: 'start' }, { id: 'apps' }, { id: 'manage' }]
 
 export interface HelpTopicMeta {
   id: string
@@ -72,8 +67,6 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
       'starred',
       '文件夹',
       'folders',
-      '云项目',
-      'cloud',
       '回收站',
       'trash',
       '搜索',
@@ -226,6 +219,13 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
       '预览',
       'preview',
       'gfm',
+      'shiki',
+      'katex',
+      'mermaid',
+      'wikilinks',
+      'alerts',
+      'split',
+      'read',
     ],
   },
   {
@@ -233,60 +233,6 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     group: 'apps',
     order: 6,
     keywords: ['网页', 'html', '预览', 'preview', '检查器', 'inspector'],
-  },
-  {
-    id: 'ai-panel',
-    group: 'ai',
-    order: 1,
-    keywords: [
-      'ai',
-      '助手',
-      'assistant',
-      '面板',
-      'panel',
-      '生成',
-      'generate',
-      '回滚',
-      'rollback',
-      '撤销',
-    ],
-  },
-  {
-    id: 'ai-models',
-    group: 'ai',
-    order: 2,
-    keywords: [
-      '模型',
-      'model',
-      'provider',
-      'key',
-      'byok',
-      '端点',
-      'endpoint',
-      'genspark',
-      '登录',
-      'login',
-      'image model',
-      '图像模型',
-      'minimax',
-    ],
-  },
-  {
-    id: 'fonts',
-    group: 'ai',
-    order: 3,
-    keywords: [
-      '字体',
-      'font',
-      '下载',
-      'download',
-      'cjk',
-      '中文',
-      '日文',
-      '韩文',
-      'install',
-      'catalog',
-    ],
   },
   {
     id: 'file-ops',
@@ -311,9 +257,6 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     group: 'manage',
     order: 2,
     keywords: [
-      '重排',
-      'rerank',
-      'liquid',
       '设置',
       'settings',
       '语言',
@@ -346,6 +289,23 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
       'codex',
       'cursor',
       '智能体',
+    ],
+  },
+  {
+    id: 'fonts',
+    group: 'manage',
+    order: 5,
+    keywords: [
+      '字体',
+      'font',
+      '下载',
+      'download',
+      'cjk',
+      '中文',
+      '日文',
+      '韩文',
+      'install',
+      'catalog',
     ],
   },
 ]

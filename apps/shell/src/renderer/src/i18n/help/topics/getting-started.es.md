@@ -17,7 +17,7 @@ La ventana tiene tres partes:
 
 Sirve cualquiera de estas vías:
 
-- Haga clic en una tarjeta de creación rápida de la sección [Inicio rápido](help://getting-started) de **Inicio** (AI Docs, AI Sheets, AI Slides, …).
+- Haga clic en una tarjeta de creación rápida de la sección [Inicio rápido](help://getting-started) de **Inicio** (Docs, Sheets, Slides, …).
 - Menú **Archivo ▸ Nuevo**: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML o PDF.
 - Arrastre un archivo a la ventana, o haga doble clic en él en el explorador de archivos (si GenOffice es la aplicación predeterminada).
 
@@ -88,5 +88,4 @@ Eso deja ⌥⌘D libre para que GenOffice lo use en macOS si algún comando futu
 
 - Dónde viven los archivos: [La pantalla de inicio](help://home-screen).
 - Gestionar muchos archivos abiertos: [Pestañas y gestión de ventanas](help://tabs-and-windows).
-- Dejar que la IA haga el trabajo: [El panel de IA](help://ai-panel).
 - Idioma, tema, aplicaciones predeterminadas: [Configuración, idioma, tema e integraciones MCP](help://settings-integrations).

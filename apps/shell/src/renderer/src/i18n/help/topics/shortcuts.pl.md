@@ -32,7 +32,7 @@ Każdy edytor ma własne przypisania klawiszy i tylko kilka z nich działa wszę
 
 ## Word
 
-Word ma pełny pasek menu, więc poniższe skróty pliku i formatowania działają zawsze, gdy karta Word ma fokus, niezależnie od otwartego dokumentu. Skróty edycji wymagają wczytanego, edytowalnego dokumentu z kursorem w tekście; nie działają, gdy piszesz w polu wyszukiwania, w wierszu polecenia AI ani w innym polu.
+Word ma pełny pasek menu, więc poniższe skróty pliku i formatowania działają zawsze, gdy karta Word ma fokus, niezależnie od otwartego dokumentu. Skróty edycji wymagają wczytanego, edytowalnego dokumentu z kursorem w tekście; nie działają, gdy piszesz w polu wyszukiwania ani w żadnym innym polu.
 
 ### Plik
 
@@ -227,13 +227,10 @@ Wstaw przypis końcowy to prawdziwy podział platform, a nie zmiana nazwy: Word 
 | ------------------------------ | ---------- | --------------- |
 | Śledź zmiany                   | ⇧⌘E        | Ctrl+Shift+E    |
 | Liczba słów                    | —          | Ctrl+Shift+G    |
-| Sprawdź pisownię i gramatykę   | —          | F7              |
 | Aktualizuj pole                | F9 / ⌥⇧⌘U  | F9              |
 | Pokaż / ukryj kody pól         | ⌥F9        | Alt+F9          |
-| Tezaurus                       | ⌃⌥⌘R / ⇧F7 | —               |
-| Pisownia i gramatyka           | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Pisownia                       | ⌥⌘L / F7   | F7              |
 | Następny błąd pisowni          | ⌥F7        | —               |
-| Przetłumacz                    | ⌃⌥⌘T       | —               |
 | Przełącz kod zaznaczonego pola | ⇧F9        | —               |
 | Zablokuj pola                  | ⌘F11 / ⌘3  | —               |
 | Odblokuj pola                  | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Wstaw przypis końcowy to prawdziwy podział platform, a nie zmiana nazwy: Word 
 | Edytuj listę adresatów         | ⌃⇧E        | —               |
 | Zakończ i scal                 | ⌃⇧N        | —               |
 
-F7 otwiera na Macu, jak w Wordzie, Pisownię i gramatykę, a w systemach Windows i Linux uruchamia sprawdzanie przez AI; F9 aktualizuje pola. Gdy ograniczenie edycji włączy Śledź zmiany, nie da się go już wyłączyć.
+F7 otwiera, jak w Wordzie, Pisownię; F9 aktualizuje pola. Gdy ograniczenie edycji włączy Śledź zmiany, nie da się go już wyłączyć.
 
 ### Widok
 
@@ -419,16 +416,15 @@ GenOffice Slides to edytor prezentacji w stylu PowerPointa. Większość klawisz
 
 ### Edycja
 
-| Czynność                                                   | macOS  | Windows / Linux |
-| ---------------------------------------------------------- | ------ | --------------- |
-| Nowy slajd                                                 | ⇧⌘N    | Ctrl+M          |
-| Znajdź (nie podczas edycji tekstu w kształcie)             | ⌘F     | Ctrl+F          |
-| Opisz zaznaczenie za pomocą AI (z zaznaczonymi kształtami) | ⌘K     | Ctrl+K          |
-| Powiększ                                                   | ⌘=     | Ctrl+=          |
-| Pomniejsz                                                  | ⌘-     | Ctrl+-          |
-| Rozmiar rzeczywisty (100%)                                 | ⌘0     | Ctrl+0          |
-| Zaznacz wszystko                                           | ⌘A     | Ctrl+A          |
-| Przechodź po zaznaczeniu kształtów do przodu / do tyłu     | ⇥ / ⇧⇥ | Tab / Shift+Tab |
+| Czynność                                               | macOS  | Windows / Linux |
+| ------------------------------------------------------ | ------ | --------------- |
+| Nowy slajd                                             | ⇧⌘N    | Ctrl+M          |
+| Znajdź (nie podczas edycji tekstu w kształcie)         | ⌘F     | Ctrl+F          |
+| Powiększ                                               | ⌘=     | Ctrl+=          |
+| Pomniejsz                                              | ⌘-     | Ctrl+-          |
+| Rozmiar rzeczywisty (100%)                             | ⌘0     | Ctrl+0          |
+| Zaznacz wszystko                                       | ⌘A     | Ctrl+A          |
+| Przechodź po zaznaczeniu kształtów do przodu / do tyłu | ⇥ / ⇧⇥ | Tab / Shift+Tab |
 
 Nowy slajd to drugi podział platform. Każda platforma ma własny klawisz, a drugi nic nie robi: ⇧⌘N w macOS, Ctrl+M w Windows i Linux. ⌘M nie może tego zrobić w macOS, bo jest systemowym skrótem Minimalizuj.
 
@@ -591,7 +587,7 @@ Działa tylko wtedy, gdy zaznaczono adnotację, pieczec, zaciemnienie lub obraz.
 | Anuluj najwyższy stan            | Escape | Escape          |
 | Potwierdź otwarte okno dialogowe | Enter  | Enter           |
 
-Escape cofa jedną warstwę naraz — najpierw otwarte okno dialogowe, potem wyskakujące okno AI, szkic tekstu, panel wyszukiwania, a na końcu samo zaznaczenie. Gdy kursor jest w polu wyszukiwania, Enter i ⇧Enter przechodzą do następnego i poprzedniego dopasowania, a Escape zamyka panel; gdy kursor jest w nowej notatce tekstowej, ⌘⏎ ją zatwierdza.
+Escape cofa jedną warstwę naraz — najpierw otwarte okno dialogowe, potem szkic tekstu, panel wyszukiwania, a na końcu samo zaznaczenie. Gdy kursor jest w polu wyszukiwania, Enter i ⇧Enter przechodzą do następnego i poprzedniego dopasowania, a Escape zamyka panel; gdy kursor jest w nowej notatce tekstowej, ⌘⏎ ją zatwierdza.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ W edytorze kodu lub polu formularza własne klawisze edycji pola przejmują kont
 
 | Czynność                           | macOS      | Windows / Linux    |
 | ---------------------------------- | ---------- | ------------------ |
-| Zapytaj AI o element               | ⌘K         | Ctrl+K             |
 | Usuń element                       | ⌫ / Delete | Backspace / Delete |
 | Poprzedni rodzeństwo               | ↑          | ArrowUp            |
 | Następne rodzeństwo                | ↓          | ArrowDown          |

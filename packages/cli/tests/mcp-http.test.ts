@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { join, resolve } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { defaultRegistry } from '../src/cli'
 import { fetchToFile, FileStore, safeName } from '../src/mcp/files'
 import { startHttp, type HttpHandle } from '../src/mcp/http'
@@ -17,6 +17,14 @@ const DOCX = join(REPO, 'apps/docs/tests/pagination-corpus/docx/01-simple-englis
 const TOKEN = 'secret-token'
 
 const registry = defaultRegistry()
+const savedAllowLocal = process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS
+
+function restoreAllowLocalEnv(): void {
+  if (savedAllowLocal === undefined) delete process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS
+  else process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS = savedAllowLocal
+}
+
+afterEach(restoreAllowLocalEnv)
 
 type Content = {
   type: string
@@ -154,6 +162,7 @@ describe('genoffice mcp --http', () => {
   })
 
   it('reports an unreachable URL as a file error', async () => {
+    process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS = '1'
     const r = await call('info', { file: `${handle.url}/files/0123456789abcdef/gone.docx` })
     expect(r.isError).toBe(true)
     expect(r.json()).toMatchObject({ error: 'file_not_found' })
@@ -281,6 +290,23 @@ describe('file store and fetch guard', () => {
     store.dispose()
   })
 
+  it('refuses loopback and private network URLs unless local URLs are explicitly allowed', async () => {
+    delete process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS
+    const dir = tempDir()
+    await expect(fetchToFile('http://127.0.0.1:8080/report.csv', dir)).rejects.toThrow(
+      'refusing to fetch',
+    )
+    await expect(fetchToFile('http://192.168.1.1/report.csv', dir)).rejects.toThrow(
+      'refusing to fetch',
+    )
+    await expect(fetchToFile('http://localhost:8080/report.csv', dir)).rejects.toThrow(
+      'refusing to fetch',
+    )
+    await expect(fetchToFile('http://printer.local/report.csv', dir)).rejects.toThrow(
+      'refusing to fetch',
+    )
+  })
+
   it('downloads by IP and by host name, keeping the remote name, and refuses link-local hosts', async () => {
     const server: Server = createServer((req, res) => {
       if (req.url === '/redirect') {
@@ -294,6 +320,7 @@ describe('file store and fetch guard', () => {
     await new Promise<void>((r) => server.listen(0, r))
     const port = (server.address() as { port: number }).port
     try {
+      process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS = '1'
       const dir = tempDir()
       const path = await fetchToFile(`http://127.0.0.1:${port}/redirect`, dir)
       expect(path.endsWith('/data.csv')).toBe(true)
@@ -311,6 +338,7 @@ describe('file store and fetch guard', () => {
       ).rejects.toThrow('exceeds')
     } finally {
       server.close()
+      restoreAllowLocalEnv()
     }
   })
 })

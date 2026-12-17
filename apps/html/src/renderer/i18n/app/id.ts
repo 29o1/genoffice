@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const id = {
-  redactMenuLabel: 'Sembunyikan pilihan dari AI',
-  redactDialogDesc:
-    'Kata-kata tetap ada di dokumen dan berkas; model hanya melihat placeholder di bawah. Beri nama agar model tahu apa yang diwakili.',
-  redactDialogScope:
-    'Penyembunyian ini hanya berlaku untuk AI di aplikasi ini. CLI, alat MCP, dan ekspor tanpa antarmuka membaca berkas secara langsung, sehingga kata-kata ini tetap terlihat olehnya.',
-  redactDialogPlaceholder: 'Nama placeholder, mis. telepon pelanggan',
-  redactCancel: 'Batal',
-  redactInsert: 'Sembunyikan',
   diskChangedMsg: 'File ini diubah oleh program lain.',
   diskConflictMsg: 'File ini berubah di disk; menyimpan akan menimpa perubahan tersebut.',
   diskReload: 'Muat ulang',
@@ -52,7 +44,7 @@ export const id = {
   previewNeedsSave: 'Gambar dan gaya relatif akan tampil di pratinjau setelah file disimpan',
   inspectHint: 'Klik elemen di pratinjau untuk memilih, klik dua kali untuk mengedit teks',
   nodeDynamic:
-    'Elemen ini dibuat oleh skrip halaman dan tidak ada di sumber; edit lewat sumber atau AI',
+    'Elemen ini dibuat oleh skrip halaman dan tidak memiliki sumber; edit di editor sumber',
   nodeDynamicShort: 'dibuat skrip',
   nodeDirty:
     'Skrip halaman mengubah elemen ini; perubahan yang ditulis ke sumber mungkin ditimpa oleh skrip',
@@ -68,7 +60,6 @@ export const id = {
   openExternal: 'Tautan dibuka di browser',
   save: 'Simpan (⌘S)',
   saveAs: 'Simpan Sebagai…',
-  aiNameFile: 'Beri nama dengan AI…',
   ribbonCollapse: 'Ciutkan Pita',
   ribbonExpand: 'Perluas Pita',
   ribbonGroupInsert: 'Sisipkan',

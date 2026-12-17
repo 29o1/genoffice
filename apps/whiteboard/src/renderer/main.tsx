@@ -1,10 +1,12 @@
 import { normalizeLang } from '@genoffice/i18n'
-import { applyAiPanelPrefs, installScreenTips } from '@genoffice/ui'
+import { ErrorBoundary, installScreenTips } from '@genoffice/ui'
 import { createRoot } from 'react-dom/client'
 import type { Theme, WhiteboardApi } from '../shared/api'
 import { App } from './App'
 import { LocaleProvider, applyDocumentLang, translateFor } from './i18n/locale'
+import '@genoffice/ui/tokens.css'
 import '@genoffice/ui/screentip.css'
+import '@genoffice/ui/error-boundary.css'
 import './styles.css'
 
 installScreenTips()
@@ -26,17 +28,15 @@ if (api) {
   void api
     .load()
     .then(async (initial) => {
-      if (api.ai) {
-        await api.ai.getPanelPrefs().then(applyAiPanelPrefs, () => {})
-        api.ai.onPanelPrefsChanged(applyAiPanelPrefs)
-      }
       applyDocumentLang(initial.language)
       applyTheme(initial.theme)
       api.onTheme(applyTheme)
       root.render(
-        <LocaleProvider initial={initial.language}>
-          <App initial={initial} api={api} />
-        </LocaleProvider>,
+        <ErrorBoundary>
+          <LocaleProvider initial={initial.language}>
+            <App initial={initial} api={api} />
+          </LocaleProvider>
+        </ErrorBoundary>,
       )
     })
     .catch((error: unknown) => {

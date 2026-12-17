@@ -1,6 +1,4 @@
-import { executeOps } from '../src/renderer/ai/ops'
-import { placeholderSource } from '../src/renderer/ai/redact'
-import { redactTextBetween, type RedactableNode } from '../src/renderer/ai/redact-view'
+import { executeOps } from '../src/renderer/doc-ops/ops'
 import { listGoToItems } from '../src/renderer/editor/goto'
 import { renumberSeqFields } from '../src/renderer/editor/field-results'
 import { documentTextForWordCount } from '../src/renderer/word-count'
@@ -13,7 +11,7 @@ import { parseDocx, saveDocx } from '@genoffice/docx-engine'
 import { describe, expect, it } from 'vitest'
 import { EquationModal, type MathEditTarget } from '../src/renderer/components/EquationModal'
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
-import { serializeRangeToHtml } from '../src/renderer/ai/protocol'
+import { serializeRangeToHtml } from '../src/renderer/doc-ops/protocol'
 import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'
 import { addBookmark, collectBookmarks, goToBookmark } from '../src/renderer/editor/cross-reference'
 import { equationBlockJson, inlineEquationNodeJson } from '../src/renderer/editor/equation'
@@ -342,13 +340,6 @@ describe('numbered MathType equations', () => {
         { pos: bookmark.pos, label: '(3)' },
       ])
       expect(documentTextForWordCount(editor.state.doc)).toContain('(3)tail')
-      const after = bookmark.pos + 1
-      expect(redactTextBetween(editor.getJSON() as RedactableNode, after, after + 4)).toBe('tail')
-      editor.commands.setTextSelection({ from: after, to: after + 4 })
-      editor.commands.setRedaction('private')
-      expect(redactTextBetween(editor.getJSON() as RedactableNode, after, after + 4)).toBe(
-        placeholderSource('private'),
-      )
     } finally {
       editor.destroy()
     }

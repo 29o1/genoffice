@@ -15,7 +15,6 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { HighlightStyle, codeFolding, foldKeymap } from '@codemirror/language'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { tags } from '@lezer/highlight'
-import { aiHighlight } from './cm-highlight'
 import { findHighlight } from './cm-find'
 import { fullModeExtensionFor, visibleExtensionFor, type ModeCompartments } from './cm-perf'
 
@@ -120,7 +119,6 @@ export function buildExtensions(
     visibleExt,
     fullModeExt,
     closeBrackets(),
-    aiHighlight(),
     findHighlight,
     theme,
     EditorView.updateListener.of((update) => {

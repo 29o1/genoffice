@@ -47,12 +47,6 @@ O menu depende de onde clicou com o botão direito:
 - Mestres e layouts: unificam fontes, marcadores e planos de fundo; os slides novos herdam o layout escolhido.
 - As cores e fontes do tema seguem o tema.
 
-## Geração com IA
-
-- O cartão AI Slides no Início: dê um tema ou um esquema e a IA monta a apresentação inteira; se a geração na nuvem falhar, o sistema recorre à geração local.
-- Continue a ajustar com o painel de IA depois disso.
-- Clique direito em uma seleção de texto ou em um elemento imagem/vídeo/áudio ▸ **Ocultar a seleção da IA** tira-o da vista do modelo (detalhes no capítulo do painel de IA); um slide com conteúdo oculto pula a checagem automática por captura.
-
 ## Apresentar e exportar
 
 - **Exportar como PDF**: rasterização página a página em uma janela oculta, com progresso e um fiscalizador de tempo para apresentações grandes.

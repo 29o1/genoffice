@@ -22,12 +22,12 @@ directly on this repository as usual.
 
 ## Repository layout
 
-- `apps/*` — the seven Electron apps (docs, sheets, slides, pdf, markdown, html, shell).
+- `apps/*` — the eight Electron apps (docs, sheets, slides, pdf, markdown, html, whiteboard, shell).
   Each app is an npm workspace with its own `src/main` (Electron main
   process), `src/renderer` (React UI), and `tests/`.
 - `packages/*` — pure TypeScript engine and shared packages (no Electron
-  dependency, unit-tested): docx/pptx engines, AI agent core, providers,
-  i18n, UI kit.
+  dependency, unit-tested): docx/pptx/xlsx engines, format converters,
+  CLI/MCP tools, i18n, UI kit.
 - `apps/sheets/native/xlsx-engine` — Rust xlsx engine (runs as a sidecar process) for xlsx import/export.
 
 ## Engine packages
@@ -51,16 +51,9 @@ All pure TypeScript, no Electron dependency, unit-tested (except the UI kit):
   headers and footers rebuilt through `docx-engine`, anything else counted
   in `dropped`. Docs opens `.hwp`/`.hwpx` through it as converted `.docx`
   copies, like `.odt`.
-- `packages/file-parse` — text extraction for AI attachments (office formats,
-  text formats).
-- `packages/agent-core` — the AI agent loop and skill composition shared by
-  every app.
-- `packages/ai-provider` — provider abstraction and streaming for the model
-  backends.
-- `packages/ai-search` — Genspark auth + web/image search tools.
-- `packages/i18n`, `packages/ui`, `packages/project-store`,
-  `packages/electron-utils` — shared i18n core, React UI kit, recent-files
-  store, and Electron main-process helpers.
+- `packages/file-parse` — local text extraction for office and plain-text formats.
+- `packages/i18n`, `packages/ui`, `packages/electron-utils` — shared i18n core,
+  React UI kit, and Electron main-process helpers.
 
 ### Architecture notes (docx round trip)
 
@@ -68,7 +61,7 @@ All pure TypeScript, no Electron dependency, unit-tested (except the UI kit):
 open docx ─► archive original by hash (never touched)
           ─► docx-engine parses word/document.xml top-level elements (w:p / w:tbl / …)
           ─► Block tree, each block anchored by docxIndex + original XML slice
-          ─► Tiptap streaming editor (manual + AI editing, dirty tracking)
+          ─► Tiptap streaming editor (editing, dirty tracking)
 save      ─► dirty blocks → OOXML fragments (referencing existing styles only)
           ─► splice into original document.xml (untouched blocks keep original bytes)
           ─► repack zip; all other entries copied byte-for-byte
@@ -118,7 +111,7 @@ formatting diff.
 ## Building installers
 
 Run these from the repository root — they regenerate the third-party
-notices and build all seven apps before packaging:
+notices and build all eight apps before packaging:
 
 ```bash
 npm run dist:mac   # dmg + zip
@@ -156,20 +149,14 @@ for it and the sheets resolver silently skips the EMF format when it is absent.
 None are required — the apps run with all of these unset. They exist for
 testing and local overrides:
 
-| Variable                                                                                                               | Effect                                                                                      |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `BUILD_DIR`                                                                                                            | Override the electron-builder output directory (default `apps/shell/release`)               |
-| `GENOFFICE_USER_DATA`                                                                                                  | Override the Electron userData directory (test isolation)                                   |
-| `GENOFFICE_LANG`                                                                                                       | Force the UI language instead of following the OS locale                                    |
-| `GENOFFICE_FAKE_UPDATE`                                                                                                | Exercise the updater UI without a real release feed                                         |
-| `GSK_API_KEY`, `GSK_CLI_PATH`                                                                                          | Genspark credentials / CLI location for the built-in AI provider                            |
-| `AI_SEARCH_DISABLE_GSK`, `SERPER_API_KEY`, `SERPLY_API_KEY`, `SEARCHAPI_API_KEY`, `TAVILY_API_KEY`, `PARALLEL_API_KEY` | Disable the gsk search backend / supply a Serper, Serply, SearchApi, Tavily or Parallel key |
-| `XLSX_SIDECAR_PATH`, `XLSX_OPEN_PATH`, `XLSX_DEBUG_PORT`                                                               | Point at a locally built xlsx sidecar and its debug port                                    |
-| `*_DEV_PORT`, `*_RENDERER_URL`                                                                                         | Per-app Vite dev server ports and renderer URLs (set by `npm run dev`)                      |
-
-AI features degrade rather than break without credentials: requests surface an
-inline sign-in prompt, and web search falls back to keyless backends (Parallel's
-free Search MCP, then DuckDuckGo).
+| Variable                                                 | Effect                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `BUILD_DIR`                                              | Override the electron-builder output directory (default `apps/shell/release`) |
+| `GENOFFICE_USER_DATA`                                    | Override the Electron userData directory (test isolation)                     |
+| `GENOFFICE_LANG`                                         | Force the UI language instead of following the OS locale                      |
+| `GENOFFICE_FAKE_UPDATE`                                  | Exercise the updater UI without a real release feed                           |
+| `XLSX_SIDECAR_PATH`, `XLSX_OPEN_PATH`, `XLSX_DEBUG_PORT` | Point at a locally built xlsx sidecar and its debug port                      |
+| `*_DEV_PORT`, `*_RENDERER_URL`                           | Per-app Vite dev server ports and renderer URLs (set by `npm run dev`)        |
 
 ## Coding conventions
 
@@ -181,10 +168,9 @@ free Search MCP, then DuckDuckGo).
   is cheap.
 - Tests live in `apps/*/tests` and `packages/*/tests` (vitest). New engine
   behavior needs a unit test; renderer-only UI tweaks generally don't.
-- Playwright/Electron acceptance drivers and Office-app comparison scripts
-  (anything that drives the built app or Word/Excel/PowerPoint on your
-  machine) are local, on-demand tools: keep them out of the tree (they are
-  gitignored) and never wire them into CI.
+- End-to-end Playwright specs live under `e2e/` (`npm run test:e2e`) and are
+  exercised in CI. Local Office-app comparison scripts (anything that drives
+  Word/Excel/PowerPoint on your machine) stay local and out of the tree.
 - Keep files from growing without bound: if you are adding a substantial new
   concern to an already-large file, prefer a new module.
 

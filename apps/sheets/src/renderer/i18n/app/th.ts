@@ -1,20 +1,6 @@
 import type { zh } from './zh'
 
 export const th = {
-  // ── Withholding cells from the model ──
-  redactMenuLabel: 'ซ่อนส่วนที่เลือกจาก AI',
-  redactDialogDesc:
-    'เนื้อหาที่เลือกยังอยู่ในเอกสารและไฟล์ แต่ AI จะเห็นเพียงตัวแทนด้านล่าง ตั้งชื่อเพื่อให้ AI รู้ว่าแทนอะไร',
-  redactDialogScope:
-    'การซ่อนครอบคลุมเฉพาะ AI ในแอปนี้ CLI เครื่องมือ MCP และการส่งออกแบบไม่มีหน้าต่างอ่านไฟล์โดยตรง และยังเห็นคำเหล่านี้อยู่',
-  redactDialogPlaceholder: 'ชื่อตัวแทน เช่น เบอร์โทรศัพท์ลูกค้า',
-  redactCancel: 'ยกเลิก',
-  redactInsert: 'ซ่อน',
-  redactEnable: 'คลิกขวาที่ข้อความที่เลือกเพื่อซ่อนจาก AI',
-  redactNeedsSavedRow: 'แถวนี้ยังไม่อยู่ในไฟล์ กรุณาบันทึกก่อน แล้วจึงซ่อนเซลล์',
-  redactRecoveredFromNames:
-    'แอปอื่นเขียนไฟล์นี้ขึ้นใหม่และทำให้บันทึกสิ่งที่ถูกซ่อนหายไป เซลล์ที่ซ่อนไว้กู้คืนมาจากชื่อที่กำหนดไว้ในเวิร์กบุ๊ก การบันทึกจะคืนบันทึกทั้งหมด',
-
   appMergeWorkbooks: 'รวมเวิร์กบุ๊ก',
   appMergeWorkbooksTip: 'นำชีตจากไฟล์ Excel อื่นมารวมในเวิร์กบุ๊กนี้',
   appMergeWorkbooksPicking: 'เลือกไฟล์ที่จะรวม…',
@@ -168,14 +154,10 @@ export const th = {
   appRefresh: 'รีเฟรช',
   appRefreshHintIn: 'คำนวณ PivotTable ปัจจุบันใหม่',
   appRefreshHintOut: 'เลือกพื้นที่ PivotTable ก่อน แล้วจึงรีเฟรช',
-  appAttachmentReadFailed: '{name}: อ่านไม่สำเร็จ',
-  appTooManyImages: 'ส่งรูปได้สูงสุด {max} รูปต่อข้อความ รูปที่เกินถูกละไว้',
-  appAppliedRevision: 'นำไปใช้แล้ว (รุ่นที่ {revision}) — เลิกทำด้วย ⌘Z บันทึกลงไฟล์ด้วย ⌘S',
   appCannotReadImage: 'ไม่สามารถอ่านไฟล์รูปภาพได้',
   appTableNotDeletable:
     'ตาราง "{name}" ไม่มีอยู่หรือไม่ได้สร้างในเซสชันนี้ — ตารางที่มีอยู่ในไฟล์เดิมยังลบไม่ได้',
   appImageNotLoaded: 'โหลดรูปภาพไม่สำเร็จ: {path}',
-  appApplyFailed: '⚠️ นำไปใช้ไม่สำเร็จ: {reason}',
   appPivotChartNeedsFile: 'เปิดไฟล์ XLSX ก่อน — PivotChart จะถูกเขียนลงในไฟล์',
   appCursorNotInPivot:
     'เคอร์เซอร์ไม่ได้อยู่ใน PivotTable — เลือกเซลล์ในพื้นที่แสดงผลของ PivotTable ก่อน',
@@ -304,16 +286,7 @@ export const th = {
   appSavedTwoPhase: 'บันทึกแล้ว',
   appSaveSecondFailed:
     'โครงสร้างถูกบันทึกแล้ว แต่ช่วงที่สอง (PivotTable/ตาราง/ชื่อที่กำหนด) ล้มเหลว: {reason}',
-  appReadyInitial: 'พร้อมสำหรับคำสั่ง AI แบบระบุแน่นอนที่ทำงานในเครื่อง',
-  appAiThinking: 'AI กำลังคิด…',
-  appAiDone: 'AI เสร็จสิ้นแล้ว',
-  appAiTurnLimit:
-    '(ถึงขีดจำกัดรอบการเรียกเครื่องมือของคำขอนี้แล้ว คำตอบข้างต้นอิงจากข้อมูลที่อ่านมา อาจไม่สมบูรณ์)',
-  appAiTruncatedNote: '(คำตอบถูกตัดเนื่องจากถึงขีดจำกัดความยาว เนื้อหาอาจไม่สมบูรณ์)',
-  appAiStopped: '(หยุดแล้ว)',
-  appAiNoSummary: 'AI ทำงานเสร็จโดยไม่มีสรุป',
-  appAiNoAction: 'AI ไม่ได้ดำเนินการใด ๆ และไม่มีคำตอบ โปรดลองอีกครั้งหรือเปลี่ยนคำพูด',
-  appNewConversation: 'เริ่มการสนทนาใหม่แล้ว',
+  appReadyInitial: 'พร้อม',
   appPivotCellNoEdit: 'เซลล์นี้เป็นส่วนหนึ่งของ PivotTable — ยังไม่รองรับการแก้ไข',
   appAreaStreaming: 'พื้นที่นั้นกำลังโหลดแบบสตรีมอยู่ — ลองใหม่อีกสักครู่',
   appFormulaRecordedPartial:
@@ -353,14 +326,7 @@ export const th = {
   appDvListFromRange: 'รายการ (จากช่วง {range})',
   appRuleBrokenRef: 'การอ้างอิงเสีย (#REF!) — กฎนี้จะไม่มีผล',
   appCellStreaming: 'เซลล์นั้นกำลังโหลดแบบสตรีมอยู่ — ลองใหม่อีกสักครู่',
-  appPreviewCreated: 'สร้างตัวอย่างแล้ว — จะไม่มีอะไรเปลี่ยนจนกว่าจะนำไปใช้',
-  appPreviewCreatedDemo: 'สร้างตัวอย่างแล้ว สถานะเวิร์กบุ๊กไม่เปลี่ยนแปลง',
-  appPreviewFailed: 'สร้างตัวอย่างไม่ได้',
   appApplyTxFailed: 'นำธุรกรรมนี้ไปใช้ไม่ได้',
-  appTxCommitted: 'ยืนยันธุรกรรมแล้ว (รุ่นที่ {revision})',
-  appPreviewOtherWorkbook: 'ตัวอย่างนี้เป็นของเวิร์กบุ๊กอื่น — สร้างใหม่อีกครั้ง',
-  appPreviewSheetGone: 'แผ่นงานของตัวอย่างไม่มีอยู่แล้ว — สร้างตัวอย่างใหม่',
-  appWorkbookChangedSincePreview: 'เวิร์กบุ๊กเปลี่ยนไปหลังสร้างตัวอย่าง — สร้างตัวอย่างใหม่',
   appAppliedJournaled: 'นำไปใช้แล้ว — การเปลี่ยนแปลงถูกบันทึกไว้ บันทึกด้วย ⌘S',
   appUndoCommitted: 'ยืนยันการเลิกทำแล้ว (รุ่นที่ {revision})',
   appUndoFailed: 'เลิกทำไม่ได้',
@@ -606,8 +572,6 @@ export const th = {
   appShowCommentsTitle: 'ปักหมุด/เลิกปักหมุดบอลลูนข้อคิดเห็นของเซลล์ที่เลือก',
   appStructuralShiftBlocked:
     'แผนภูมิหรือตารางในชีตนี้ยึดกับแถว/คอลัมน์ที่ได้รับผลกระทบ จึงเลื่อนไม่ได้ และการเปลี่ยนโครงสร้างไม่ถูกบันทึก โปรดเลิกทำ (⌘Z) แล้วบันทึกอีกครั้ง',
-  appAiChangesNotSaved:
-    'ปรับใช้การเปลี่ยนแปลงของ AI แล้ว (ยังไม่บันทึก) เลิกทำด้วย ⌘Z บันทึกลงไฟล์ด้วย ⌘S',
   appChartUpdated: 'อัปเดตแผนภูมิแล้ว',
   appChartNotEditable: 'แผนภูมินี้แก้ไขไม่ได้',
   appChartEditRecorded: 'บันทึกการแก้ไขแผนภูมิแล้ว — บันทึกด้วย ⌘S',
@@ -688,7 +652,6 @@ export const th = {
   appRibbonExpand: 'ขยาย Ribbon',
   appRibbonCompact: 'Ribbon แบบกระชับ (ไอคอนเท่านั้น)',
   appTabView: 'มุมมอง',
-  appTabAi: 'AI',
   appTabChartDesign: 'การออกแบบแผนภูมิ',
   appAutoSave: 'บันทึกอัตโนมัติ',
   appAutoSaveTitle: 'การบันทึกอัตโนมัติใช้ได้กับไฟล์บนคลาวด์เท่านั้น',
@@ -696,7 +659,6 @@ export const th = {
   appExportPdfTitle: 'ส่งออกเป็น PDF',
   appSaveTitle: 'บันทึก (⌘S)',
   appSaveAs: 'บันทึกเป็น',
-  aiNameFile: 'ตั้งชื่อด้วย AI…',
   appUndo: 'เลิกทำ',
   appRedo: 'ทำซ้ำ',
   appUnsavedEditOne: '● การแก้ไข {count} รายการยังไม่บันทึก',
@@ -706,8 +668,6 @@ export const th = {
   appRevisionChip: 'รุ่นที่ {revision}',
   appOpenWorkbookTitle: 'เปิดเวิร์กบุ๊ก (⌘O)',
   appOpenXlsx: 'เปิด XLSX',
-  appHideAi: 'ซ่อน AI',
-  appShowAi: 'แสดง AI',
   appCategoryAxisTitle: 'ชื่อแกนประเภท',
   appValueAxisTitle: 'ชื่อแกนค่า',
   appTitleText: 'ข้อความชื่อเรื่อง',
@@ -776,10 +736,6 @@ export const th = {
   appFormatPaneDetail: 'แกน ความกว้างช่องว่าง การแยกชิ้น',
   appGroupChartActions: 'การดำเนินการกับแผนภูมิ',
   appRemoveFromSheet: 'เอาออกจากแผ่นงาน',
-  appGroupAiAssistant: 'ผู้ช่วย AI',
-  appAiOpenPanelDetail: 'แถบด้านข้างสนทนา',
-  appGroupAiStarters: 'เริ่มด่วน',
-  appAiStarterDetail: 'ส่งไปยังแผง AI',
   appGroupTables: 'ตาราง',
   appFromSelection: 'จากส่วนที่เลือก',
   appEditPivotTable: 'แก้ไข PivotTable',
@@ -1280,10 +1236,6 @@ export const th = {
   appGroupProofing: 'การพิสูจน์อักษร',
   appWorkbookStatsLabel: 'สถิติเวิร์กบุ๊ก',
   appSheetsCellsFormulas: 'แผ่นงาน เซลล์ สูตร',
-  appTranslate: 'แปล',
-  appGroupLanguage: 'ภาษา',
-  appTranslateTitle: 'แปลส่วนที่เลือกด้วย AI',
-  appTranslatePrompt: 'แปลข้อความในช่วงที่เลือกเป็น {language} แล้วเขียนคำแปลกลับลงเซลล์เดิม',
   appNewCommentDetail: 'เพิ่มหรือแก้ไข',
   appDeleteLabel: 'ลบ',
   appNoteAtSelection: 'บันทึกย่อที่ตำแหน่งที่เลือก',

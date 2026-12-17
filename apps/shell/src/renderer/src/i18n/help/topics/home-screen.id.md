@@ -8,8 +8,6 @@ Beranda adalah halaman awal GenOffice: bilah navigasi di sebelah kiri, daftar fi
 
 - **Terbaru**: file yang baru saja Anda buka. Setiap baris diberi cap waktu — hari ini, kemarin, atau tanggalnya.
 - **Berbintang**: file yang Anda beri bintang. Arahkan kursor ke baris file lalu klik bintang untuk menambah atau menghapusnya. **Pindahkan ke grup** di menu ⋯ menyortir berkas berbintang ke grup bernama; tampilan Berbintang menyaring menurutnya.
-- **Ask AI**: panel basis pengetahuan — ajukan pertanyaan dan dapatkan jawaban yang mengutip berkas berbintang Anda (lihat di bawah).
-- **Genspark Projects**: setelah masuk ke akun Genspark, menampilkan proyek yang Anda buat dengan Genspark AI di web; klik salah satunya untuk melanjutkan pengeditan di browser. Pencarian, pengurutan menurut waktu, penyegaran, dan muat lebih banyak tersedia.
 - **Folder**: direktori yang Anda tambahkan ke bilah sisi dengan **Tambah folder…**, atau Anda seret ke sana dari aplikasi file. Masing-masing menjadi akar yang bisa Anda buka, buat subfolder di dalamnya, ganti namanya, dan hapus; akar yang jadi luring ditampilkan sebagai tidak tersedia dan bisa dilepas dari daftar. **Folder baru** membuat folder lagi.
 
 Tidak ada entri Sampah di sini. File yang dihapus masuk ke tempat sampah sistem, dan memulihkannya adalah urusan sistem operasi.
@@ -40,32 +38,18 @@ Kotak pencarian di atas mencocokkan dua hal sekaligus:
 
 ## Kartu Mulai cepat
 
-Kartu di atas daftar membuat dokumen baru dalam satu langkah. Mengklik kartu membuat file bertipe tersebut dan membuka editornya — langsung mulai menulis, atau biarkan AI yang membuat drafannya (setiap editor punya **tombol AI** di pita, dan **Tanya AI** di menu konteks pilihan).
+Kartu di atas daftar membuat dokumen baru dalam satu langkah. Mengklik kartu membuat file bertipe tersebut dan membuka editornya agar Anda bisa langsung mulai menulis.
 
 File baru akan masuk ke folder yang sedang dipilih di bilah sisi; jika tidak ada yang dipilih, file masuk ke folder bawaan.
 
 Apa yang dilakukan tiap kartu:
 
-- **AI Docs** (.docx): dokumen teks kosong di editor Docs. File baru ditulis ke disk saat **penyimpanan pertama**; dokumen baru terbuka dengan panel AI terbentang (nonaktifkan lewat Pengaturan → "Buka panel AI di dokumen baru").
-- **AI Sheets** (.xlsx): spreadsheet kosong di editor Sheets. Sebelum Anda menyimpan, belum ada file di disk — namanya dicadangkan untuk penyimpanan pertama; setelah generasi AI pertama, file juga bisa diberi nama otomatis dari isinya.
-- **AI Slides** (.pptx): presentasi kosong di editor Slides.
-- **AI Markdown** (.md): dokumen Markdown kosong di editor Markdown.
-- **AI HTML** (.html): halaman web kosong di editor HTML.
-- **AI PDF** (.pdf): berbeda dari yang lain — kartu ini **segera** membuat PDF kosong satu halaman yang sungguhan di folder tujuan dan membukanya sebagai file biasa (editor PDF bekerja pada file asli). Bagus untuk memberi anotasi, menutupi bagian, atau menambahkan teks; file bisa diberi nama otomatis dari isinya saat penyimpanan pertama.
+- **Docs** (.docx): dokumen teks kosong di editor Docs. File baru ditulis ke disk saat **penyimpanan pertama**.
+- **Sheets** (.xlsx): spreadsheet kosong di editor Sheets. Sebelum Anda menyimpan, belum ada file di disk — namanya dicadangkan untuk penyimpanan pertama.
+- **Slides** (.pptx): presentasi kosong di editor Slides.
+- **Markdown** (.md): dokumen Markdown kosong di editor Markdown.
+- **HTML** (.html): halaman web kosong di editor HTML.
+- **PDF** (.pdf): berbeda dari yang lain — kartu ini **segera** membuat PDF kosong satu halaman yang sungguhan di folder tujuan dan membukanya sebagai file biasa (editor PDF bekerja pada file asli). Bagus untuk memberi anotasi, menutupi bagian, atau menambahkan teks.
 - **Buka File Lokal**: pemilih file sistem untuk Word (.docx/.doc), Excel (.xlsx/.xlsm/.xls/.csv/.tsv), PowerPoint (.pptx/.ppt), PDF, Markdown (.md/.markdown), dan halaman web (.html/.htm). Bisa memilih banyak file sekaligus; tiap file mendapat tabnya sendiri. Berkas teks (.txt, .json) juga terbuka di sini — mereka masuk ke tampilan sumber editor Markdown.
 
-> Tip: menu Arquivo ▸ Novo di bilah menu membuat jenis dokumen yang sama (⌘N/Ctrl+N memakai dokumen teks secara bawaan); menyeret file ke jendela akan membukanya.
-
-## Tanya basis pengetahuan Anda
-
-- Bintangi berkas dulu (jenis apa pun yang aplikasi baca); kepala panel menghitung korpus, dan basis kosong mengajak Anda membintangi sesuatu.
-- Jawaban mengutip berkas sumbernya; klik kutipan untuk membuka berkas di editornya.
-- Perlu masuk ke Genspark. Percakapan hanya hidup di memori — menutup aplikasi mengakhirinya.
-- Pencarian berjalan di indeks berkas lokal, seperti pencarian Beranda; berkas yang hilang diam-diam keluar dari korpus.
-- Grup hanya merapikan daftar Berbintang — basis pengetahuan selalu mencakup semua berkas berbintang.
-
-## Proyek cloud (Genspark Projects)
-
-- Penggunaan pertama memerlukan masuk ke akun Genspark Anda (alur device-code: GenOffice menampilkan kode, Anda menyelesaikan login di browser).
-- Daftar proyek tersinkron dengan versi web; Buka di browser melompat ke sana untuk melanjutkan.
-- Tidak masuk tidak memengaruhi satu pun fitur lokal.
+> Tip: menu File ▸ Baru di bilah menu membuat jenis dokumen yang sama (⌘N/Ctrl+N memakai dokumen teks secara bawaan); menyeret file ke jendela akan membukanya.

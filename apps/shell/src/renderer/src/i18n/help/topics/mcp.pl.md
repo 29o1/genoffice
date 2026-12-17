@@ -4,11 +4,11 @@ GenOffice mówi językiem Model Context Protocol, więc agent programistyczny mo
 
 ## Rejestrowanie w aplikacji
 
-Robisz to w **Ustawienia ▸ Integracje**. Panel ma dwie połowy i możesz skorzystać z jednej albo z obu.
+Robisz to w **Ustawienia ▸ Integracje**. Panel pokazuje stan lokalnego programu uruchamiającego CLI oraz obie ścieżki połączenia MCP.
 
-**Skill.** Po jednym wierszu na każdego znalezionego na tym komputerze agenta programistycznego — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, każdy z przyciskami **Zainstaluj**, **Aktualizuj** i **Odinstaluj**, a także **Zainstaluj w innym folderze…**, **Pobierz skill (zip)** i **Kopiuj ścieżkę**. Jeśli twojego asystenta nie ma na liście, wskaż GenOffice folder, z którego czyta `SKILL.md`, albo zapisz zip i pozwól asystentowi go zainstalować. Skill i MCP mogą działać obok siebie: asystent wybiera jedno z nich, a robią dokładnie te same rzeczy.
+**Wiersz poleceń.** Każde uruchomienie zapisuje lokalizację programu uruchamiającego w `~/.genoffice/launcher`, a panel podaje jednolinijkowe polecenie dodające `genoffice` do zmiennej PATH w terminalu, jeśli zajdzie taka potrzeba.
 
-**MCP.** Dostępne są dwie drogi: **Uruchamiany przez asystenta (zalecane)** — tam dodajesz pokazaną konfigurację do swojego klienta, a asystent sam uruchamia serwer — oraz **Lokalny serwer HTTP**, który aplikacja prowadzi za ciebie. Tak czy inaczej asystent ostatecznie rozmawia z GenOffice, a ty nie wpisujesz żadnej komendy.
+**MCP.** Dostępne są dwie drogi: **Uruchamiany przez asystenta (zalecane)** — tam dodajesz pokazaną konfigurację do swojego klienta, a asystent sam uruchamia serwer — oraz **Lokalny serwer HTTP**, który aplikacja prowadzi za ciebie. Tak czy inaczej klient łączy się z GenOffice bez ręcznego wpisywania poleceń CLI.
 
 **Wypróbuj** Otwórz nowy czat w asystencie i poproś zwykłymi słowami, na przykład:
 
@@ -58,7 +58,6 @@ Każde polecenie jest narzędziem. Najciekawsze:
 - **`render`** — jeden PNG na stronę, ułożony przez renderujący aplikacji, więc agent może obejrzeć slajdę, zamiast ją zgadywać.
 - **`pdf`** — warstwa tekstowa PDF-a, strona po stronie, bez procesu aplikacji.
 - **`info`** — metadane i podsumowanie struktury, zwykle najtańsze pierwsze wywołanie przy nieznanym pliku.
-- **`search`, `image`, `media`** — dostawcy skonfigurowani w aplikacji, więc agent nie potrzebuje własnych kluczy.
 - **`merge`** — wypełnia szablon `{{key}}`.
 
 ## Schematy i mniejszy budżet
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Po co jest skill
+## Dokumentacja operacji op i przewodniki projektowe
 
-Agent, który nie zna słownictwa op, będzie zgadywał. Skill zabiera ze sobą referencję i przewodniki projektowe — dokładnie te materiały, które wypisuje `genoffice guide` —, więc asystent pisze op, których specyfikację naprawdę przeczytał. Zainstaluj go z panelu powyżej albo poleceniem `genoffice skill` z terminala.
+Agent, który nie zna słownictwa op, będzie zgadywał. GenOffice udostępnia dokumentację operacji op i przewodniki projektowania slajdów bezpośrednio przez narzędzie `guide` oraz zasoby MCP `genoffice://guide/*` — ten sam materiał, który wypisuje `genoffice guide` — dzięki czemu klient tworzy operacje op ściśle według schematów sprawdzanych przez executor.
 
 ## Do czego sięga w aplikacji
 
@@ -82,7 +81,7 @@ Serwer nie ogranicza się do plików na dysku. Dopóki GenOffice działa, agent 
 - **`open_documents`** wymienia każdy otwarty dokument — id, typ, ścieżkę i to, czy ma niezapisane zmiany —, a następnie czyta bieżącą zawartość jednego z nich, zapisuje go w miejscu albo go zamyka, najpierw zapisując, chyba że każesz mu odrzucić zmiany.
 - **Narzędzia od treści** przyjmują to id (albo ścieżkę) jako argument `document`, więc zmiana trafia do karty, którą już masz otwartą, a okno przełącza się na jej pokazanie.
 
-Dwie rzeczy pozostają poza zasięgiem: nie ma panelu AI, a okno aktualizacji w aplikacji nie ma tu zastosowania.
+Jedna rzecz pozostaje poza zasięgiem: okno aktualizacji w aplikacji nie ma tu zastosowania.
 
 ## Panel lokalnego serwera HTTP
 

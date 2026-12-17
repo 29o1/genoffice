@@ -4,11 +4,11 @@ GenOffice, Model Context Protocol'ü konuşur; böylece bir kodlama aracısı be
 
 ## Uygulamadan kaydetme
 
-Bunu yapacağınız yer **Ayarlar ▸ Tümleştirmeler**'dir. Bölmenin iki yarısı vardır ve birini ya da ikisini birden kullanabilirsiniz.
+Bunu yapacağınız yer **Ayarlar ▸ Tümleştirmeler**'dir. Bölme yerel CLI başlatıcınızın durumunu ve her iki MCP bağlantı yolunu gösterir.
 
-**Beceri.** Bu makinede bulunan her kodlama aracısı için bir satır — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf — her biri **Yükle**, **Güncelle** ve **Kaldır** ile, ayrıca **Başka bir klasöre yükle…**, **Beceriyi indir (zip)** ve **Yolu kopyala**. Yardımcınız listede yoksa GenOffice'i onun `SKILL.md` okuduğu bir klasöre yönlendirin ya da zip'i kaydedip yardımcının yüklemesine izin verin. Beceri ile MCP yan yana durabilir: yardımcı birini seçer ve ikisi de tamamen aynı şeyleri yapar.
+**Komut satırı.** Her başlatma, başlatıcı konumunu `~/.genoffice/launcher` dosyasına yazar ve bölme, gerekirse `genoffice` komutunu terminalinizin PATH'ine eklemek için tek satırlık komutu gösterir.
 
-**MCP.** İki yol sunulur: **Yardımcı tarafından başlatılan (önerilen)**, burada gösterilen yapılandırmayı istemcinize eklersiniz ve sunucuyu yardımcı kendisi başlatır; ve uygulamanın sizin için çalıştırdığı **Yerel HTTP sunucusu**. Her iki durumda da yardımcı sonunda GenOffice ile konuşur ve siz hiçbir zaman komut yazmazsınız.
+**MCP.** İki yol sunulur: **Yardımcı tarafından başlatılan (önerilen)**, burada gösterilen yapılandırmayı istemcinize eklersiniz ve sunucuyu yardımcı kendisi başlatır; ve uygulamanın sizin için çalıştırdığı **Yerel HTTP sunucusu**. Her iki durumda da istemci, elinizle CLI komutları yazmanıza gerek kalmadan GenOffice ile iletişim kurar.
 
 **Deneyin** Asistanınızda yeni bir sohbet açın ve düz sözcüklerle isteyin, örneğin:
 
@@ -58,7 +58,6 @@ Her komut bir araçtır. İlginç olanlar:
 - **`render`** — uygulamanın işleyicisi tarafından yerleştirilmiş, sayfa başına bir PNG; böylece aracı bir slaydı tahmin etmek yerine ona bakabilir.
 - **`pdf`** — bir PDF'nin metin katmanı, sayfa sayfa, uygulama süreci olmadan.
 - **`info`** — meta veriler ve yapı özeti; tanımadığınız bir dosyada genellikle en ucuz ilk çağrıdır.
-- **`search`, `image`, `media`** — uygulamada yapılandırılmış sağlayıcılar; böylece aracının kendi anahtarlarına ihtiyacı olmaz.
 - **`merge`** — bir `{{key}}` şablonunu doldurun.
 
 ## Şemalar ve daha küçük bir bütçe
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Beceri neden var
+## İşlem başvurusu ve tasarım kılavuzları
 
-İşlem sözlüğünü bilmeyen bir aracı tahmin yürütür. Beceri, başvuru belgesini ve tasarım kılavuzlarını — `genoffice guide` komutunun yazdırdığı malzemenin aynısını — taşır; böylece yardımcı, spesifikasyonunu gerçekten okuduğu işlemler yazar. Üstteki bölmeden ya da bir terminalden `genoffice skill` ile yükleyin.
+İşlem sözlüğünü bilmeyen bir aracı tahmin yürütür. GenOffice, işlem başvurusunu ve slayt tasarım kılavuzlarını doğrudan `guide` aracı ile `genoffice://guide/*` MCP kaynakları üzerinden sunar — `genoffice guide` komutunun yazdırdığı malzemenin aynısı — böylece istemci, yürütücünün doğruladığı şemalara tam uygun işlemler yazar.
 
 ## Uygulamada ulaşabildikleri
 
@@ -82,7 +81,7 @@ Sunucu diskteki dosyalarla sınırlı değildir. GenOffice çalışırken aracı
 - **`open_documents`** açık olan her belgeyi listeler — kimlik, tür, yol ve kaydedilmemiş değişiklik olup olmadığı — sonra birinin canlı içeriğini okur, yerinde kaydeder ya da siz atmasını istemedikçe önce kaydederek kapatır.
 - **İçerik araçları** bu kimliği (veya yolu) `document` bağımsız değişkeni olarak alır; böylece bir düzenleme zaten açık olan sekmeye iner ve pencere onu göstermek üzere geçiş yapar.
 
-İki şey erişim dışında kalır: AI paneli yoktur ve uygulama içi güncelleme iletişim kutusu uygulanmaz.
+Bir şey erişim dışında kalır: uygulama içi güncelleme iletişim kutusu uygulanmaz.
 
 ## Yerel HTTP sunucusu paneli
 

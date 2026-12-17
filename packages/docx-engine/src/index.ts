@@ -1,5 +1,7 @@
 // one definition, in the package both carriers and both apps can reach
-export { REDACT_EL, REDACT_NS, REDACT_PREFIX } from '@genoffice/agent-core/redact-range'
+export const REDACT_NS = 'https://genspark.ai/genoffice/redaction/2026'
+export const REDACT_PREFIX = 'go'
+export const REDACT_EL = `${REDACT_PREFIX}:redact`
 export * from './types'
 export {
   deobfuscateOdttf,

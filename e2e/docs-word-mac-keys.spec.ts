@@ -521,11 +521,6 @@ test('the Word for Mac chords Docs lacked work on a document', async () => {
     await page.keyboard.press('Meta+KeyZ')
     await expect(rows).toHaveCount(2)
 
-    // the caret is in no word: Thesaurus asks for one
-    await selectIn(page, '')
-    await page.keyboard.press('Shift+F7')
-    await expect(page.locator('.status-msg')).toContainText('Select a word or a short phrase first')
-
     // ---- fields ----
     await selectIn(page, '')
     await page.keyboard.press('Control+Shift+KeyD')

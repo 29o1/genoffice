@@ -6,8 +6,7 @@ import { parseDocx, saveDocx, REDACT_NS, REDACT_PREFIX } from '@genoffice/docx-e
 import { buildDocx } from '../../../packages/docx-engine/tests/helpers/build-docx'
 import { blocksToPmDoc, pmDocToSavePlan, type PmNode } from '../src/renderer/editor/convert'
 import { editorExtensions } from '../src/renderer/editor/extensions'
-import { DocRedaction } from '../src/renderer/editor/redaction'
-import { REDACT_MARK } from '../src/renderer/ai/redact'
+import { REDACT_MARK } from '../src/renderer/editor/redaction'
 
 /**
  * The whole feature rests on the mark surviving a .docx round trip: a
@@ -27,7 +26,7 @@ interface JsonNode {
   marks?: Array<{ type: string; attrs?: Record<string, unknown> }>
 }
 
-const extensions = [...editorExtensions, DocRedaction]
+const extensions = editorExtensions
 const editors = new Set<Editor>()
 afterEach(() => {
   for (const e of editors) e.destroy()

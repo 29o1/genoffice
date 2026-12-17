@@ -19,12 +19,12 @@ Próbáld ki bármelyik bekezdésen:
 
 ![A széljegyzetsáv a szöveg kijelölése után](img/pdf-highlight.png)
 
-2. Válaszd a **kiemelést** (a sárga színminta színpalettát nyit meg), az **aláhúzást** vagy az **áthúzást**; az **AI kérdezése** a kijelölést a kérdéseddel együtt az AI-panelnek küldi.
+2. Válaszd a **kiemelést** (a sárga színminta színpalettát nyit meg), az **aláhúzást** vagy az **áthúzást**.
 3. Egy széljegyzet visszavonásához jelöld ki újra ugyanazt a részt egérhúzással, és kattints a sávon az aktív gombra (a Wordhöz hasonló kapcsolóként működik), vagy jelöld ki a széljegyzetet, és nyomd meg a Delete billentyűt.
 
 Részletek:
 
-- Ha az egérrel végighúzod a szöveget, megjelenik egy felugró sáv: **kiemelés / aláhúzás / áthúzás / másolás / AI kérdezése**.
+- Ha az egérrel végighúzod a szöveget, megjelenik egy felugró sáv: **kiemelés / aláhúzás / áthúzás / másolás**.
 - A színek a palettáról jönnek; **ha ugyanazt a jelölést egy már megjelölt tartományra alkalmazod, az eltávolítja azt** (a Wordhöz hasonló kapcsoló).
 - A fájlba már elmentett jelölések kijelölhetők és törölhetők (⋯ menü vagy Delete).
 - **Fontos**: amíg egy rajzolóeszköz be van kapcsolva, a szövegréteg nem jelölhető ki — az eszköz minden elhelyezés után magától kikapcsol, így a következő művelethez már újra kijelölő módban vagy.

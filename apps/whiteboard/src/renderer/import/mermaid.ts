@@ -1,6 +1,6 @@
 import type { Shape } from '../../shared/board'
-import { diagramShapes, type DiagramSpec } from '../ai/diagram-layout'
-import { sequenceShapes, type SequenceSpec } from '../ai/sequence-layout'
+import { diagramShapes, type DiagramSpec } from '../layout/diagram-layout'
+import { sequenceShapes, type SequenceSpec } from '../layout/sequence-layout'
 
 interface Link {
   from: string

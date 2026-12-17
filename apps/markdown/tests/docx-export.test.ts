@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
+import type { JSONContent } from '@tiptap/core'
 import { parseDocx } from '@genoffice/docx-engine'
 import { buildExtensions } from '../src/renderer/editor/extensions'
 import { exportDocxBytes, mapDocToSaveBlocks } from '../src/renderer/export/docxExport'
@@ -158,11 +159,11 @@ describe('docx export', () => {
   })
 
   it('links survive as hyperlink runs', async () => {
-    const parsed = await exportAndParse('Visit [Genspark](https://genspark.ai) now.')
+    const parsed = await exportAndParse('Visit [Example](https://example.com) now.')
     const para = parsed.blocks.find((b) => b.type === 'paragraph')
     const link = para?.runs?.find((r) => r.link)
-    expect(link?.text).toBe('Genspark')
-    expect(link?.link?.href).toBe('https://genspark.ai')
+    expect(link?.text).toBe('Example')
+    expect(link?.link?.href).toBe('https://example.com')
   })
 
   it('unresolvable images fall back to alt text', async () => {
@@ -208,6 +209,188 @@ describe('docx export', () => {
     expect(mapping.options.numbering?.restartNums?.length).toBe(2)
     const numIds = mapping.options.numbering!.restartNums!.map((r) => r.numId)
     expect(new Set(numIds).size).toBe(2)
+  })
+
+  it('honors an ordered list start number', async () => {
+    const editor = createEditor('3. third\n4. fourth')
+    const mapping = await mapDocToSaveBlocks(editor.getJSON(), noImages)
+    expect(mapping.options.numbering?.restartNums?.[0]?.startOverrides[0]).toBe(3)
+  })
+
+  it('exports headings, code, lists, quotes and alerts inside table cells', async () => {
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [
+                {
+                  type: 'tableCell',
+                  content: [
+                    {
+                      type: 'heading',
+                      attrs: { level: 2 },
+                      content: [{ type: 'text', text: 'Cell head' }],
+                    },
+                    { type: 'codeBlock', content: [{ type: 'text', text: 'const cell = 1' }] },
+                    {
+                      type: 'bulletList',
+                      content: [
+                        {
+                          type: 'listItem',
+                          content: [
+                            {
+                              type: 'paragraph',
+                              content: [{ type: 'text', text: 'cell bullet' }],
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                    {
+                      type: 'blockquote',
+                      content: [
+                        {
+                          type: 'paragraph',
+                          content: [{ type: 'text', text: 'cell quote' }],
+                        },
+                      ],
+                    },
+                    {
+                      type: 'alertBlock',
+                      attrs: { type: 'warning' },
+                      content: [
+                        {
+                          type: 'paragraph',
+                          content: [{ type: 'text', text: 'cell alert' }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    const mapping = await mapDocToSaveBlocks(doc, noImages)
+    const table = mapping.blocks.find((b) => b.kind === 'xml')
+    expect(table).toBeDefined()
+    const xml = table && table.kind === 'xml' ? table.xml : ''
+    for (const text of ['Cell head', 'const cell = 1', 'cell bullet', 'cell quote', 'cell alert']) {
+      expect(xml).toContain(text)
+    }
+    expect(xml).toContain('Consolas')
+  })
+
+  it('keeps non-paragraph blocks inside a footnote definition', async () => {
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'footnoteDefinition',
+          attrs: { label: '1' },
+          content: [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Lead note' }] },
+            {
+              type: 'bulletList',
+              content: [
+                {
+                  type: 'listItem',
+                  content: [
+                    { type: 'paragraph', content: [{ type: 'text', text: 'bullet note' }] },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'orderedList',
+              attrs: { start: 4 },
+              content: [
+                {
+                  type: 'listItem',
+                  content: [
+                    { type: 'paragraph', content: [{ type: 'text', text: 'ordered note' }] },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'blockquote',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'quoted note' }] }],
+            },
+            { type: 'codeBlock', content: [{ type: 'text', text: 'code note' }] },
+            { type: 'blockMath', attrs: { latex: 'x^2' } },
+          ],
+        },
+      ],
+    }
+    const mapping = await mapDocToSaveBlocks(doc, noImages)
+    const texts = mapping.blocks
+      .filter((b) => b.kind === 'generated')
+      .map((b) => (b.kind === 'generated' ? (b.block.runs ?? []).map((r) => r.text).join('') : ''))
+    expect(texts[0]).toBe('[^1]: Lead note')
+    expect(texts.some((t) => t.includes('bullet note'))).toBe(true)
+    expect(texts.some((t) => t.includes('ordered note'))).toBe(true)
+    expect(texts.some((t) => t.includes('quoted note'))).toBe(true)
+    expect(texts.some((t) => t.includes('code note'))).toBe(true)
+    expect(mapping.options.numbering?.restartNums?.some((r) => r.startOverrides[0] === 4)).toBe(
+      true,
+    )
+    expect(mapping.blocks.some((b) => b.kind === 'xml' && b.xml.includes('oMath'))).toBe(true)
+  })
+
+  it('shows the task checkbox only on the first paragraph of a multi-paragraph task item', async () => {
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'taskList',
+          content: [
+            {
+              type: 'taskItem',
+              attrs: { checked: true },
+              content: [
+                { type: 'paragraph', content: [{ type: 'text', text: 'first task paragraph' }] },
+                { type: 'paragraph', content: [{ type: 'text', text: 'second task paragraph' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    const mapping = await mapDocToSaveBlocks(doc, noImages)
+    const texts = mapping.blocks
+      .filter((b) => b.kind === 'generated')
+      .map((b) => (b.kind === 'generated' ? (b.block.runs ?? []).map((r) => r.text).join('') : ''))
+    expect(texts[0]).toBe('☑ first task paragraph')
+    expect(texts[1]).toBe('second task paragraph')
+  })
+
+  it('keeps wiki embeds in run text', async () => {
+    const doc: JSONContent = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Before ' },
+            { type: 'wikiEmbed', attrs: { raw: '![[Note]]' } },
+            { type: 'text', text: ' after' },
+          ],
+        },
+      ],
+    }
+    const mapping = await mapDocToSaveBlocks(doc, noImages)
+    const block = mapping.blocks[0]
+    expect(block?.kind).toBe('generated')
+    if (block?.kind === 'generated') {
+      expect(block.block.runs?.map((r) => r.text).join('')).toBe('Before ![[Note]] after')
+    }
   })
 })
 

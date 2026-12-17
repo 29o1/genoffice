@@ -104,7 +104,7 @@ describe('the keys of an open document', () => {
     expect(out).not.toContain(fci('Italic'))
     expect(readKeymaps(out)).toHaveLength(5)
     // a command Word has no name for, and a key no key code spells, stay out of the document
-    expect(assignDocKey({}, keys, 'toggle-ai', 'Shift+Cmd+K', MAC)).toBeNull()
+    expect(assignDocKey({}, keys, 'export-html', 'Shift+Cmd+K', MAC)).toBeNull()
     expect(assignDocKey({}, keys, 'bold', 'Cmd+NumEnter', MAC)).toBeNull()
     // a chord the system keeps cannot be given away
     expect(assignDocKey({}, keys, 'bold', 'Cmd+Q', MAC)).toBeNull()

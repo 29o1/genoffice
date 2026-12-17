@@ -124,7 +124,6 @@ export const ko = {
   appScShrinkFont1: '글꼴 크기 1pt 작게',
   appScListDemote: '목록 수준 내리기',
   appScListPromote: '목록 수준 올리기',
-  appScProofread: '교정',
   appScFormatObject: '개체 서식',
   appScRibbon: '리본',
   // Common
@@ -150,8 +149,7 @@ export const ko = {
   appFontsMissing: '문서 글꼴이 설치되어 있지 않습니다: {names} (대체 글꼴로 표시)',
   appVerticalTextNotice:
     '세로쓰기 텍스트가 포함된 문서입니다(현재 가로쓰기로 표시되며 저장에는 영향이 없습니다)',
-  appNewDocCreated:
-    '빈 문서를 만들었습니다. 왼쪽 AI 패널에서 생성할 내용을 바로 입력할 수 있습니다',
+  appNewDocCreated: '빈 문서가 생성되었습니다.',
   appNewFailed: '새로 만들기 실패: {error}',
   appSaveFailed: '저장 실패: {error}',
   appAutoSavedAt: '자동 저장됨 ({time})',
@@ -388,8 +386,6 @@ export const ko = {
   appSplitPaneLabel: '분할 창(읽기 전용 미리 보기, 독립 스크롤 가능)',
   appRemoveSplit: '분할 제거',
   appExitReadMode: '읽기 모드 끝내기 (Esc)',
-  appExpandAiPanel: 'AI 편집 패널 펼치기',
-  appAiRail: 'AI',
   // Status bar / word count
   appPageOf: '{current}/{total} 페이지',
   appWordCountTitle: '단어 개수',
@@ -529,15 +525,7 @@ export const ko = {
   appTabBar: '세로 막대',
   appTabClear: '지우기',
   // AI settings
-  appAiSettings: 'AI 설정',
-  appGensparkAccount: 'Genspark 계정',
   appChecking: '확인 중…',
-  appLoggedIn: '로그인됨',
-  appLoggedInEmail: '로그인됨: {email}',
-  appNotLoggedIn: '로그인되지 않음(AI 기능을 사용하려면 Genspark 계정 로그인이 필요합니다)',
-  appWaitingBrowserLogin: '브라우저 로그인 대기 중…',
-  appLoginGenspark: 'Genspark 로그인',
-  appModel: '모델',
   // Context menu
   appCut: '잘라내기',
   appCopy: '복사',
@@ -573,40 +561,15 @@ export const ko = {
   appSpellNoSuggestions: '추천 단어 없음',
   appSpellAddToDictionary: '사전에 추가',
   appSpellIgnoreAll: '모두 무시',
-  appSpellingTitle: '맞춤법 및 문법',
+  appSpellingTitle: '맞춤법',
   appSpellingNotInDictionary: '사전에 없음:',
   appSpellingSuggestions: '추천 단어:',
   appSpellingIgnoreOnce: '한 번 건너뛰기',
   appSpellingChange: '변경',
   appSpellingChangeAll: '모두 변경',
   appSpellingComplete: '맞춤법 검사가 완료되었습니다.',
-  appSpellingGrammarComplete: '맞춤법 및 문법 검사가 완료되었습니다.',
-  appGrammarCheck: '문법 검사',
-  appGrammarChecking: '문법 검사 중…',
-  appGrammarUnavailable:
-    '문법을 검사하지 않았습니다. 문법 검사는 설정에서 구성한 AI 공급자를 사용합니다.',
-  appGrammarCapped:
-    '문서가 길어 전체 {total}개 단락 중 처음 {checked}개 단락만 문법을 검사했습니다.',
-  appGrammarMenu: '문법…',
   appSpellLanguage: '언어',
-  appSynonyms: '동의어',
-  appSynonymsPrompt:
-    '"{text}"의 더 나은 동의어나 유사 표현을 3-5개 나열하고 차이를 간단히 설명해 주세요. 문서는 수정하지 마세요.',
-  appTranslateSelectionPrompt:
-    '현재 선택된 텍스트를 {lang}(으)로 번역하여 원문을 번역문으로 바꿔 주세요. 서식은 유지해 주세요: "{text}"',
-  appAiBadgeTip: 'AI를 사용합니다',
-  appTranslate: '번역',
   appThesaurusSelect: '먼저 단어나 짧은 구를 선택하세요',
-  appTranslateSelect: '먼저 번역할 텍스트를 선택하세요',
-  redactMenuLabel: '선택한 부분을 AI에서 숨기기',
-  redactDialogDesc:
-    '문서는 그대로 두고 AI에게는 아래 자리표시자만 보냅니다. 이름을 붙이면 AI가 무엇을 뜻하는지 알 수 있습니다.',
-  redactDialogScope:
-    '이 앱의 AI에만 적용됩니다. CLI, MCP 도구, 창 없는 내보내기는 파일을 직접 읽으므로 이 단어들은 여전히 보입니다.',
-  redactDialogPlaceholder: '자리표시자 이름, 예: 고객 전화',
-  redactCancel: '취소',
-  redactInsert: '숨기기',
-  redactShowLabel: '선택 영역을 AI에 다시 표시',
   appLangEnglish: '영어',
   appLangSimplifiedChinese: '중국어 간체',
   appLangJapanese: '일본어',

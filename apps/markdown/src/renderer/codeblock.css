@@ -1,0 +1,298 @@
+/* Code block chrome (header bar with language pill + copy button) and the
+ * frame around Shiki-highlighted source. Token colors themselves are inline
+ * decorations from editor/shikiHighlight.ts.
+ *
+ * Every color is a custom property; raw color literals appear only on
+ * `--md-cb-*` declaration lines. The base `.md-codeblock*` rules live in
+ * styles.css and are overridden here. */
+
+:root {
+  --md-cb-header-bg: rgb(234 238 242 / 55%);
+  --md-cb-divider: rgb(208 215 222 / 80%);
+  --md-cb-ink: #59636e;
+  --md-cb-ink-strong: #1f2328;
+  --md-cb-border: var(--border);
+  --md-cb-pill-bg: rgb(175 184 193 / 22%);
+  --md-cb-pill-hover-bg: rgb(175 184 193 / 34%);
+  --md-cb-btn-hover-bg: rgb(175 184 193 / 24%);
+  --md-cb-btn-active-bg: rgb(175 184 193 / 38%);
+  --md-cb-copied-ink: #1a7f37;
+  --md-cb-copied-bg: rgb(31 136 61 / 12%);
+  --md-cb-focus-ring: rgb(9 105 218 / 35%);
+}
+
+[data-theme='dark'] {
+  --md-cb-header-bg: rgb(255 255 255 / 4%);
+  --md-cb-divider: rgb(61 68 77 / 80%);
+  --md-cb-ink: #c9d1d9;
+  --md-cb-ink-strong: #e6edf3;
+  --md-cb-border: rgb(255 255 255 / 16%);
+  --md-cb-pill-bg: rgb(110 118 129 / 26%);
+  --md-cb-pill-hover-bg: rgb(110 118 129 / 40%);
+  --md-cb-btn-hover-bg: rgb(110 118 129 / 28%);
+  --md-cb-btn-active-bg: rgb(110 118 129 / 42%);
+  --md-cb-copied-ink: #3fb950;
+  --md-cb-copied-bg: rgb(46 160 67 / 18%);
+  --md-cb-focus-ring: rgb(56 139 253 / 45%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --md-cb-header-bg: rgb(255 255 255 / 4%);
+    --md-cb-divider: rgb(61 68 77 / 80%);
+    --md-cb-ink: #c9d1d9;
+    --md-cb-ink-strong: #e6edf3;
+    --md-cb-border: rgb(255 255 255 / 16%);
+    --md-cb-pill-bg: rgb(110 118 129 / 26%);
+    --md-cb-pill-hover-bg: rgb(110 118 129 / 40%);
+    --md-cb-btn-hover-bg: rgb(110 118 129 / 28%);
+    --md-cb-btn-active-bg: rgb(110 118 129 / 42%);
+    --md-cb-copied-ink: #3fb950;
+    --md-cb-copied-bg: rgb(46 160 67 / 18%);
+    --md-cb-focus-ring: rgb(56 139 253 / 45%);
+  }
+}
+
+/* an explicit light document page keeps light chrome under the dark UI, and
+   so do the light paper themes (the highlighter picks github-light for them) */
+html[data-doc-theme='light'] .doc-page,
+html[data-markdown-theme='notion-light'] .doc-page,
+html[data-markdown-theme='newsprint'] .doc-page {
+  --md-cb-header-bg: rgb(234 238 242 / 55%);
+  --md-cb-divider: rgb(208 215 222 / 80%);
+  --md-cb-ink: #59636e;
+  --md-cb-ink-strong: #1f2328;
+  --md-cb-border: var(--border);
+  --md-cb-pill-bg: rgb(175 184 193 / 22%);
+  --md-cb-pill-hover-bg: rgb(175 184 193 / 34%);
+  --md-cb-btn-hover-bg: rgb(175 184 193 / 24%);
+  --md-cb-btn-active-bg: rgb(175 184 193 / 38%);
+  --md-cb-copied-ink: #1a7f37;
+  --md-cb-copied-bg: rgb(31 136 61 / 12%);
+  --md-cb-focus-ring: rgb(9 105 218 / 35%);
+}
+
+/* paper themes with dark code fences (github-dark tokens) */
+html[data-markdown-theme='notion-dark'] .doc-page,
+html[data-markdown-theme='drake-dark'] .doc-page,
+html[data-markdown-theme='nord'] .doc-page,
+html[data-markdown-theme='blubook'] .doc-page {
+  --md-cb-header-bg: rgb(255 255 255 / 4%);
+  --md-cb-divider: rgb(255 255 255 / 10%);
+  --md-cb-ink: #c9d1d9;
+  --md-cb-ink-strong: #e6edf3;
+  --md-cb-border: rgb(255 255 255 / 16%);
+  --md-cb-pill-bg: rgb(110 118 129 / 26%);
+  --md-cb-pill-hover-bg: rgb(110 118 129 / 40%);
+  --md-cb-btn-hover-bg: rgb(110 118 129 / 28%);
+  --md-cb-btn-active-bg: rgb(110 118 129 / 42%);
+  --md-cb-copied-ink: #3fb950;
+  --md-cb-copied-bg: rgb(46 160 67 / 18%);
+  --md-cb-focus-ring: rgb(56 139 253 / 45%);
+}
+
+/* ---- frame: header bar on top, source below, one rounded outline ---- */
+
+.md-codeblock {
+  position: relative;
+  margin: 0.8em 0;
+  --md-cb-radius: 10px;
+}
+
+.md-codeblock pre {
+  margin: 0;
+}
+
+.md-codeblock > .md-codeblock-bar {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--md-cb-border);
+  border-bottom-color: var(--md-cb-divider);
+  border-radius: var(--md-cb-radius) var(--md-cb-radius) 0 0;
+  background: linear-gradient(var(--md-cb-header-bg), var(--md-cb-header-bg)), var(--md-code-bg);
+  color: var(--md-cb-ink);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 1;
+  user-select: none;
+}
+
+.md-codeblock > pre,
+html[data-markdown-theme] .md-codeblock > pre {
+  margin: 0;
+  border: 1px solid var(--md-cb-border);
+  border-top: 0;
+  border-radius: 0 0 var(--md-cb-radius) var(--md-cb-radius);
+  background: var(--md-code-bg);
+}
+
+/* ---- language: picker while editing, static pill when read-only ---- */
+
+.md-codeblock-lang.gs-dd {
+  width: auto;
+  min-width: 0;
+}
+
+.md-codeblock-bar .md-codeblock-lang .gs-dd-btn,
+.md-codeblock-lang-pill {
+  width: auto;
+  height: 22px;
+  max-width: 220px;
+  padding: 0 6px 0 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--md-cb-pill-bg);
+  color: var(--md-cb-ink);
+  font-family: 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.md-codeblock-bar .md-codeblock-lang .gs-dd-btn:hover {
+  background: var(--md-cb-pill-hover-bg);
+  color: var(--md-cb-ink-strong);
+}
+
+.md-codeblock-bar .md-codeblock-lang .gs-dd-btn:focus-visible {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--md-cb-focus-ring);
+}
+
+.md-codeblock-bar .md-codeblock-lang .gs-dd-caret {
+  opacity: 0.7;
+}
+
+.md-codeblock-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+/* Read mode: the node view swaps in the static pill; this guards the frame
+   rendered before that re-render lands */
+.editor-scroll.view-read .md-codeblock-lang .gs-dd-caret {
+  display: none;
+}
+
+.editor-scroll.view-read .md-codeblock-lang .gs-dd-btn {
+  pointer-events: none;
+}
+
+/* ---- copy button ---- */
+
+.md-codeblock-bar .md-codeblock-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 8px 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--md-cb-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+.md-codeblock-bar .md-codeblock-copy:hover {
+  background: var(--md-cb-btn-hover-bg);
+  color: var(--md-cb-ink-strong);
+}
+
+.md-codeblock-bar .md-codeblock-copy:active {
+  background: var(--md-cb-btn-active-bg);
+}
+
+.md-codeblock-bar .md-codeblock-copy:focus-visible {
+  box-shadow: 0 0 0 2px var(--md-cb-focus-ring);
+}
+
+.md-codeblock-bar .md-codeblock-copy[data-copied='true'],
+.md-codeblock-bar .md-codeblock-copy[data-copied='true']:hover {
+  background: var(--md-cb-copied-bg);
+  color: var(--md-cb-copied-ink);
+}
+
+.md-codeblock-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.md-codeblock-copy[data-copied='true'] .md-codeblock-icon {
+  stroke-width: 1.8;
+  animation: md-cb-pop 0.18s ease-out;
+}
+
+@keyframes md-cb-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---- diagrams: while only the picture shows, the bar floats over it on hover ---- */
+
+.md-diagram-collapsed > .md-codeblock-bar {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 5;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.md-diagram-collapsed:hover > .md-codeblock-bar,
+.md-diagram-collapsed > .md-codeblock-bar:focus-within {
+  opacity: 1;
+}
+
+.md-diagram-collapsed > .md-codeblock-bar .md-codeblock-copy:not([data-copied='true']),
+.md-diagram-collapsed > .md-codeblock-bar .md-codeblock-lang .gs-dd-btn,
+.md-diagram-collapsed > .md-codeblock-bar .md-codeblock-lang-pill {
+  background: var(--md-code-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-codeblock-copy[data-copied='true'] .md-codeblock-icon {
+    animation: none;
+  }
+}

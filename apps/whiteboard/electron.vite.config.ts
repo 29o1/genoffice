@@ -7,8 +7,6 @@ export default defineConfig({
       externalizeDepsPlugin({
         exclude: [
           '@genoffice/electron-utils',
-          '@genoffice/ai-provider',
-          '@genoffice/ai-search',
           '@genoffice/i18n',
           '@genoffice/ui',
           '@genoffice/vsdx-reader',

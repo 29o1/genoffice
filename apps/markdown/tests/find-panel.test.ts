@@ -112,6 +112,17 @@ describe('tiptapFindTarget', () => {
     editor.destroy()
   })
 
+  it('refuses replaceOne and replaceAll when the editor becomes non-editable (Read mode)', () => {
+    const editor = createEditor('foo bar foo')
+    const target = tiptapFindTarget(editor)
+    expect(target.search('foo', { matchCase: false, wholeWord: false }, 0)).toBe(2)
+    editor.setEditable(false, false)
+    target.replaceOne(0, 'baz')
+    target.replaceAll('qux')
+    expect(editor.getText()).toBe('foo bar foo')
+    editor.destroy()
+  })
+
   it('reports document changes and skips highlight-only transactions', () => {
     const editor = createEditor('hello')
     const target = tiptapFindTarget(editor)
@@ -229,6 +240,61 @@ describe('FindPanel', () => {
     )
     expect(container.querySelectorAll('.find-row')).toHaveLength(1)
     unmount()
+    editor.destroy()
+  })
+
+  it('hides and restores the replace row when target editability toggles while keeping matches', () => {
+    vi.useFakeTimers()
+    const editor = createEditor('alpha beta alpha')
+    const base = tiptapFindTarget(editor)
+    const wrap = (readOnly: boolean) => ({
+      ...base,
+      get editable() {
+        return !readOnly && editor.isEditable
+      },
+    })
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const show = (readOnly: boolean) =>
+      act(() => {
+        root.render(
+          createElement(FindPanel, {
+            target: wrap(readOnly),
+            strings: STRINGS,
+            onClose() {},
+          }),
+        )
+      })
+
+    show(false)
+    expect(container.querySelectorAll('.find-row')).toHaveLength(2)
+    type(container.querySelector<HTMLInputElement>('.find-input')!, 'alpha')
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
+    expect(container.querySelector('.find-count')!.textContent).toBe('1/2')
+
+    // Entering Read mode hides the Replace row synchronously
+    editor.setEditable(false, false)
+    show(true)
+    expect(container.querySelectorAll('.find-row')).toHaveLength(1)
+
+    // Returning to Rich mode restores the Replace row and keeps the existing search ranges usable
+    editor.setEditable(true, false)
+    show(false)
+    expect(container.querySelectorAll('.find-row')).toHaveLength(2)
+    const replaceInput = container.querySelectorAll<HTMLInputElement>('.find-input')[1]!
+    type(replaceInput, 'omega')
+    act(() => {
+      container
+        .querySelectorAll<HTMLButtonElement>('.find-action')[0]!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    expect(editor.getText()).toBe('omega beta alpha')
+
+    act(() => root.unmount())
+    container.remove()
     editor.destroy()
   })
 

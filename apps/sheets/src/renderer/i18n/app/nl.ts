@@ -1,21 +1,6 @@
 import type { zh } from './zh'
 
 export const nl = {
-  // ── Withholding cells from the model ──
-  redactMenuLabel: 'Selectie verbergen voor de AI',
-  redactDialogDesc:
-    'De selectie blijft in het document en het bestand; het model ziet alleen de placeholder. Geef hem een naam.',
-  redactDialogScope:
-    'Verbergen geldt alleen voor de AI in deze app. De CLI, MCP-tools en de export zonder venster lezen het bestand rechtstreeks en zien deze woorden nog steeds.',
-  redactDialogPlaceholder: 'Naam van placeholder, bv. telefoonnummer klant',
-  redactCancel: 'Annuleren',
-  redactInsert: 'Verbergen',
-  redactEnable: 'Rechtsklik op een selectie om die voor het model te verbergen.',
-  redactNeedsSavedRow:
-    'Deze rij staat nog niet in het bestand. Sla eerst op en verberg daarna de cel.',
-  redactRecoveredFromNames:
-    'Een andere app heeft dit bestand herschreven en het overzicht van wat verborgen is weggegooid. De verborgen cellen zijn teruggevonden in de namen van de werkmap; bij opslaan wordt het volledige overzicht teruggeschreven.',
-
   appMergeWorkbooks: 'Werkmappen samenvoegen',
   appMergeWorkbooksTip: 'Bladen uit andere Excel-bestanden aan deze werkmap toevoegen',
   appMergeWorkbooksPicking: 'Kies bestanden om samen te voegen…',
@@ -177,15 +162,10 @@ export const nl = {
   appRefresh: 'Vernieuwen',
   appRefreshHintIn: 'De huidige draaitabel opnieuw berekenen',
   appRefreshHintOut: 'Selecteer eerst het draaitabelgebied en vernieuw dan',
-  appAttachmentReadFailed: '{name}: lezen mislukt',
-  appTooManyImages: 'Maximaal {max} afbeeldingen per bericht; de extra zijn genegeerd',
-  appAppliedRevision:
-    'Toegepast (revisie {revision}) — ongedaan maken met ⌘Z, opslaan in het bestand met ⌘S.',
   appCannotReadImage: 'Kan het afbeeldingsbestand niet lezen.',
   appTableNotDeletable:
     'Tabel "{name}" bestaat niet of is niet in deze sessie gemaakt — tabellen die al in het bestand staan, kunnen nog niet worden verwijderd.',
   appImageNotLoaded: 'De afbeelding kon niet worden geladen: {path}',
-  appApplyFailed: '⚠️ Toepassen mislukt: {reason}',
   appPivotChartNeedsFile:
     'Open eerst een XLSX-bestand — de draaigrafiek wordt in het bestand geschreven.',
   appCursorNotInPivot:
@@ -330,17 +310,7 @@ export const nl = {
   appSavedTwoPhase: 'Opgeslagen.',
   appSaveSecondFailed:
     'De structuur is opgeslagen, maar de tweede fase (draaitabellen/tabellen/gedefinieerde namen) is mislukt: {reason}',
-  appReadyInitial: 'Gereed voor een lokale, deterministische AI-opdracht.',
-  appAiThinking: 'AI denkt na…',
-  appAiDone: 'AI is klaar',
-  appAiTurnLimit:
-    '(Limiet voor toolaanroepen voor deze aanvraag bereikt; het bovenstaande antwoord is gebaseerd op wat tot nu toe is gelezen en kan onvolledig zijn.)',
-  appAiTruncatedNote: '(Het antwoord is afgekapt door de lengtelimiet en is mogelijk onvolledig.)',
-  appAiStopped: '(gestopt)',
-  appAiNoSummary: 'AI is klaar zonder samenvatting.',
-  appAiNoAction:
-    'De AI heeft niets uitgevoerd en geen antwoord gegeven. Probeer opnieuw of herformuleer.',
-  appNewConversation: 'Nieuw gesprek gestart.',
+  appReadyInitial: 'Gereed.',
   appPivotCellNoEdit:
     'Deze cel maakt deel uit van een draaitabel — bewerken wordt nog niet ondersteund.',
   appAreaStreaming: 'Dat gebied wordt nog streamend geladen — probeer het zo opnieuw te bewerken.',
@@ -390,17 +360,7 @@ export const nl = {
   appDvListFromRange: 'Lijst (uit bereik {range})',
   appRuleBrokenRef: 'Verbroken verwijzing (#REF!) — deze regel wordt nooit toegepast',
   appCellStreaming: 'Die cel wordt nog streamend geladen — probeer het zo opnieuw.',
-  appPreviewCreated: 'Voorbeeld gemaakt — er verandert niets totdat u toepast.',
-  appPreviewCreatedDemo: 'Voorbeeld gemaakt. De status van de werkmap is niet gewijzigd.',
-  appPreviewFailed: 'Kan geen voorbeeld maken.',
   appApplyTxFailed: 'Kan de transactie niet toepassen.',
-  appTxCommitted: 'Transactie doorgevoerd als revisie {revision}.',
-  appPreviewOtherWorkbook:
-    'Het voorbeeld hoorde bij een andere werkmap — maak een nieuw voorbeeld.',
-  appPreviewSheetGone:
-    'Het werkblad van het voorbeeld bestaat niet meer — maak een nieuw voorbeeld.',
-  appWorkbookChangedSincePreview:
-    'De werkmap is gewijzigd sinds het voorbeeld — maak een nieuw voorbeeld.',
   appAppliedJournaled: 'Toegepast — de wijzigingen zijn vastgelegd; sla op met ⌘S.',
   appUndoCommitted: 'Ongedaan maken doorgevoerd als revisie {revision}.',
   appUndoFailed: 'Kan niet ongedaan maken.',
@@ -671,8 +631,6 @@ export const nl = {
   appShowCommentsTitle: 'De opmerkingsballon van de geselecteerde cel vastzetten/losmaken',
   appStructuralShiftBlocked:
     'Een grafiek of tabel op dit blad is verankerd aan de betrokken rijen/kolommen; ze kunnen niet verschuiven en de structuurwijziging is niet opgeslagen. Maak deze ongedaan (⌘Z) en sla opnieuw op.',
-  appAiChangesNotSaved:
-    'AI-wijzigingen toegepast (niet opgeslagen). Ongedaan maken met ⌘Z; opslaan met ⌘S.',
   appChartUpdated: 'Grafiek bijgewerkt.',
   appChartNotEditable: 'Deze grafiek kan niet worden bewerkt.',
   appChartEditRecorded: 'Grafiekbewerking vastgelegd — sla op met ⌘S.',
@@ -763,7 +721,6 @@ export const nl = {
   appRibbonExpand: 'Het lint uitvouwen',
   appRibbonCompact: 'Compact lint (alleen pictogrammen)',
   appTabView: 'Beeld',
-  appTabAi: 'AI',
   appTabChartDesign: 'Grafiekontwerp',
   appAutoSave: 'Automatisch opslaan',
   appAutoSaveTitle: 'Automatisch opslaan is alleen beschikbaar voor cloudbestanden',
@@ -771,7 +728,6 @@ export const nl = {
   appExportPdfTitle: 'Exporteren als PDF',
   appSaveTitle: 'Opslaan (⌘S)',
   appSaveAs: 'Opslaan als',
-  aiNameFile: 'Naam geven met AI…',
   appUndo: 'Ongedaan maken',
   appRedo: 'Opnieuw',
   appUnsavedEditOne: '● {count} niet-opgeslagen bewerking',
@@ -781,8 +737,6 @@ export const nl = {
   appRevisionChip: 'Revisie {revision}',
   appOpenWorkbookTitle: 'Werkmap openen (⌘O)',
   appOpenXlsx: 'XLSX openen',
-  appHideAi: 'AI verbergen',
-  appShowAi: 'AI weergeven',
   appCategoryAxisTitle: 'Titel van categorieas',
   appValueAxisTitle: 'Titel van waardeas',
   appTitleText: 'Titeltekst',
@@ -851,10 +805,6 @@ export const nl = {
   appFormatPaneDetail: 'Assen, tussenruimte, uitlichten',
   appGroupChartActions: 'Grafiekacties',
   appRemoveFromSheet: 'Van werkblad verwijderen',
-  appGroupAiAssistant: 'AI-assistent',
-  appAiOpenPanelDetail: 'Chatzijbalk',
-  appGroupAiStarters: 'Snel starten',
-  appAiStarterDetail: 'Naar het AI-deelvenster sturen',
   appGroupTables: 'Tabellen',
   appFromSelection: 'Op basis van selectie',
   appEditPivotTable: 'Draaitabel bewerken',
@@ -1356,11 +1306,6 @@ export const nl = {
   appGroupProofing: 'Controle',
   appWorkbookStatsLabel: 'Werkmapstatistieken',
   appSheetsCellsFormulas: 'Werkbladen, cellen, formules',
-  appTranslate: 'Vertalen',
-  appGroupLanguage: 'Taal',
-  appTranslateTitle: 'Selectie vertalen met AI',
-  appTranslatePrompt:
-    'Vertaal de tekst in het geselecteerde bereik naar {language} en schrijf de vertalingen terug in dezelfde cellen.',
   appNewCommentDetail: 'Toevoegen of bewerken',
   appDeleteLabel: 'Verwijderen',
   appNoteAtSelection: 'Notitie bij de selectie',

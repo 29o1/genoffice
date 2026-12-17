@@ -17,7 +17,7 @@ GenOffice は自分のマシン上でだけで動くオフィススイートで�
 
 以下のいずれかで作成できます。
 
-- **ホーム**の[クイックスタート](help://getting-started)欄にあるクイック作成カード（AI Docs、AI Sheets、AI Slides など）をクリックする。
+- **ホーム**の[クイックスタート](help://getting-started)欄にあるクイック作成カード（Docs、Sheets、Slides など）をクリックする。
 - メニュー **ファイル ▸ 新規作成**：Docs（⌘N/ctrl+N）、Sheets、Slides、Markdown、HTML、PDF。
 - ファイルをウィンドウにドラッグする。あるいは、ファイルマネージャーでダブルクリックする（GenOffice が既定のアプリになっている場合）。
 
@@ -88,5 +88,4 @@ Windows は Mac 側の 2 つを書き直したものではありません。Exce
 
 - ファイルの置き場所：[ホーム画面](help://home-screen)。
 - 開いているファイルが多いときの管理：[タブとウィンドウの管理](help://tabs-and-windows)。
-- AI に作業を見せる：[AI アシスタントパネル](help://ai-panel)。
 - 言語、テーマ、既定のアプリ：[設定、言語、テーマと MCP 連携](help://settings-integrations)。

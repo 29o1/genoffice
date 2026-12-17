@@ -1,20 +1,6 @@
 import type { zh } from './zh'
 
 export const ar = {
-  // ── Withholding cells from the model ──
-  redactMenuLabel: 'إخفاء التحديد عن الذكاء الاصطناعي',
-  redactDialogDesc:
-    'يبقى ما تختاره في المستند وفي الملف؛ يرى النموذج العلامة أدناه. سمِّها ليعرف ما تمثّله.',
-  redactDialogScope:
-    'الإخفاء يشمل الذكاء الاصطناعي في هذا التطبيق فقط. أما CLI وأدوات MCP والتصدير بدون واجهة فيقرأون الملف مباشرة، وما زالوا يرون هذه الكلمات.',
-  redactDialogPlaceholder: 'اسم العنصر، مثال: هاتف العميل',
-  redactCancel: 'إلغاء',
-  redactInsert: 'إخفاء',
-  redactEnable: 'انقر بزر الفأرة الأيمن على النص المحدد لإخفائه عن النموذج.',
-  redactNeedsSavedRow: 'هذا الصف ليس في الملف بعد. احفظ الملف أولاً ثم أخفِ الخلية.',
-  redactRecoveredFromNames:
-    'أعاد تطبيق آخر كتابة هذا الملف وأسقط سجل ما هو مخفي. استُعيدت الخلايا المخفية من الأسماء في المصنف؛ ويؤدي الحفظ إلى استعادة السجل الكامل.',
-
   appMergeWorkbooks: 'دمج المصنفات',
   appMergeWorkbooksTip: 'إضافة أوراق من ملفات Excel أخرى إلى هذا المصنف',
   appMergeWorkbooksPicking: 'اختر الملفات المراد دمجها…',
@@ -167,14 +153,10 @@ export const ar = {
   appRefresh: 'تحديث',
   appRefreshHintIn: 'إعادة حساب الجدول المحوري الحالي',
   appRefreshHintOut: 'حدد ناحية الجدول المحوري أولاً ثم قم بالتحديث',
-  appAttachmentReadFailed: '{name}: فشلت القراءة',
-  appTooManyImages: 'الحد الأقصى {max} صور لكل رسالة؛ تم تجاهل الصور الزائدة',
-  appAppliedRevision: 'تم التطبيق (الإصدار {revision}) — تراجع بـ ⌘Z، واحفظ في الملف بـ ⌘S.',
   appCannotReadImage: 'يتعذر قراءة ملف الصورة.',
   appTableNotDeletable:
     'الجدول «{name}» غير موجود أو لم يُنشأ في هذه الجلسة — لا يمكن بعد حذف الجداول الموجودة أصلاً في الملف.',
   appImageNotLoaded: 'تعذر تحميل الصورة: {path}',
-  appApplyFailed: '⚠️ فشل التطبيق: {reason}',
   appPivotChartNeedsFile: 'افتح ملف XLSX أولاً — يُكتب مخطط PivotChart في الملف.',
   appCursorNotInPivot: 'المؤشر خارج الجدول المحوري — حدد أولاً خلية داخل ناحية إخراجه.',
   appPivotDefNotLoaded:
@@ -306,16 +288,7 @@ export const ar = {
   appSavedTwoPhase: 'تم الحفظ.',
   appSaveSecondFailed:
     'حُفظت البنية لكن المرحلة الثانية (الجداول المحورية/الجداول/الأسماء المعرفة) فشلت: {reason}',
-  appReadyInitial: 'جاهز لأوامر الذكاء الاصطناعي المحلية الحتمية.',
-  appAiThinking: 'الذكاء الاصطناعي يفكّر…',
-  appAiDone: 'انتهى الذكاء الاصطناعي',
-  appAiTurnLimit:
-    '(تم بلوغ الحد الأقصى لجولات استدعاء الأدوات في هذا الطلب؛ الإجابة أعلاه تستند إلى ما قُرئ وقد تكون غير مكتملة.)',
-  appAiTruncatedNote: '(تم اقتطاع الرد بسبب حد الطول وقد يكون غير مكتمل.)',
-  appAiStopped: '(تم الإيقاف)',
-  appAiNoSummary: 'انتهى الذكاء الاصطناعي دون ملخص.',
-  appAiNoAction: 'لم ينفذ الذكاء الاصطناعي أي إجراء ولم يقدم رداً. حاول مجدداً أو أعد الصياغة.',
-  appNewConversation: 'بدأت محادثة جديدة.',
+  appReadyInitial: 'جاهز.',
   appPivotCellNoEdit: 'هذه الخلية جزء من جدول محوري — تحريرها غير مدعوم بعد.',
   appAreaStreaming: 'ما زالت هذه الناحية قيد التحميل بالبث — أعد المحاولة لاحقًا.',
   appFormulaRecordedPartial:
@@ -357,14 +330,7 @@ export const ar = {
   appDvListFromRange: 'قائمة (من النطاق {range})',
   appRuleBrokenRef: 'مرجع معطوب (#REF!) — لن تُطبَّق هذه القاعدة أبدًا',
   appCellStreaming: 'ما زالت هذه الخلية قيد التحميل بالبث — أعد المحاولة لاحقًا.',
-  appPreviewCreated: 'تم إنشاء المعاينة — لن يتغير شيء حتى تقوم بالتطبيق.',
-  appPreviewCreatedDemo: 'تم إنشاء المعاينة. حالة المصنف لم تتغير.',
-  appPreviewFailed: 'يتعذر إنشاء المعاينة.',
   appApplyTxFailed: 'يتعذر تطبيق المعاملة.',
-  appTxCommitted: 'تم تثبيت المعاملة (الإصدار {revision}).',
-  appPreviewOtherWorkbook: 'كانت المعاينة تخص مصنفًا آخر — أنشئ معاينة جديدة.',
-  appPreviewSheetGone: 'ورقة المعاينة لم تعد موجودة — أنشئ معاينة جديدة.',
-  appWorkbookChangedSincePreview: 'تغيّر المصنف بعد إنشاء المعاينة — أنشئ معاينة جديدة.',
   appAppliedJournaled: 'تم التطبيق — سُجّلت التغييرات؛ احفظ بـ ⌘S.',
   appUndoCommitted: 'تم تثبيت التراجع (الإصدار {revision}).',
   appUndoFailed: 'يتعذر التراجع.',
@@ -606,7 +572,6 @@ export const ar = {
   appShowCommentsTitle: 'تثبيت/إلغاء تثبيت فقاعة تعليق الخلية المحددة',
   appStructuralShiftBlocked:
     'يوجد مخطط أو جدول في هذه الورقة مثبت على الصفوف/الأعمدة المتأثرة، فلا يمكن إزاحتها ولم يُحفظ التغيير الهيكلي. تراجع عنه (⌘Z) ثم احفظ مجددًا.',
-  appAiChangesNotSaved: 'تم تطبيق تغييرات الذكاء الاصطناعي (غير محفوظة). تراجع بـ ⌘Z؛ احفظ بـ ⌘S.',
   appChartUpdated: 'حُدّث المخطط.',
   appChartNotEditable: 'هذا المخطط غير قابل للتحرير.',
   appChartEditRecorded: 'سُجّل تعديل المخطط — احفظ بـ ⌘S.',
@@ -689,7 +654,6 @@ export const ar = {
   appRibbonExpand: 'توسيع الشريط',
   appRibbonCompact: 'شريط مضغوط (أيقونات فقط)',
   appTabView: 'عرض',
-  appTabAi: 'الذكاء الاصطناعي',
   appTabChartDesign: 'تصميم المخطط',
   appAutoSave: 'الحفظ التلقائي',
   appAutoSaveTitle: 'الحفظ التلقائي متاح للملفات السحابية فقط',
@@ -697,7 +661,6 @@ export const ar = {
   appExportPdfTitle: 'تصدير إلى PDF',
   appSaveTitle: 'حفظ (⌘S)',
   appSaveAs: 'حفظ باسم',
-  aiNameFile: 'التسمية بالذكاء الاصطناعي…',
   appUndo: 'تراجع',
   appRedo: 'إعادة',
   appUnsavedEditOne: '● {count} تعديل غير محفوظ',
@@ -707,8 +670,6 @@ export const ar = {
   appRevisionChip: 'الإصدار {revision}',
   appOpenWorkbookTitle: 'فتح مصنف (⌘O)',
   appOpenXlsx: 'فتح XLSX',
-  appHideAi: 'إخفاء الذكاء الاصطناعي',
-  appShowAi: 'إظهار الذكاء الاصطناعي',
   appCategoryAxisTitle: 'عنوان محور الفئات',
   appValueAxisTitle: 'عنوان محور القيم',
   appTitleText: 'نص العنوان',
@@ -777,10 +738,6 @@ export const ar = {
   appFormatPaneDetail: 'المحاور وعرض الفجوة والفصل',
   appGroupChartActions: 'إجراءات المخطط',
   appRemoveFromSheet: 'إزالة من الورقة',
-  appGroupAiAssistant: 'مساعد الذكاء الاصطناعي',
-  appAiOpenPanelDetail: 'محادثة في الجزء الجانبي',
-  appGroupAiStarters: 'بدء سريع',
-  appAiStarterDetail: 'إرسال إلى لوحة الذكاء الاصطناعي',
   appGroupTables: 'جداول',
   appFromSelection: 'من التحديد الحالي',
   appEditPivotTable: 'تحرير الجدول المحوري',
@@ -1281,10 +1238,6 @@ export const ar = {
   appGroupProofing: 'تدقيق',
   appWorkbookStatsLabel: 'إحصائيات المصنف',
   appSheetsCellsFormulas: 'الأوراق والخلايا والصيغ',
-  appTranslate: 'ترجمة',
-  appGroupLanguage: 'اللغة',
-  appTranslateTitle: 'ترجمة التحديد بالذكاء الاصطناعي',
-  appTranslatePrompt: 'ترجم نص النطاق المحدد إلى {language} واكتب الترجمات في الخلايا نفسها.',
   appNewCommentDetail: 'إضافة أو تحرير',
   appDeleteLabel: 'حذف',
   appNoteAtSelection: 'ملاحظة عند التحديد',

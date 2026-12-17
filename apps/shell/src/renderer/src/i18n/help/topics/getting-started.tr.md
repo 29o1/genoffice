@@ -17,7 +17,7 @@ Pencere üç parçadan oluşur:
 
 Şunlardan herhangi biri:
 
-- **Giriş** ekranının [Hızlı başlangıç](help://getting-started) bölümündeki bir hızlı oluşturma kartına tıklayın (AI Docs, AI Sheets, AI Slides, ...).
+- **Giriş** ekranının [Hızlı başlangıç](help://getting-started) bölümündeki bir hızlı oluşturma kartına tıklayın (Docs, Sheets, Slides, ...).
 - Menü **Dosya ▸ Yeni**: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML veya PDF.
 - Bir dosyayı pencereye sürükleyin ya da dosya yöneticinizde çift tıklayın (GenOffice varsayılan uygulamaysa).
 
@@ -88,5 +88,4 @@ Böylece ⌥⌘D, gelecekteki bir komut isterse GenOffice'in macOS'ta kullanmas�
 
 - Dosyalar nerede yaşar: [Giriş ekranı](help://home-screen).
 - Çok sayıda açık dosyayı yönetme: [Sekmeler ve pencere yönetimi](help://tabs-and-windows).
-- İşi AI'ya yaptırma: [AI asistan paneli](help://ai-panel).
 - Dil, tema, varsayılan uygulamalar: [Ayarlar, dil, tema ve MCP entegrasyonları](help://settings-integrations).

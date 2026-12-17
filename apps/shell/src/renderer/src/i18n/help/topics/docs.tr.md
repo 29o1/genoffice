@@ -16,8 +16,8 @@ Sekmeler: **Giriş / Ekle / Çiz / Düzen / Tasarım / Başvurular / Gözden Ge�
 
   ![Başvurular sekmesi](img/docs-references.png)
 
-- **Gözden Geçir**: **Düzenleyici** tüm belgeyi yazım, dil bilgisi ve noktalama açısından denetler; **Çevir**; yazım denetimi; açıklamalar (**AI ile Açıklamaları Çöz** açık olanları sırayla işler); Tümü/Basit işaretleme görünümleriyle değişiklikleri izleme, kabul/ret ve **AI Düzeltme Özeti**; sözcük sayısı; başka bir dosyayla **Karşılaştır**; **Belgeyi Koru**.
-- **Görünüm**: dosyaya bakmanın beş yolu — **Sayfa Düzeni**, **Web Düzeni**, **Anahat**, **Okuma Modu** ve **Sayfa Önizleme**; uzaklaştır/yakınlaştır/%100/sayfa genişliği/tek sayfa; **AI Paneli**; **Koyu Mod**; cetvel, kılavuz çizgileri ve gezinti bölmesi; **Yeni Sekme**, **Böl** ve **Sekme Değiştir**; aranabilir **klavye kısayolları iletişim kutusu**.
+- **Gözden Geçir**: yazım denetimi; açıklamalar; Tümü/Basit işaretleme görünümleriyle değişiklikleri izleme ve kabul/ret; sözcük sayısı; başka bir dosyayla **Karşılaştır**; **Belgeyi Koru**.
+- **Görünüm**: dosyaya bakmanın beş yolu — **Sayfa Düzeni**, **Web Düzeni**, **Anahat**, **Okuma Modu** ve **Sayfa Önizleme**; uzaklaştır/yakınlaştır/%100/sayfa genişliği/tek sayfa; **Koyu Mod**; cetvel, kılavuz çizgileri ve gezinti bölmesi; **Yeni Sekme**, **Böl** ve **Sekme Değiştir**; aranabilir **klavye kısayolları iletişim kutusu**.
   - **Koyu Mod** sayfayı ve çevresindeki tuvali karartır, şeridi asla — Word'ün koyu düzenleme yüzeyi ile koyu pencere arasındaki ayrımı. Seçim hatırlanır ve her durumda uygulama temasına üstün gelir.
   - **Böl**, altta bağımsız kayan ve ilkini yansıtan ikinci bir bölme açar; kenarındaki × ile kapatın.
   - **Hikaye**, Görünüm sekmesinde sayfa süslemeleri olmayan tek sütunlu bir yazı yüzeyidir — belge biçimlendirmesi olmadan yazmak için; alttaki çubuk **Liste / Odak / Hikayeden çık** verir ve Odak, yazdığınız satırı pencerenin ortasında tutarken gerisi kararır.
@@ -53,7 +53,6 @@ Gövdede herhangi bir yere sağ tıklayın — menü tıkladığınız şeye uya
 - **Pano**: kes / kopyala / yapıştır / **düz metin olarak yapıştır**. Düzenle menüsündeki **Yapıştır ve Biçimlendirmeyi Eşleştir**, Markdown çözümlemeden düz metin yapıştırır.
 - **Yazı tipi, paragraf**: şeride gitmeden aile ve boyut değiştirme, kalın/italik/altı çizili, hizalama/girinti/aralık.
 - **Eş anlamlılar**: seçili sözcüğün eş anlamlılarını listeler; değiştirmek için birine tıklayın.
-- **Çevir** (AI): seçimi AI paneli üzerinden hedef dile (İngilizce, Basitleştirilmiş Çince, Japonca, Korece, Fransızca, Almanca, İspanyolca, ...) çevirir.
 - **Yeni açıklama**: seçime bir açıklama iliştirir.
 - **Yazım** (yanlış yazılmış bir sözcükte): önerilen değiştirmeler, tümünü yoksay, sözlüğe ekle, yazım denetimi dilini ayarla.
 - **Köprü**: aç / düzenle / bağlantıyı kopyala / köprüyü kaldır.
@@ -73,11 +72,6 @@ Gövdede herhangi bir yere sağ tıklayın — menü tıkladığınız şeye uya
 
 - Noktalama sıkıştırma ve kinsoku satır sonu kuralları Word ile eşleşir; tam/yarım genişlik dönüştürme.
 - Yazı tipi adayları yaygın Windows ve macOS CJK aile adlarını kapsar.
-
-## AI
-
-- Şerit AI düğmesi ve yan panel: yeniden yazma, genişletme, çeviri, özetleme, tablo ekleme ön ayarları ve serbest biçimli yönergeler.
-- Her AI turu önce anlık görüntü alır; sürüm listesinden geri dönün, geri dönüşün kendisi de geri alınabilir.
 
 ## Kaydetme ve dışa aktarma
 

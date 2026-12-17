@@ -3,11 +3,10 @@
 HTML düzenleyicisi .html / .htm dosyalarını iki modla açar: **önizleme** (işlenmiş sayfa) ve **kaynak**.
 
 - **Önizleme**: gerçek işleme; göreli stil sayfaları ve görseller dosyanın yanından yüklenir.
-- **Önizleme denetçisi**: bir öğeyi seçmek için tıklayın, metnini yerinde düzenlemek için çift tıklayın, araç çubuğundan silin ve seçim üzerinde AI'ya Sor.
+- **Önizleme denetçisi**: bir öğeyi seçmek için tıklayın, metnini yerinde düzenlemek için çift tıklayın veya araç çubuğundan silin.
 - **Kaynak modu**: HTML'i düzenleyin; ctrl+F bulma, Tümünü Değiştir yeniden yazılan işaretlemeyi kaydeder.
 - **Kaydetme**: bayt sadık (BOM/CRLF/sondaki yeni satır korunur); değişmemiş kayıtlar dosyayı yeniden yazmaz.
 - **Yakınlaştırma**: ctrl+tekerlek / kıstırma önizlemeyi ölçekler; önizleme içinde ctrl+Z son düzenlemeyi geri alır.
-- **AI'dan gizle**: kaynak modunda bir seçime sağ tıklayın — öğe içerikleri, öznitelik değerleri, betik dizeleri — ve model bunun yerine bir yer tutucu görür; işlenen sayfa asla değişmez (ayrıntılar AI paneli bölümünde).
 
 ## Araç çubuğu
 
@@ -21,7 +20,6 @@ HTML düzenleyicisi .html / .htm dosyalarını iki modla açar: **önizleme** (i
 - **Ekle**: başlık, paragraf, tablo, görsel (bağlantıyla), daha fazlası.
 - **Görsel eylemleri** (bir görsel seçiliyken): kırp, **arka planı kaldır**, değiştir, en boy oranını kilitle.
 - **Öğe eylemleri** (önizleme denetçisinde bir öğe seçiliyken): sil, çoğalt, yukarı/aşağı taşı.
-- **AI düğmesi**: AI panelini açar; seçili öğe hakkında doğrudan sorun.
 
 ## Dışa aktarma
 

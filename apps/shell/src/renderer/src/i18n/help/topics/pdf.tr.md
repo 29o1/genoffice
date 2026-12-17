@@ -19,12 +19,12 @@ Herhangi bir paragrafta deneyin:
 
 ![Metin seçildikten sonra açıklama çubuğu](img/pdf-highlight.png)
 
-2. **Vurgu** (sarı renk örneği bir renk paleti açar), **altı çizili** veya **üstü çizili** seçin; **AI'ya Sor** seçimi sorunuzla birlikte AI paneline gönderir.
+2. **Vurgu** (sarı renk örneği bir renk paleti açar), **altı çizili** veya **üstü çizili** seçin.
 3. Bir açıklamayı geri almak için aynı bölümü yeniden sürükleyerek seçin ve çubuktaki etkin düğmeye tıklayın (Word tarzı açma/kapama) ya da onu seçip Delete'e basın.
 
 Başvuru:
 
-- Metnin üzerinden sürükleyin, bir açılır çubuk belirir: **vurgu / altı çizili / üstü çizili / kopyala / AI'ya Sor**.
+- Metnin üzerinden sürükleyin, bir açılır çubuk belirir: **vurgu / altı çizili / üstü çizili / kopyala**.
 - Renkler paletten gelir; **zaten işaretli bir aralığa aynı işaretlemeyi uygulamak onu kaldırır** (Word tarzı açma/kapama).
 - Dosyaya daha önce kaydedilmiş işaretlemeler seçilip silinebilir (⋯ menüsü veya Delete).
 - **Not**: bir çizim aracı etkinken metin katmanı seçilemez — araç her yerleştirmeden sonra kendini devre dışı bırakır, böylece bir sonraki eylem için yeniden seçim modundasınız.

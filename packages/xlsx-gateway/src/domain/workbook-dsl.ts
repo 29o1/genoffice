@@ -387,7 +387,7 @@ const editShapeSchema = z.object({
 })
 
 // Inserts an image (PNG/JPEG/GIF): a local file (≤20MB) the user pointed at,
-// or an https URL from image_search / generate_image.
+// or a validated http(s) image URL.
 const addImageSchema = z.object({
   op: z.literal('add_image'),
   sheetId: z.string().min(1),

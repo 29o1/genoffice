@@ -140,11 +140,11 @@ describe('mcp server', () => {
     await server.connect(a)
     client = new Client({ name: 'test', version: '0' })
     await client.connect(b)
-  })
+  }, 30_000)
 
   afterAll(async () => {
-    await client.close()
-    disposeContext(ctx)
+    await client?.close()
+    if (ctx) disposeContext(ctx)
   })
 
   const call = async (name: string, args: Record<string, unknown>) => {
@@ -192,7 +192,6 @@ describe('mcp server', () => {
     expect(props.ops?.type).toBe('array')
     expect(apply.annotations?.readOnlyHint).toBe(false)
     expect(apply.annotations?.openWorldHint).toBe(false)
-    expect(tools.find((t) => t.name === 'search')!.annotations?.openWorldHint).toBe(true)
     expect(tools.find((t) => t.name === 'docs_read')!.annotations?.readOnlyHint).toBe(true)
     expect(tools.find((t) => t.name === 'pdf_read')!.annotations?.readOnlyHint).toBe(true)
   })

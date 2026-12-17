@@ -228,7 +228,7 @@ describe('ribbon fit stylesheet', () => {
 
   it('hides the captions from the eye only', () => {
     expect(css).toMatch(
-      /\.ribbon-body\.ribbon-captionless \.rb-big > span:not\(\.rb-big-icon\) \{[^}]*clip-path: inset\(50%\);/s,
+      /\.ribbon-body\.ribbon-captionless \.rb-view-label \{[^}]*clip-path: inset\(50%\);/s,
     )
     expect(css).not.toMatch(/\.ribbon-captionless[^{]*\{[^}]*display: none/s)
   })

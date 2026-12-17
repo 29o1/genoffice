@@ -70,16 +70,13 @@
   --shadow-btn-hover: 0 2px 8px rgb(35 36 37 / 15%);
   --shadow-menu: 0 8px 24px rgb(0 0 0 / 18%);
 
-  /* AI panel (canonical names from the former per-app copies) */
+  /* canonical names from the former per-app copies */
   --gs-font-sans:
     'Arial', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
     sans-serif;
   --color-btn-primary: #232425;
   --color-btn-primary-hover: #393a3b;
   --color-btn-primary-text: #ffffff;
-  --color-ai-action: #e8663f;
-  --color-ai-action-hover: #d4552f;
-  --color-ai-action-text: #ffffff;
   --color-brand-secondary: #0f7fff;
   --color-text-primary: #232425;
   --color-text-secondary: #606366;
@@ -104,7 +101,7 @@
   --toolbar-hairline: #d8d8d8;
   --toolbar-divider: rgb(0 0 0 / 5%);
   --toolbar-field-border: #dcdcdc;
-  /* side panes (AI panel) sit in a grey well that holds white fields */
+  /* side panes sit in a grey well that holds white fields */
   --toolbar-well: #efefef;
 
   /* non-color */
@@ -119,11 +116,6 @@
   --text-caption: 12px;
 
   color-scheme: light;
-  --ai-composer-shadow: 0 6px 30px rgb(0 0 0 / 8%);
-  --ai-focus-ring: rgb(74 141 246 / 30%);
-  --ai-error: #c62828;
-  --ai-shimmer-base: #666666;
-  --ai-shimmer-hi: #d9d9d9;
 }
 
 [data-theme='dark'] {
@@ -174,9 +166,6 @@
   --color-btn-primary: #e4e4e4;
   --color-btn-primary-hover: #d0d0d0;
   --color-btn-primary-text: #1e1e1e;
-  --color-ai-action: #e8663f;
-  --color-ai-action-hover: #f07a55;
-  --color-ai-action-text: #ffffff;
   --color-brand-secondary: #4a9eff;
   --color-text-primary: #e4e4e4;
   --color-text-secondary: #a0a0a0;
@@ -197,11 +186,6 @@
   --toolbar-well: #232323;
 
   color-scheme: dark;
-  --ai-composer-shadow: 0 6px 30px rgb(0 0 0 / 30%);
-  --ai-focus-ring: rgb(74 158 255 / 40%);
-  --ai-error: #f28b82;
-  --ai-shimmer-base: #8a8a8a;
-  --ai-shimmer-hi: #d0d0d0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -253,9 +237,6 @@
     --color-btn-primary: #e4e4e4;
     --color-btn-primary-hover: #d0d0d0;
     --color-btn-primary-text: #1e1e1e;
-    --color-ai-action: #e8663f;
-    --color-ai-action-hover: #f07a55;
-    --color-ai-action-text: #ffffff;
     --color-brand-secondary: #4a9eff;
     --color-text-primary: #e4e4e4;
     --color-text-secondary: #a0a0a0;
@@ -276,10 +257,5 @@
     --toolbar-well: #232323;
 
     color-scheme: dark;
-    --ai-composer-shadow: 0 6px 30px rgb(0 0 0 / 30%);
-    --ai-focus-ring: rgb(74 158 255 / 40%);
-    --ai-error: #f28b82;
-    --ai-shimmer-base: #8a8a8a;
-    --ai-shimmer-hi: #d0d0d0;
   }
 }

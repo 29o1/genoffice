@@ -1,18 +1,16 @@
 import type { Editor, ChainedCommands, SingleCommands } from '@tiptap/core'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
-import { checkPlaceholders, collectPlaceholders, modelTextOf } from './redact'
+import { TableMap } from '@tiptap/pm/tables'
 import type { Mapping } from '@tiptap/pm/transform'
 import { createTable } from '@tiptap/extension-table'
 import { stripLegacyFencedDivs } from '../markdown/docText'
-import type { StringKey } from '../i18n/locale'
 
 /**
- * The single edit entry shared by the AI (`apply_ops`) and the discrete UI
- * actions (ribbon, slash menu, table menu, block handle). Typing and paste
- * stay on the raw ProseMirror step layer; everything with a name goes
- * through here so both callers get the same validation, addressing and
- * result reporting.
+ * The single edit entry for the discrete UI actions (ribbon, slash menu,
+ * table menu, block handle). Typing and paste stay on the raw ProseMirror
+ * step layer; everything with a name goes through here so every caller gets
+ * the same validation, addressing and result reporting.
  */
 
 export type BlockTarget = 'selection' | { start: number; end?: number }
@@ -31,6 +29,10 @@ export const TABLE_ACTIONS = [
   'deleteColumn',
   'toggleHeaderRow',
   'deleteTable',
+  'alignLeft',
+  'alignCenter',
+  'alignRight',
+  'alignClear',
 ] as const
 
 export type StylableMark = (typeof STYLABLE_MARKS)[number]
@@ -71,7 +73,7 @@ export interface FrontmatterAccess {
 }
 
 export interface OpsContext {
-  source: 'ai' | 'ui'
+  source: 'ui'
   frontmatter?: FrontmatterAccess
 }
 
@@ -82,7 +84,7 @@ interface Range {
 
 export type OpResult = { ok: true; message: string } | { ok: false; error: string }
 
-/** transaction meta every runOps dispatch carries; plugins (AI highlight, logs) key off it */
+/** transaction meta every runOps dispatch carries; plugins and logs key off it */
 export const OP_META = 'mdOp'
 export interface OpMeta {
   op: OpName
@@ -97,7 +99,7 @@ export interface RunOpsResult {
   results: OpResult[]
   /** ops executed before the first failure (all of them on success) */
   applied: number
-  /** the top-level block list changed shape — indexes the model holds are stale */
+  /** the top-level block list changed shape — previously computed block indexes are stale */
   blocksChanged: boolean
 }
 
@@ -118,7 +120,6 @@ interface FieldSpec {
 }
 
 interface OpSpec {
-  labelKey: StringKey
   doc: string
   fields: Record<string, FieldSpec>
 }
@@ -128,12 +129,10 @@ const AFTER: FieldSpec = { type: 'anchor', required: true, doc: 'where to insert
 
 export const OP_SPECS: Record<OpName, OpSpec> = {
   insertContent: {
-    labelKey: 'aiToolInsert',
     doc: 'insert markdown blocks. On a blank document this replaces the empty paragraph.',
     fields: { after: AFTER, markdown: { type: 'string', required: true, doc: 'GFM content' } },
   },
   replaceBlocks: {
-    labelKey: 'aiToolReplace',
     doc: 'replace the target blocks with new markdown (full rewrites, structural changes).',
     fields: {
       target: TARGET,
@@ -141,12 +140,10 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   deleteBlocks: {
-    labelKey: 'blockDelete',
     doc: 'delete the target blocks (the document always keeps at least one paragraph).',
     fields: { target: TARGET },
   },
   replaceText: {
-    labelKey: 'aiToolReplaceText',
     doc: 'replace every exact plain-text occurrence inside the target blocks, keeping structure and formatting. Prefer this for small in-place fixes. Matches never cross paragraph or table-cell boundaries.',
     fields: {
       target: TARGET,
@@ -155,7 +152,6 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   setStyle: {
-    labelKey: 'aiToolStyleText',
     doc: 'apply/remove an inline style. With `find`: on every occurrence of that text inside the target; without: on the whole target text.',
     fields: {
       target: TARGET,
@@ -165,7 +161,6 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   setLink: {
-    labelKey: 'aiOpSetLink',
     doc: 'link text. With `find`: every occurrence inside the target; without: the whole target text. href null removes the link.',
     fields: {
       target: TARGET,
@@ -174,7 +169,6 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   setBlockType: {
-    labelKey: 'aiOpSetBlockType',
     doc: 'convert the target blocks to paragraph / heading / blockquote / codeBlock (list items are lifted out of their list first).',
     fields: {
       target: TARGET,
@@ -184,7 +178,6 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   toggleList: {
-    labelKey: 'aiOpToggleList',
     doc: 'turn the target blocks into a bullet / ordered / task list, or back into paragraphs when they already are that list.',
     fields: {
       target: TARGET,
@@ -192,7 +185,6 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   moveBlocks: {
-    labelKey: 'aiOpMoveBlocks',
     doc: 'move the target blocks to sit after block `after` (-1 = document start).',
     fields: {
       target: TARGET,
@@ -200,12 +192,10 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   duplicateBlocks: {
-    labelKey: 'blockDuplicate',
     doc: 'insert a copy of the target blocks right after them.',
     fields: { target: TARGET },
   },
   insertTable: {
-    labelKey: 'insertTable',
     doc: 'insert an empty table (fill cells afterwards with replaceText, or insert a whole pipe table with insertContent instead).',
     fields: {
       after: AFTER,
@@ -215,12 +205,10 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   insertHorizontalRule: {
-    labelKey: 'insertHr',
     doc: 'insert a horizontal rule.',
     fields: { after: AFTER },
   },
   insertImage: {
-    labelKey: 'aiToolInsertImage',
     doc: 'insert an image block from a path already stored beside the document (insert_image / generate_image do the download and call this for you).',
     fields: {
       after: AFTER,
@@ -229,8 +217,7 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   editTable: {
-    labelKey: 'aiOpEditTable',
-    doc: 'structural table edit at a cell of the target table block. row/col default 0.',
+    doc: 'structural or column-alignment table edit at a cell of the target table block (alignLeft/alignCenter/alignRight/alignClear set the column alignment). row/col default 0.',
     fields: {
       target: TARGET,
       action: { type: { enum: TABLE_ACTIONS }, required: true, doc: 'what to do' },
@@ -239,42 +226,9 @@ export const OP_SPECS: Record<OpName, OpSpec> = {
     },
   },
   setFrontmatter: {
-    labelKey: 'aiToolSetFm',
     doc: 'replace the whole YAML properties block (inner YAML only, no --- fences; empty removes it). Read it first and keep the keys you are not changing.',
     fields: { yaml: { type: 'string', required: true, doc: 'inner YAML' } },
   },
-}
-
-function fieldTypeName(type: FieldType): string {
-  if (typeof type === 'object') return type.enum.map((v) => `"${v}"`).join('|')
-  switch (type) {
-    case 'target':
-      return 'target'
-    case 'anchor':
-      return 'int|"selection"'
-    case 'blockIndex':
-      return 'int'
-    case 'nullableString':
-      return 'string|null'
-    default:
-      return type
-  }
-}
-
-/** model-facing catalogue; one line per op, generated from OP_SPECS so it cannot drift */
-export function buildOpsGuide(): string {
-  const lines = [
-    'Each op is a JSON object with an `op` name plus fields. Addressing: `target` is "selection" (the blocks covered by the user selection) or {start, end?} (0-based inclusive top-level block indexes, end defaults to start); `after` is a block index to insert after (-1 = document start) or "selection" (after the block at the caret). All indexes in one call refer to the document as it was before the call, so ops may be listed in any order.',
-    '',
-    ...(Object.keys(OP_SPECS) as OpName[]).map((name) => {
-      const spec = OP_SPECS[name]
-      const fields = Object.entries(spec.fields)
-        .map(([f, s]) => `${f}${s.required ? '' : '?'}: ${fieldTypeName(s.type)}`)
-        .join(', ')
-      return `- ${name} {${fields}} — ${spec.doc}`
-    }),
-  ]
-  return lines.join('\n')
 }
 
 function isInt(v: unknown): v is number {
@@ -349,15 +303,6 @@ export function validateOps(raw: unknown): { ops: MdOp[] } | { error: string } {
   return { ops }
 }
 
-/** true when any op addresses blocks by index (the AI staleness guard applies) */
-export function usesBlockIndexes(ops: MdOp[]): boolean {
-  return ops.some(
-    (op) =>
-      ('target' in op && op.target !== 'selection') ||
-      ('after' in op && typeof op.after === 'number'),
-  )
-}
-
 /** top-level block index range covered by [from, to] */
 export function blockIndexRange(
   doc: PmNode,
@@ -419,33 +364,8 @@ export function selectionBlockRange(editor: Editor): Range {
   return blockRange(editor.state.doc, startIndex, endIndex)
 }
 
-/**
- * Refuse model output that would damage a placeholder.
- *
- * A withheld span is several characters wide, so unlike an atom it *is*
- * splittable: a model writing prose can answer with the marker carrying an
- * extra space inside, or interleave two markers. Parsing that would put a mangled marker into a document that
- * is about to be saved, and the file would look fine. The write is refused
- * here, before anything reaches the document.
- */
-function assertPlaceholdersIntact(editor: Editor, markdown: string): void {
-  const markers = collectPlaceholders(modelTextOf(editor.getJSON() as never))
-  if (markers.length === 0) return
-  const issues = checkPlaceholders(markers.join(' '), markdown)
-  if (issues.length > 0) {
-    fail(
-      `this edit would damage ${issues.length} private placeholder(s) (dropped, renamed, split or duplicated) — the model must copy each {{...}} exactly; rephrase around them instead`,
-    )
-  }
-}
-
+/** Parse a markdown fragment into top-level nodes of this editor's schema. */
 export function parseMarkdownToNodes(editor: Editor, markdown: string): PmNode[] {
-  assertPlaceholdersIntact(editor, markdown)
-  // model output guard: `:::` fenced divs are not GFM and would land as
-  // literal text — strip the fences and keep the body (same as file open).
-  // Raw HTML needs no guard: parse runs it through the schema, so semantic
-  // tags degrade to their GFM equivalents (<b>→bold, <img>→image) and
-  // anything the schema cannot represent loses its styling, keeping text.
   const json = editor.markdown?.parse(stripLegacyFencedDivs(markdown))
   const content = json?.content ?? []
   return content.map((c) => editor.schema.nodeFromJSON(c))
@@ -740,6 +660,54 @@ function cellTextPos(table: PmNode, tablePos: number, row: number, col: number):
   return pos + 2
 }
 
+const TABLE_ALIGN: Partial<Record<TableAction, 'left' | 'center' | 'right' | null>> = {
+  alignLeft: 'left',
+  alignCenter: 'center',
+  alignRight: 'right',
+  alignClear: null,
+}
+
+function setColumnAlignment(exec: Exec, align: 'left' | 'center' | 'right' | null): boolean {
+  const { state } = exec.editor
+  const { $from } = state.selection
+  let tableDepth = -1
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.name === 'table') {
+      tableDepth = depth
+      break
+    }
+  }
+  if (tableDepth < 0) return false
+  let cellDepth = -1
+  for (let depth = tableDepth + 1; depth <= $from.depth; depth++) {
+    const name = $from.node(depth).type.name
+    if (name === 'tableCell' || name === 'tableHeader') {
+      cellDepth = depth
+      break
+    }
+  }
+  if (cellDepth < 0) return false
+  const table = $from.node(tableDepth)
+  const tablePos = $from.before(tableDepth)
+  const map = TableMap.get(table)
+  const cellPos = $from.before(cellDepth)
+  const column = map.findCell(cellPos - (tablePos + 1)).left
+  const { tr } = state
+  let changed = false
+  for (let row = 0; row < map.height; row++) {
+    const rel = map.map[row * map.width + column]
+    if (rel === undefined) continue
+    const pos = tablePos + 1 + rel
+    const cell = state.doc.nodeAt(pos)
+    if (!cell || (cell.type.name !== 'tableCell' && cell.type.name !== 'tableHeader')) continue
+    if (cell.attrs.align === align) continue
+    tr.setNodeMarkup(pos, undefined, { ...cell.attrs, align })
+    changed = true
+  }
+  if (changed) dispatch(exec, tr)
+  return true
+}
+
 function execOp(exec: Exec, op: MdOp): OpResult {
   const { editor } = exec
   switch (op.op) {
@@ -973,8 +941,16 @@ function execOp(exec: Exec, op: MdOp): OpResult {
         const pos = cellTextPos(table, range.from, op.row ?? 0, op.col ?? 0)
         dispatch(exec, editor.state.tr.setSelection(TextSelection.near(doc.resolve(pos))))
       }
+      if (op.action in TABLE_ALIGN) {
+        const align = TABLE_ALIGN[op.action] ?? null
+        if (!setColumnAlignment(exec, align)) fail('the selection is not inside a table cell')
+        return { ok: true, message: `Table: ${op.action} done.` }
+      }
       const c = chain(exec)
-      const commands: Record<TableAction, () => ChainedCommands> = {
+      const commands: Record<
+        Exclude<TableAction, 'alignLeft' | 'alignCenter' | 'alignRight' | 'alignClear'>,
+        () => ChainedCommands
+      > = {
         addRowBefore: () => c.addRowBefore(),
         addRowAfter: () => c.addRowAfter(),
         deleteRow: () => c.deleteRow(),
@@ -984,7 +960,8 @@ function execOp(exec: Exec, op: MdOp): OpResult {
         toggleHeaderRow: () => c.toggleHeaderRow(),
         deleteTable: () => c.deleteTable(),
       }
-      if (!commands[op.action]().run()) fail(`the table rejected ${op.action}`)
+      if (!commands[op.action as keyof typeof commands]().run())
+        fail(`the table rejected ${op.action}`)
       return { ok: true, message: `Table: ${op.action} done.` }
     }
 

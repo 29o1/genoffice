@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { useModalKeys } from '@genoffice/ui'
 import type { ImageHostConfig, ImageHostKind } from '../../shared/ipc'
 import { t, type StringKey } from '../i18n/locale'
 import { setImageHostConfigCache } from '../imageHostCache'
@@ -21,6 +22,22 @@ export function ImageHostDialog({
   const [fields, setFields] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const handleClose = () => {
+    if (!saving) onClose()
+  }
+  const { ref: backdropRef, onKeyDown } = useModalKeys(handleClose, { restoreFocus: true })
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!loaded) return
+    // the form mounted after the modal's initial focus landed on the backdrop
+    if (!backdropRef.current || document.activeElement !== backdropRef.current) return
+    const controls = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'input, select, textarea, button',
+    )
+    const first = [...(controls ?? [])].find((control) => !(control as HTMLInputElement).disabled)
+    first?.focus()
+  }, [loaded, backdropRef])
 
   useEffect(() => {
     let alive = true
@@ -88,29 +105,42 @@ export function ImageHostDialog({
       setImageHostConfigCache(saved)
       onSaved(saved)
       onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setSaving(false)
     }
   }
 
-  const textRow = (key: string, labelKey: StringKey, opts?: { placeholder?: string }) => (
+  const textRow = (
+    key: string,
+    labelKey: StringKey,
+    opts?: { placeholder?: string; secret?: boolean },
+  ) => (
     <label className="image-host-row" key={key}>
       <span className="image-host-label">{t(labelKey)}</span>
       <input
-        type="text"
+        type={opts?.secret ? 'password' : 'text'}
         className="image-host-input"
         value={field(key)}
         onChange={setField(key)}
         placeholder={opts?.placeholder}
-        autoComplete="off"
+        autoComplete={opts?.secret ? 'new-password' : 'off'}
         spellCheck={false}
       />
     </label>
   )
 
   return (
-    <div className="image-host-backdrop" onClick={onClose}>
+    <div
+      className="image-host-backdrop"
+      tabIndex={-1}
+      ref={backdropRef}
+      onKeyDown={onKeyDown}
+      onClick={handleClose}
+    >
       <div
+        ref={dialogRef}
         className="image-host-dialog"
         role="dialog"
         aria-modal="true"
@@ -139,15 +169,15 @@ export function ImageHostDialog({
                 {textRow('region', 'imageHostRegion', { placeholder: 'auto' })}
                 {textRow('bucket', 'imageHostBucket')}
                 {textRow('accessKeyId', 'imageHostAccessKeyId')}
-                {textRow('secretAccessKey', 'imageHostSecretKey')}
+                {textRow('secretAccessKey', 'imageHostSecretKey', { secret: true })}
                 {textRow('prefix', 'imageHostPrefix', { placeholder: 'notes/' })}
                 {textRow('publicBase', 'imageHostPublicBase')}
               </>
             )}
-            {kind === 'smms' && textRow('token', 'imageHostToken')}
+            {kind === 'smms' && textRow('token', 'imageHostToken', { secret: true })}
             {kind === 'github' && (
               <>
-                {textRow('token', 'imageHostToken')}
+                {textRow('token', 'imageHostToken', { secret: true })}
                 {textRow('owner', 'imageHostOwner')}
                 {textRow('repo', 'imageHostRepo')}
                 {textRow('branch', 'imageHostBranch', { placeholder: 'main' })}
@@ -157,8 +187,13 @@ export function ImageHostDialog({
             )}
             {error && <div className="image-host-error">{error}</div>}
             <div className="image-host-actions">
-              <button type="button" className="image-host-btn" onClick={onClose}>
-                {t('aiCancel')}
+              <button
+                type="button"
+                className="image-host-btn"
+                onClick={handleClose}
+                disabled={saving}
+              >
+                {t('dialogCancel')}
               </button>
               <button
                 type="button"

@@ -47,12 +47,6 @@ A menü attól függ, hova kattintasz jobb gombbal:
 - Minták és elrendezések: egységesítik a betűtípusokat, a helyőrzőket és a háttereket; az új diák a kiválasztott elrendezést öröklik.
 - A téma színei és betűtípusai a témát követik.
 
-## AI-generálás
-
-- A Kezdőképernyő AI Slides kártyája: adj meg egy témát vagy vázlatot, és az AI elkészíti a bemutatót; ha a felhőalapú generálás nem sikerül, a program helyi generálásra vált.
-- Utána az AI-panelen tovább finomíthatod az eredményt.
-- Kattints jobb gombbal egy kijelölt szövegre vagy egy kép-, videó- vagy hangelemre ▸ **A kijelölés elrejtése az AI elől**, hogy a modell ne lássa (részletek az AI-panel fejezetében); a rejtett tartalmú dia kimarad az automatikus képernyőkép-ellenőrzésből.
-
 ## Bemutatás és exportálás
 
 - **Exportálás PDF-ként**: oldalankénti raszterizálás rejtett ablakban, nagy bemutatóknál előrehaladásjelzővel és időtúllépés-figyelővel.

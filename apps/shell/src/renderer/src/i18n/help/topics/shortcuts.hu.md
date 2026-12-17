@@ -32,7 +32,7 @@ Minden szerkesztőnek megvannak a saját billentyűhozzárendelései, és csak n
 
 ## Word
 
-A Word teljes menüvel rendelkezik, ezért az alábbi fájl- és formázási billentyűparancsok akkor is működnek, ha egy Word-lap van fókuszban, függetlenül attól, melyik dokumentum van megnyitva. A szerkesztési billentyűparancsokhoz olyan, betöltött és szerkeszthető dokumentum kell, amelyben a kurzor a szövegben áll; nem működnek, amíg a Keresés mezőbe, az AI-promptba vagy bármely más mezőbe gépelsz.
+A Word teljes menüvel rendelkezik, ezért az alábbi fájl- és formázási billentyűparancsok akkor is működnek, ha egy Word-lap van fókuszban, függetlenül attól, melyik dokumentum van megnyitva. A szerkesztési billentyűparancsokhoz olyan, betöltött és szerkeszthető dokumentum kell, amelyben a kurzor a szövegben áll; nem működnek, amíg a Keresés mezőbe vagy bármely más mezőbe gépelsz.
 
 ### Fájl
 
@@ -227,13 +227,10 @@ A Végjegyzet beszúrása valódi platformeltérés, nem átnevezés: a Word Mac
 | -------------------------------- | ---------- | --------------- |
 | Változáskövetés                  | ⇧⌘E        | Ctrl+Shift+E    |
 | Szavak száma                     | —          | Ctrl+Shift+G    |
-| Nyelvi ellenőrzés                | —          | F7              |
 | Mező frissítése                  | F9 / ⌥⇧⌘U  | F9              |
 | Mezőkódok be-/kikapcsolása       | ⌥F9        | Alt+F9          |
-| Szinonimaszótár                  | ⌃⌥⌘R / ⇧F7 | —               |
-| Helyesírás és nyelvhelyesség     | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Helyesírás                       | ⌥⌘L / F7   | F7              |
 | Következő helyesírási hiba       | ⌥F7        | —               |
-| Fordítás                         | ⌃⌥⌘T       | —               |
 | A kijelölt mező kódjának váltása | ⇧F9        | —               |
 | Mezők zárolása                   | ⌘F11 / ⌘3  | —               |
 | Mezők zárolásának feloldása      | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ A Végjegyzet beszúrása valódi platformeltérés, nem átnevezés: a Word Mac
 | Címzettlista szerkesztése        | ⌃⇧E        | —               |
 | Befejezés és egyesítés           | ⌃⇧N        | —               |
 
-Az F7 Macen, ahogy a Wordben, a Helyesírás és nyelvhelyesség párbeszédpanelt nyitja meg, Windowson és Linuxon az AI nyelvi ellenőrzését futtatja; az F9 frissíti a mezőket. Ha egy szerkesztési korlátozás bekapcsolta a Változáskövetést, az már nem kapcsolható ki.
+Az F7, ahogy a Wordben, a Helyesírás párbeszédpanelt nyitja meg; az F9 frissíti a mezőket. Ha egy szerkesztési korlátozás bekapcsolta a Változáskövetést, az már nem kapcsolható ki.
 
 ### Nézet
 
@@ -419,16 +416,15 @@ A ⌘W macOS-en, illetve a Ctrl+W (vagy Ctrl+F4) Windowson és Linuxon bezárja 
 
 ### Szerkesztés
 
-| Művelet                                               | macOS  | Windows / Linux |
-| ----------------------------------------------------- | ------ | --------------- |
-| Új dia                                                | ⇧⌘N    | Ctrl+M          |
-| Keresés (alakzat szövegének szerkesztésekor nem)      | ⌘F     | Ctrl+F          |
-| AI kérdezése a kijelölésről (alakzatok kijelölésekor) | ⌘K     | Ctrl+K          |
-| Nagyítás                                              | ⌘=     | Ctrl+=          |
-| Kicsinyítés                                           | ⌘-     | Ctrl+-          |
-| Tényleges méret (100%)                                | ⌘0     | Ctrl+0          |
-| Az összes kijelölése                                  | ⌘A     | Ctrl+A          |
-| Következő / előző alakzat kijelölése                  | ⇥ / ⇧⇥ | Tab / Shift+Tab |
+| Művelet                                          | macOS  | Windows / Linux |
+| ------------------------------------------------ | ------ | --------------- |
+| Új dia                                           | ⇧⌘N    | Ctrl+M          |
+| Keresés (alakzat szövegének szerkesztésekor nem) | ⌘F     | Ctrl+F          |
+| Nagyítás                                         | ⌘=     | Ctrl+=          |
+| Kicsinyítés                                      | ⌘-     | Ctrl+-          |
+| Tényleges méret (100%)                           | ⌘0     | Ctrl+0          |
+| Az összes kijelölése                             | ⌘A     | Ctrl+A          |
+| Következő / előző alakzat kijelölése             | ⇥ / ⇧⇥ | Tab / Shift+Tab |
 
 Az új dia a másik platformfüggő eset. Mindkét platformnak megvan a saját billentyűje, a másik pedig semmit sem csinál: macOS-en ⇧⌘N, Windowson és Linuxon Ctrl+M. A ⌘M macOS-en nem láthatja el ezt a feladatot, mert az a rendszer ablakminimalizáló billentyűje.
 
@@ -591,7 +587,7 @@ Csak akkor aktív, ha széljegyzet, bélyegző, kitakarás vagy kép van kijelö
 | A legfelső állapot megszakítása     | Escape | Escape          |
 | Nyitott párbeszédpanel megerősítése | Enter  | Enter           |
 
-Az Escape egyszerre csak egy réteget bont le — először a nyitott párbeszédpanelt, aztán az AI felugró paneljét, egy szövegtervezetet, a keresési panelt, végül magát a kijelölést. Ha a kurzor a keresőmezőben áll, az Enter és a ⇧Enter a következő, illetve az előző találatra lép, az Escape bezárja a panelt; ha a kurzor egy új szöveges jegyzetben áll, a ⌘⏎ véglegesíti azt.
+Az Escape egyszerre csak egy réteget bont le — először a nyitott párbeszédpanelt, aztán egy szövegtervezetet, a keresési panelt, végül magát a kijelölést. Ha a kurzor a keresőmezőben áll, az Enter és a ⇧Enter a következő, illetve az előző találatra lép, az Escape bezárja a panelt; ha a kurzor egy új szöveges jegyzetben áll, a ⌘⏎ véglegesíti azt.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ A kódszerkesztőben vagy egy űrlapmezőben a mező saját szerkesztőbillenty�
 
 | Művelet                                | macOS      | Windows / Linux    |
 | -------------------------------------- | ---------- | ------------------ |
-| AI kérdezése az elemről                | ⌘K         | Ctrl+K             |
 | Elem törlése                           | ⌫ / Delete | Backspace / Delete |
 | Előző testvérelem                      | ↑          | ArrowUp            |
 | Következő testvérelem                  | ↓          | ArrowDown          |

@@ -4,11 +4,11 @@ GenOffice spricht das Model Context Protocol: Ein Coding-Agent kann Ihre Dokumen
 
 ## In der App einrichten
 
-**Einstellungen ▸ Integrationen** ist der Ort dafür. Der Bereich hat zwei Hälften, und Sie können eine davon oder beide nutzen.
+**Einstellungen ▸ Integrationen** ist der Ort dafür. Der Bereich zeigt den Status Ihres lokalen CLI-Launchers sowie beide MCP-Verbindungswege.
 
-**Der Skill.** Eine Zeile pro Coding-Agent, der auf diesem Rechner gefunden wurde — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, jede mit **Installieren**, **Aktualisieren** und **Deinstallieren**, dazu **In anderen Ordner installieren …**, **Skill herunterladen (zip)** und **Pfad kopieren**. Steht Ihr Assistent nicht in der Liste, zeigen Sie GenOffice auf einen Ordner, aus dem er `SKILL.md` liest, oder speichern Sie das Zip und lassen Sie den Assistenten es installieren. Skill und MCP können nebeneinander liegen: Der Assistent nimmt eines davon, und beide tun genau dieselben Dinge.
+**Kommandozeile.** Jeder Start schreibt den Pfad des Launchers nach `~/.genoffice/launcher`, und der Bereich zeigt den Einzeiler, mit dem Sie `genoffice` bei Bedarf in den PATH Ihres Terminals aufnehmen.
 
-**MCP.** Zwei Wege stehen bereit: **Vom Assistenten gestartet (empfohlen)** — dort tragen Sie die angezeigte Konfiguration in Ihren Client ein, und der Assistent startet den Server selbst —, und **Lokaler HTTP-Server**, den die App für Sie betreibt. So oder so redet der Assistent am Ende mit GenOffice, und Sie tippen nie einen Befehl.
+**MCP.** Zwei Wege stehen bereit: **Vom Assistenten gestartet (empfohlen)** — dort tragen Sie die angezeigte Konfiguration in Ihren Client ein, und der Assistent startet den Server selbst —, und **Lokaler HTTP-Server**, den die App für Sie betreibt. So oder so kommuniziert der Client am Ende mit GenOffice, ohne dass Sie CLI-Befehle von Hand tippen müssten.
 
 **Ausprobieren** Öffnen Sie einen neuen Chat in Ihrem Assistenten und fragen Sie in normalen Worten, zum Beispiel:
 
@@ -58,7 +58,6 @@ Jeder Befehl ist ein Werkzeug. Die interessanten:
 - **`render`** — eine PNG-Datei pro Seite, vom Renderer der App gesetzt, sodass der Agent eine Folie ansieht, statt zu raten.
 - **`pdf`** — die Textebene einer PDF-Datei, Seite für Seite, ohne App-Prozess.
 - **`info`** — Metadaten und eine Strukturübersicht, meist der billigste erste Aufruf bei einer unbekannten Datei.
-- **`search`, `image`, `media`** — die in der App konfigurierten Anbieter, sodass der Agent keine eigenen Schlüssel braucht.
 - **`merge`** — eine `{{key}}`-Vorlage füllen.
 
 ## Schemas und ein kleineres Budget
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Wozu der Skill gut ist
+## op-Referenz und Design-Leitfäden
 
-Ein Agent, der das op-Vokabular nicht kennt, wird raten. Der Skill bringt die Referenz und die Design-Leitfäden mit — dasselbe Material, das `genoffice guide` ausgibt —, damit der Assistent Ops schreibt, deren Spezifikation er wirklich gelesen hat. Installieren Sie ihn aus dem Bereich oben oder mit `genoffice skill` aus einem Terminal.
+Ein Agent, der das op-Vokabular nicht kennt, wird raten. GenOffice stellt die op-Referenz und die Design-Leitfäden für Folien direkt über das Werkzeug `guide` und die MCP-Ressourcen `genoffice://guide/*` bereit — dasselbe Material, das `genoffice guide` ausgibt —, sodass der Client Ops gegen genau die Schemas schreibt, die der Executor prüft.
 
 ## Was er in der App erreichen kann
 
@@ -82,7 +81,7 @@ Der Server ist nicht auf Dateien auf der Festplatte beschränkt. Solange GenOffi
 - **`open_documents`** listet jedes Dokument auf, das Sie geöffnet haben — id, Typ, Pfad und ob es ungespeicherte Änderungen gibt —, und liest dann den aktuellen Inhalt eines Dokuments, speichert es an Ort und Stelle, oder schließt es, wobei vorher gesichert wird, sofern Sie es nicht dem Verwerfen überlassen.
 - **Die Inhaltswerkzeuge** nehmen diese id (oder den Pfad) als ihr `document`-Argument, sodass eine Änderung in dem Tab landet, den Sie ohnehin geöffnet haben, und das Fenster darauf umschaltet.
 
-Zwei Dinge bleiben außer Reichweite: Es gibt keinen KI-Bereich, und der Aktualisierungsdialog in der App gilt hierfür nicht.
+Eines bleibt außer Reichweite: Der Aktualisierungsdialog in der App gilt hierfür nicht.
 
 ## Der Bereich „Lokaler HTTP-Server“
 

@@ -1,15 +1,10 @@
+import { MEASUREMENT_UNIT_CHANNELS } from '@genoffice/ui/measurement'
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { IpcRendererEvent } from 'electron'
 import { VIEW_IMAGE_CHANNEL, type MarkdownImage, type PdfInternalLink } from '../shared/ipc'
 import { toCommandMenuState, type CommandMenuState } from '../shared/commands'
 import type { KeyOverrides } from '../shared/keybindings'
-import type { AiPanelPrefs } from '@genoffice/ui'
-import { MEASUREMENT_UNIT_CHANNELS } from '@genoffice/ui/measurement'
 import type {
-  AiChatRequest,
-  AiSettings,
-  AiStreamChunk,
-  AiStreamRequest,
   DesktopApi,
   MenuCommand,
   AutoSaveDefault,
@@ -22,7 +17,6 @@ import type {
   MergeOutputRequest,
   TemplatePreviewRect,
 } from '../shared/ipc'
-import type { ProjectApi } from '@genoffice/project-store'
 import { installDropOpenBridge } from '@genoffice/electron-utils/drop-open'
 
 const api: DesktopApi = {
@@ -72,13 +66,6 @@ const api: DesktopApi = {
     ipcRenderer.on('app:author-name-changed', listener)
     return () => ipcRenderer.removeListener('app:author-name-changed', listener)
   },
-  getAiPanelPrefs: () => ipcRenderer.invoke('app:get-ai-panel-prefs'),
-  setAiPanelPrefs: (patch) => ipcRenderer.invoke('app:set-ai-panel-prefs', patch),
-  onAiPanelPrefsChanged: (handler) => {
-    const listener = (_event: IpcRendererEvent, prefs: AiPanelPrefs) => handler(prefs)
-    ipcRenderer.on('app:ai-panel-prefs-changed', listener)
-    return () => ipcRenderer.removeListener('app:ai-panel-prefs-changed', listener)
-  },
   onChromePressed: (handler) => {
     const listener = () => handler()
     ipcRenderer.on('app:chrome-pressed', listener)
@@ -115,11 +102,9 @@ const api: DesktopApi = {
     ipcRenderer.invoke('docs:discard-password-intents', throughRevision),
   consumePendingOpenDocx: () => ipcRenderer.invoke('docs:consume-pending-open'),
   consumeNewBlankDoc: () => ipcRenderer.invoke('docs:consume-new-blank'),
-  consumeAiDocContent: () => ipcRenderer.invoke('docs:consume-ai-doc-content'),
   consumeHeadlessExport: () => ipcRenderer.invoke('docs:consume-headless-export'),
   headlessExportDone: (result: { ok: boolean; error?: string }) =>
     ipcRenderer.send('docs:headless-export-done', result),
-  createDocument: (request) => ipcRenderer.invoke('docs:create-document', request),
   onOpenDocx: (handler) => {
     const listener = (_event: IpcRendererEvent, result: Parameters<typeof handler>[0]) =>
       handler(result)
@@ -262,53 +247,11 @@ const api: DesktopApi = {
     ipcRenderer.on(VIEW_IMAGE_CHANNEL, listener)
     return () => ipcRenderer.removeListener(VIEW_IMAGE_CHANNEL, listener)
   },
-  getAiSettings: () => ipcRenderer.invoke('ai:get-settings'),
-  setAiSettings: (settings: AiSettings) => ipcRenderer.invoke('ai:set-settings', settings),
-  onAiSettingsChanged: (handler) => {
-    const listener = () => handler()
-    ipcRenderer.on('ai:settings-changed', listener)
-    return () => ipcRenderer.removeListener('ai:settings-changed', listener)
-  },
-  openAiModelSettings: () => ipcRenderer.invoke('ai:open-model-settings'),
-  openSkillsSettings: () => ipcRenderer.invoke('ai:open-skills-settings'),
-  aiChat: (request: AiChatRequest) => ipcRenderer.invoke('ai:chat', request),
-  aiStream: (request: AiStreamRequest) => ipcRenderer.invoke('ai:stream', request),
-  skillsList: () => ipcRenderer.invoke('ai:skills-list'),
-  skillText: (name: string) => ipcRenderer.invoke('ai:skill-text', name),
-  runCli: (args: string[]) => ipcRenderer.invoke('ai:run-cli', args),
-  aiStreamCancel: (requestId: string) => ipcRenderer.invoke('ai:stream-cancel', requestId),
-  aiGskStatus: (withEmail?: boolean) => ipcRenderer.invoke('ai:gsk-status', withEmail),
-  aiGskLogin: () => ipcRenderer.invoke('ai:gsk-login'),
-  onGskLoginLanded: (handler) => {
-    const listener = () => handler()
-    ipcRenderer.on('ai:gsk-login-landed', listener)
-    return () => ipcRenderer.removeListener('ai:gsk-login-landed', listener)
-  },
-  webSearch: (query: string, maxResults?: number) =>
-    ipcRenderer.invoke('ai:web-search', query, maxResults),
-  imageSearch: (query: string, maxResults?: number) =>
-    ipcRenderer.invoke('ai:image-search', query, maxResults),
-  analyzeMedia: (op: { mediaUrls: string[]; requirements: string }) =>
-    ipcRenderer.invoke('docs:analyze-media', op),
-  fetchImage: (url: string) => ipcRenderer.invoke('ai:fetch-image', url),
-  aiGenerateImage: (op: { prompt: string; aspectRatio?: string }) =>
-    ipcRenderer.invoke('docs:ai-generate-image', op),
-  pickAttachments: () => ipcRenderer.invoke('files:pick'),
-  addAttachmentPaths: (paths: string[]) => ipcRenderer.invoke('files:add', paths),
-  addPastedImage: (data: ArrayBuffer, ext: string) =>
-    ipcRenderer.invoke('files:add-pasted-image', data, ext),
+  fetchImage: (url: string) => ipcRenderer.invoke('docs:fetch-image', url),
   copyImageToClipboard: (dataUrl: string, metaJson?: string) =>
     ipcRenderer.invoke('docs:copy-image-to-clipboard', dataUrl, metaJson),
-  readAttachment: (path: string, offset: number, maxChars: number) =>
-    ipcRenderer.invoke('files:read', path, offset, maxChars),
-  readAttachmentImage: (path: string) => ipcRenderer.invoke('files:read-image', path),
-  kbList: () => ipcRenderer.invoke('kb:list'),
-  kbSearch: (query: { q: string; limit?: number }) => ipcRenderer.invoke('kb:search', query),
-  kbRead: (path: string, offset: number) => ipcRenderer.invoke('kb:read', { path, offset }),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   openNewTab: (openPath?: string | null) => ipcRenderer.invoke('win:new', openPath ?? null),
-  openSourcePath: (path: string, opts?: { page?: number }) =>
-    ipcRenderer.invoke('home:open-path', path, opts),
   listDocsTabs: () => ipcRenderer.invoke('win:list'),
   arrangeAllWindows: () => ipcRenderer.invoke('win:arrange-all'),
   gatherWindows: () => ipcRenderer.invoke('win:gather'),
@@ -319,11 +262,6 @@ const api: DesktopApi = {
     return () => ipcRenderer.removeListener('win:detached-changed', listener)
   },
   focusDocsTab: (id: string) => ipcRenderer.invoke('win:focus', id),
-  onAiStream: (handler: (chunk: AiStreamChunk) => void) => {
-    const listener = (_event: IpcRendererEvent, chunk: AiStreamChunk) => handler(chunk)
-    ipcRenderer.on('ai:stream-chunk', listener)
-    return () => ipcRenderer.removeListener('ai:stream-chunk', listener)
-  },
   onMenuCommand: (handler: (command: MenuCommand, payload?: string) => void) => {
     const listener = (_event: IpcRendererEvent, command: MenuCommand, payload?: string) =>
       handler(command, payload)
@@ -369,38 +307,7 @@ const api: DesktopApi = {
   reportCloseSaveResult: (ok: boolean) => ipcRenderer.send('docs:close-save-result', ok === true),
 }
 
-const projectApi: ProjectApi = {
-  resolveChat: (args) => ipcRenderer.invoke('project:resolveChat', args),
-  appendChat: (args) => ipcRenderer.invoke('project:appendChat', args),
-  loadChat: (args) => ipcRenderer.invoke('project:loadChat', args),
-  rebindChat: (args) => ipcRenderer.invoke('project:rebindChat', args),
-  listChats: (args) => ipcRenderer.invoke('project:listChats', args),
-  deleteChat: (args) => ipcRenderer.invoke('project:deleteChat', args),
-}
-
-/**
- * Model file naming: the transport half of `suggestFileName`.
- *
- * Inlined rather than imported — a preload entry must stay a single-file bundle,
- * or the sandbox drops every global it exposed. The `ai:` channel is registered
- * app-wide by the shell rather than by this app, the same arrangement the
- * `project:*` bridge below already depends on.
- *
- * `content` crosses this bridge verbatim and the main process cannot see what
- * this editor withheld, so what the caller hands over is exactly what the model
- * sees. A caller that passed raw document text would undo its own redactions.
- *
- * The global is `aiNamingApi`, not `aiOffice`: `aiOffice` is the shell's home
- * API, and a partial one in an editor window would shadow it there.
- */
-const aiNamingApi = {
-  suggestFileName: (input: { content: string }) =>
-    ipcRenderer.invoke('ai:suggest-file-name', input),
-}
-
 contextBridge.exposeInMainWorld('desktop', api)
-contextBridge.exposeInMainWorld('aiNamingApi', aiNamingApi)
-contextBridge.exposeInMainWorld('projectApi', projectApi)
 
 // open documents dragged from the OS onto this tab as a new shell tab
 installDropOpenBridge()

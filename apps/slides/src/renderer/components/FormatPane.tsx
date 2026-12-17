@@ -1,6 +1,6 @@
 /**
  * Format pane (a trimmed-down PowerPoint Format Pane): position/size/rotation/fill of the
- * selected element. Shares the right dock area with the AI panel, mutually exclusive. Inputs
+ * selected element. Shares the right dock area with the other docked panes, mutually exclusive. Inputs
  * commit on blur/Enter; external changes (dragging etc.) sync default values by remounting
  * inputs via key.
  */

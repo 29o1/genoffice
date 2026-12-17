@@ -21,6 +21,7 @@ import type {
   TableParagraph,
 } from '@genoffice/docx-engine'
 import { diagramLanguage } from '../editor/diagrams'
+import { alertTitle } from '../editor/alertBlock'
 import type { DiagramLanguage } from '../editor/diagrams'
 
 /** Resolve an authored image src to embeddable bytes; null → fall back to alt text */
@@ -64,6 +65,11 @@ function runsFromInline(content: JSONContent[] | undefined): Run[] {
     }
     if (child.type === 'image') {
       runs.push(altTextRun(child))
+      continue
+    }
+    if (child.type === 'wikiEmbed') {
+      const raw = String(child.attrs?.raw ?? '')
+      if (raw) runs.push({ text: raw })
       continue
     }
     if (child.type === 'footnoteReference') {
@@ -166,7 +172,7 @@ function walkList(
     for (const child of item.content ?? []) {
       if (child.type === 'paragraph') {
         const runs = runsFromInline(child.content)
-        if (item.type === 'taskItem') {
+        if (firstPara && item.type === 'taskItem') {
           runs.unshift({ text: item.attrs?.checked ? '☑ ' : '☐ ' })
         }
         if (firstPara && item.type !== 'taskItem') {
@@ -188,7 +194,14 @@ function walkList(
       } else if (child.type === 'bulletList' || child.type === 'taskList') {
         walkList(ctx, child, 'bullet', ilvl + 1, BLANK_BULLET_NUM_ID, base)
       } else if (child.type === 'orderedList') {
-        walkList(ctx, child, 'ordered', ilvl + 1, allocOrderedNumId(ctx), base)
+        walkList(
+          ctx,
+          child,
+          'ordered',
+          ilvl + 1,
+          allocOrderedNumId(ctx, ilvl + 1, orderedStart(child)),
+          base,
+        )
       } else {
         walkBlock(ctx, child, mergeFormat(base, { indentLeft: INDENT_STEP * (ilvl + 1) }))
       }
@@ -196,21 +209,61 @@ function walkList(
   }
 }
 
-function allocOrderedNumId(ctx: WalkContext): string {
+function orderedStart(node: JSONContent): number {
+  const start = Number(node.attrs?.start) || 1
+  return start > 0 ? Math.floor(start) : 1
+}
+
+function allocOrderedNumId(ctx: WalkContext, ilvl: number, start = 1): string {
   const numId = String(ctx.nextOrderedNumId++)
+  const level = Math.min(Math.max(ilvl, 0), MAX_LIST_LEVEL)
+  const startOverrides: Record<number, number> = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }
+  startOverrides[level] = start
   ctx.restartNums.push({
     numId,
     abstractNumId: DECIMAL_ABSTRACT_NUM_ID,
-    startOverrides: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 },
+    startOverrides,
   })
   return numId
 }
 
 function tableParagraphs(cell: JSONContent): TableParagraph[] {
   const paras: TableParagraph[] = []
-  for (const child of cell.content ?? []) {
-    if (child.type === 'paragraph') paras.push({ runs: runsFromInline(child.content) })
+  const walk = (node: JSONContent, format?: ParaFormat): void => {
+    switch (node.type) {
+      case 'paragraph':
+      case 'heading':
+        paras.push({ ...(format ?? {}), runs: runsFromInline(node.content) })
+        break
+      case 'codeBlock':
+        paras.push({
+          ...(format ?? {}),
+          runs: [{ text: plainText(node), font: CODE_FONT }],
+          shadingFill: CODE_FILL,
+        })
+        break
+      case 'bulletList':
+      case 'orderedList':
+      case 'taskList': {
+        const inner = mergeFormat(format, { indentLeft: INDENT_STEP })
+        for (const item of node.content ?? []) {
+          if (item.type !== 'listItem' && item.type !== 'taskItem') continue
+          for (const child of item.content ?? []) walk(child, inner)
+        }
+        break
+      }
+      case 'blockquote':
+      case 'alertBlock': {
+        const inner = mergeFormat(format, { indentLeft: INDENT_STEP })
+        for (const child of node.content ?? []) walk(child, inner)
+        break
+      }
+      default:
+        for (const child of node.content ?? []) walk(child, format)
+        break
+    }
   }
+  for (const child of cell.content ?? []) walk(child)
   return paras.length > 0 ? paras : [{ runs: [] }]
 }
 
@@ -249,7 +302,7 @@ function walkBlock(ctx: WalkContext, node: JSONContent, base?: ParaFormat): void
       walkList(ctx, node, 'bullet', 0, BLANK_BULLET_NUM_ID, base)
       break
     case 'orderedList':
-      walkList(ctx, node, 'ordered', 0, allocOrderedNumId(ctx), base)
+      walkList(ctx, node, 'ordered', 0, allocOrderedNumId(ctx, 0, orderedStart(node)), base)
       break
     case 'taskList':
       walkList(ctx, node, 'bullet', 0, BLANK_BULLET_NUM_ID, base)
@@ -259,6 +312,17 @@ function walkBlock(ctx: WalkContext, node: JSONContent, base?: ParaFormat): void
         walkBlock(ctx, child, mergeFormat(base, { indentLeft: INDENT_STEP, borders: 'l' }))
       }
       break
+    case 'alertBlock': {
+      // docx has no callout: a bordered, indented quote led by the bold localized title
+      const format = mergeFormat(base, { indentLeft: INDENT_STEP, borders: 'l' })
+      pushParagraph(ctx, {
+        type: 'paragraph',
+        runs: [{ text: alertTitle(node.attrs?.type), bold: true }],
+        format,
+      })
+      for (const child of node.content ?? []) walkBlock(ctx, child, format)
+      break
+    }
     case 'codeBlock': {
       const source = plainText(node)
       const code: GeneratedBlock = {
@@ -299,20 +363,38 @@ function walkBlock(ctx: WalkContext, node: JSONContent, base?: ParaFormat): void
     }
     case 'footnoteDefinition': {
       // docx has its own footnote model; until it is mapped, the note stays a
-      // visible paragraph in the label's own `[^label]: ` form
+      // visible paragraph in the label's own `[^label]: ` form, with any
+      // non-paragraph blocks kept as blocks below it
       const label = String(node.attrs?.label ?? '')
-      const runs: Run[] = [{ text: `[^${label}]: ` }]
-      let first = true
+      const format = mergeFormat(base, { indentLeft: INDENT_STEP })
+      let prefixed = false
       for (const child of node.content ?? []) {
-        if (!first) runs.push({ text: ' ' })
-        first = false
-        runs.push(...runsFromInline(child.content))
+        if (child.type === 'paragraph') {
+          const runs = runsFromInline(child.content)
+          if (!prefixed) {
+            runs.unshift({ text: `[^${label}]: ` })
+            prefixed = true
+          }
+          pushParagraph(ctx, { type: 'paragraph', runs, format })
+          continue
+        }
+        if (!prefixed) {
+          pushParagraph(ctx, {
+            type: 'paragraph',
+            runs: [{ text: `[^${label}]: ` }],
+            format,
+          })
+          prefixed = true
+        }
+        walkBlock(ctx, child, format)
       }
-      pushParagraph(ctx, {
-        type: 'paragraph',
-        runs,
-        format: mergeFormat(base, { indentLeft: INDENT_STEP }),
-      })
+      if (!prefixed) {
+        pushParagraph(ctx, {
+          type: 'paragraph',
+          runs: [{ text: `[^${label}]: ` }],
+          format,
+        })
+      }
       break
     }
     default: {

@@ -1,12 +1,4 @@
-import {
-  forwardRef,
-  memo,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { forwardRef, memo, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
@@ -22,7 +14,6 @@ import {
   refreshBase64Decorations,
   type ModeCompartments,
 } from './cm-perf'
-import { addAiRanges, aiHighlightField, clearAiRanges } from './cm-highlight'
 import { cmFindTarget } from './find-target'
 import { useI18n } from '../i18n/locale'
 import type { FindTarget } from '@genoffice/ui'
@@ -38,11 +29,10 @@ export interface SourceRange {
 export interface SourceEditorHandle {
   /** replace the whole document without touching the undo history (file load) */
   setDoc(text: string): void
-  /** replace the whole document as one undoable step (AI rewrite, rollback) */
-  replaceDoc(text: string, highlight: boolean): void
+  /** replace the whole document as one undoable step */
+  replaceDoc(text: string): void
   /** apply validated patches as one undoable step; returns the post-edit ranges */
-  applyPatches(patches: readonly Patch[], highlight: boolean): Array<[number, number]>
-  clearHighlights(): void
+  applyPatches(patches: readonly Patch[]): Array<[number, number]>
   /** select and scroll a source range into view; focus only when the user asked for the editor */
   revealRange(from: number, to: number, focus?: boolean): void
   /** the main selection in source offsets; null until the editor is mounted */
@@ -74,32 +64,14 @@ interface Props {
   visible?: boolean
   /** only the editor's own transactions report changes; External-annotated ones are already known to the caller */
   className?: string
-  /**
-   * Right-click a selection to withhold it from the model.
-   *
-   * The menu is here, in the source pane, and not in the preview, on purpose: a
-   * page's secrets are usually not text the reader can select. They sit in
-   * `<script>` strings, in `content=` / `src=` / `onclick=` values and in
-   * comments, and a rendered page puts no caret in any of them — the source can
-   * select all of them, so this is the surface that reaches the real cases.
-   */
-  onRedact?: (range: SourceRange) => void
-}
-
-interface MenuState {
-  from: number
-  to: number
-  text: string
-  x: number
-  y: number
 }
 
 export const SourceEditor = memo(
   forwardRef<SourceEditorHandle, Props>(function SourceEditor(
-    { initialText, onChange, onCursor, onBeforeReplace, visible = true, className, onRedact },
+    { initialText, onChange, onCursor, onBeforeReplace, visible = true, className },
     ref,
   ) {
-    const { lang, t } = useI18n()
+    const { lang } = useI18n()
     const hostRef = useRef<HTMLDivElement>(null)
     const viewRef = useRef<EditorView | null>(null)
     const findTargetRef = useRef<FindTarget | null>(null)
@@ -116,12 +88,6 @@ export const SourceEditor = memo(
 
     const cursorRafRef = useRef<number | null>(null)
     const initialLangRef = useRef(lang)
-    const [menu, setMenu] = useState<MenuState | null>(null)
-    const [menuPos, setMenuPos] = useState({ left: 0, top: 0 })
-    const menuRef = useRef<HTMLDivElement>(null)
-    const onRedactRef = useRef(onRedact)
-    onRedactRef.current = onRedact
-
     useEffect(() => {
       const host = hostRef.current
       if (!host) return
@@ -227,56 +193,6 @@ export const SourceEditor = memo(
       }
     }, [lang])
 
-    /**
-     * A bare caret has nothing to withhold, and the source pane keeps Chromium's own
-     * menu in that case — copy, paste and the spellchecker are still worth having on
-     * a selection we are not claiming.
-     */
-    const onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
-      const view = viewRef.current
-      if (!view || !onRedactRef.current) return
-      const sel = view.state.selection.main
-      if (sel.empty) return
-      event.preventDefault()
-      setMenu({
-        x: event.clientX,
-        y: event.clientY,
-        from: sel.from,
-        to: sel.to,
-        text: view.state.sliceDoc(sel.from, sel.to),
-      })
-    }
-
-    // keep the menu on screen: flip it up rather than open it off the bottom edge
-    useLayoutEffect(() => {
-      if (!menu) return
-      const rect = menuRef.current?.getBoundingClientRect()
-      if (!rect) return
-      setMenuPos({
-        left: Math.max(8, Math.min(menu.x, window.innerWidth - rect.width - 8)),
-        top:
-          menu.y + rect.height > window.innerHeight - 8
-            ? Math.max(8, menu.y - rect.height)
-            : menu.y,
-      })
-    }, [menu])
-
-    useEffect(() => {
-      if (!menu) return
-      const onMouseDown = (e: MouseEvent) => {
-        if (!menuRef.current?.contains(e.target as Node)) setMenu(null)
-      }
-      const onKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') setMenu(null)
-      }
-      window.addEventListener('mousedown', onMouseDown)
-      window.addEventListener('keydown', onKeyDown, true)
-      return () => {
-        window.removeEventListener('mousedown', onMouseDown)
-        window.removeEventListener('keydown', onKeyDown, true)
-      }
-    }, [menu])
-
     useImperativeHandle(
       ref,
       () => ({
@@ -289,19 +205,16 @@ export const SourceEditor = memo(
             annotations: [External.of(true)],
           })
         },
-        replaceDoc(text, highlightAi) {
+        replaceDoc(text) {
           const view = viewRef.current
           if (!view) return
           const len = view.state.doc.length
           view.dispatch({
             changes: { from: 0, to: len, insert: text },
             annotations: [External.of(true)],
-            effects: highlightAi
-              ? [clearAiRanges.of(null), addAiRanges.of([[0, text.length]])]
-              : [clearAiRanges.of(null)],
           })
         },
-        applyPatches(patches, highlightAi) {
+        applyPatches(patches) {
           const view = viewRef.current
           if (!view) return []
           const sorted = [...patches].sort((a, b) => a.from - b.from || a.to - b.to)
@@ -314,16 +227,8 @@ export const SourceEditor = memo(
           view.dispatch({
             changes: sorted.map((p) => ({ from: p.from, to: p.to, insert: p.text })),
             annotations: [External.of(true)],
-            effects: highlightAi ? [addAiRanges.of(ranges)] : [],
           })
           return ranges
-        },
-        clearHighlights() {
-          const view = viewRef.current
-          if (!view) return
-          const field = view.state.field(aiHighlightField, false)
-          if (!field || field.size === 0) return
-          view.dispatch({ effects: [clearAiRanges.of(null)] })
         },
         revealRange(from, to, focus = true) {
           const view = viewRef.current
@@ -364,31 +269,6 @@ export const SourceEditor = memo(
       [],
     )
 
-    return (
-      <>
-        <div ref={hostRef} className={className} onContextMenu={onContextMenu} />
-        {menu && (
-          <div
-            ref={menuRef}
-            className="source-ctx"
-            role="menu"
-            style={{ left: menuPos.left, top: menuPos.top }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <button
-              className="source-ctx-item"
-              role="menuitem"
-              onClick={() => {
-                const range: SourceRange = { from: menu.from, to: menu.to, text: menu.text }
-                setMenu(null)
-                onRedactRef.current?.(range)
-              }}
-            >
-              {t('redactMenuLabel')}
-            </button>
-          </div>
-        )}
-      </>
-    )
+    return <div ref={hostRef} className={className} />
   }),
 )

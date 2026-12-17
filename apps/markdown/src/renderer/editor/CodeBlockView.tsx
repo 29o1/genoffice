@@ -3,57 +3,123 @@ import { NodeViewContent, NodeViewWrapper } from '@tiptap/react'
 import type { NodeViewProps } from '@tiptap/react'
 import { Dropdown } from '@genoffice/ui'
 import { t } from '../i18n/locale'
-import { DIAGRAM_LANGUAGES, diagramLanguage, renderDiagram } from './diagrams'
+import {
+  DIAGRAM_LANGUAGES,
+  diagramLanguage,
+  getCachedDiagram,
+  renderDiagram,
+  splitInfoString,
+} from './diagrams'
 import type { DiagramLanguage, DiagramResult } from './diagrams'
 
 const LANGUAGES = [
   'plaintext',
-  'bash',
-  'c',
-  'cpp',
-  'csharp',
-  'css',
-  'diff',
-  'dockerfile',
-  'go',
-  'graphql',
-  'html',
-  'java',
-  'javascript',
-  'json',
-  'kotlin',
-  'lua',
-  'markdown',
-  'objectivec',
-  'php',
-  'python',
-  'r',
-  'ruby',
-  'rust',
-  'scala',
-  'scss',
-  'sql',
-  'swift',
-  'typescript',
-  'xml',
-  'yaml',
-  ...DIAGRAM_LANGUAGES,
-].sort()
+  ...[
+    'bash',
+    'c',
+    'cpp',
+    'csharp',
+    'css',
+    'dart',
+    'diff',
+    'dockerfile',
+    'elixir',
+    'go',
+    'graphql',
+    'haskell',
+    'html',
+    'ini',
+    'java',
+    'javascript',
+    'json',
+    'jsonc',
+    'jsx',
+    'kotlin',
+    'latex',
+    'lua',
+    'makefile',
+    'markdown',
+    'objectivec',
+    'perl',
+    'php',
+    'powershell',
+    'python',
+    'r',
+    'ruby',
+    'rust',
+    'scala',
+    'scss',
+    'sql',
+    'swift',
+    'toml',
+    'tsx',
+    'typescript',
+    'vue',
+    'xml',
+    'yaml',
+    'zig',
+    ...DIAGRAM_LANGUAGES,
+  ].sort(),
+]
 
 const RERENDER_DEBOUNCE_MS = 300
+const COPIED_FEEDBACK_MS = 1500
+
+function CopyIcon() {
+  return (
+    <svg className="md-codeblock-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.6" />
+      <path d="M10.5 3.5v-.4A1.6 1.6 0 0 0 8.9 1.5H3.1A1.6 1.6 0 0 0 1.5 3.1v5.8a1.6 1.6 0 0 0 1.6 1.6h.4" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg className="md-codeblock-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3 8.5l3.2 3.2L13 4.8" />
+    </svg>
+  )
+}
+
+/** Tracks `editor.isEditable`, which flips (Read mode) without a node update. */
+function useEditable(editor: NodeViewProps['editor']): boolean {
+  const [editable, setEditable] = useState(() => editor.isEditable !== false)
+  useEffect(() => {
+    const sync = () => setEditable(editor.isEditable !== false)
+    sync()
+    // minimal mocks in tests carry no event emitter
+    if (typeof editor.on !== 'function') return
+    editor.on('update', sync)
+    editor.on('transaction', sync)
+    return () => {
+      editor.off('update', sync)
+      editor.off('transaction', sync)
+    }
+  }, [editor])
+  return editable
+}
 
 export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeViewProps) {
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<number | null>(null)
   const mountedRef = useRef(true)
-  const language = String(node.attrs.language ?? '') || 'plaintext'
-  const diagramLang = diagramLanguage(language)
+  const editable = useEditable(editor)
+  const authored = String(node.attrs.language ?? '').trim()
+  const { name, meta } = splitInfoString(authored)
+  const languageName = name || 'plaintext'
+  const fullInfo = authored || languageName
+  const diagramLang = diagramLanguage(authored)
   const source = node.textContent
 
   const [rendered, setRendered] = useState<{
     language: DiagramLanguage
     result: DiagramResult
-  } | null>(null)
+  } | null>(() => {
+    if (!diagramLang || !source.trim()) return null
+    const cached = getCachedDiagram(diagramLang, source)
+    return cached ? { language: diagramLang, result: cached } : null
+  })
   // a result for another language is stale the moment the fence is relabelled
   const diagram = rendered && rendered.language === diagramLang ? rendered.result : null
   const hasDiagramRef = useRef(false)
@@ -69,7 +135,7 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
   }, [])
 
   useEffect(() => {
-    if (!diagramLang) return
+    if (!diagramLang || typeof getPos !== 'function' || typeof editor.on !== 'function') return
     const update = () => {
       const pos = getPos()
       if (pos === undefined) return
@@ -89,6 +155,11 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
   useEffect(() => {
     if (!diagramLang || !source.trim()) {
       setRendered(null)
+      return
+    }
+    const cached = getCachedDiagram(diagramLang, source)
+    if (cached) {
+      setRendered({ language: diagramLang, result: cached })
       return
     }
     let cancelled = false
@@ -115,14 +186,15 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
         copyTimerRef.current = window.setTimeout(() => {
           copyTimerRef.current = null
           setCopied(false)
-        }, 1500)
+        }, COPIED_FEEDBACK_MS)
       })
       .catch(() => {})
   }
 
   const editSource = () => {
+    if (typeof getPos !== 'function' || !editor.isEditable) return
     const pos = getPos()
-    if (pos === undefined || !editor.isEditable) return
+    if (pos === undefined) return
     editor
       .chain()
       .focus()
@@ -131,8 +203,12 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
   }
 
   const hasPicture = diagram?.ok === true
-  const showSource = !hasPicture || caretInside
+  const showSource = !hasPicture || (editable && caretInside)
   const error = diagram && !diagram.ok && source.trim() ? diagram.error : null
+
+  // keep an unlisted fence label (```toml, ```ts) visible instead of showing "plaintext"
+  const extra = LANGUAGES.includes(languageName) ? [] : [languageName]
+  const options = ['plaintext', ...[...LANGUAGES.slice(1), ...extra].sort()]
 
   const className = [
     'md-codeblock',
@@ -142,24 +218,41 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
     .filter(Boolean)
     .join(' ')
 
+  const copyLabel = copied ? t('codeCopied') : t('codeCopy')
+
   return (
     <NodeViewWrapper className={className} data-diagram={hasPicture ? 'rendered' : undefined}>
       <div className="md-codeblock-bar" contentEditable={false}>
-        <Dropdown
-          className="md-codeblock-lang"
-          value={LANGUAGES.includes(language) ? language : 'plaintext'}
-          disabled={!editor.isEditable}
-          options={LANGUAGES.map((lang) => ({ value: lang, label: lang }))}
-          onPick={(lang) => updateAttributes({ language: lang === 'plaintext' ? null : lang })}
-        />
+        {editable ? (
+          <Dropdown
+            className="md-codeblock-lang"
+            value={languageName}
+            ariaLabel={t('codeLanguage')}
+            tip={fullInfo}
+            searchPlaceholder={t('codeLanguageSearch')}
+            options={options.map((lang) => ({ value: lang, label: lang }))}
+            onPick={(lang) => {
+              const next = lang === 'plaintext' && !meta ? null : `${lang}${meta ? ` ${meta}` : ''}`
+              updateAttributes({ language: next })
+            }}
+          />
+        ) : (
+          <span className="md-codeblock-lang-pill" title={fullInfo}>
+            {languageName}
+          </span>
+        )}
         <button
           type="button"
           className="md-codeblock-copy"
+          data-copied={copied ? 'true' : undefined}
           onClick={copy}
-          aria-live="polite"
-          aria-label={copied ? t('codeCopied') : t('codeCopy')}
+          title={copyLabel}
+          aria-label={copyLabel}
         >
-          {copied ? t('codeCopied') : t('codeCopy')}
+          {copied ? <CheckIcon /> : <CopyIcon />}
+          <span className="md-codeblock-copy-label" aria-live="polite">
+            {copyLabel}
+          </span>
         </button>
       </div>
       <pre>
@@ -174,15 +267,19 @@ export function CodeBlockView({ node, updateAttributes, editor, getPos }: NodeVi
         <div
           className="md-diagram-preview"
           contentEditable={false}
-          onClick={editSource}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              editSource()
-            }
-          }}
-          role="button"
-          tabIndex={0}
+          onClick={editable ? editSource : undefined}
+          onKeyDown={
+            editable
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    editSource()
+                  }
+                }
+              : undefined
+          }
+          role={editable ? 'button' : undefined}
+          tabIndex={editable ? 0 : undefined}
           dangerouslySetInnerHTML={{ __html: diagram.svg }}
         />
       )}

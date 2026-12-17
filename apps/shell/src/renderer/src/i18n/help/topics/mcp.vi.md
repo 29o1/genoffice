@@ -4,11 +4,11 @@ GenOffice nói chuyện theo Model Context Protocol, nên một tác nhân lập
 
 ## Đăng ký từ trong ứng dụng
 
-Việc này làm ở **Cài đặt ▸ Tích hợp**. Bảng đó có hai nửa, và bạn có thể dùng một nửa hoặc cả hai.
+Việc này làm ở **Cài đặt ▸ Tích hợp**. Bảng này hiển thị trạng thái trình khởi chạy CLI cục bộ của bạn và cả hai tuyến kết nối MCP.
 
-**Kỹ năng.** Mỗi tác nhân lập trình tìm thấy trên máy này một dòng — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, mỗi dòng có **Cài đặt**, **Cập nhật** và **Gỡ cài đặt**, cộng thêm **Cài đặt vào một thư mục khác…**, **Tải xuống kỹ năng (zip)** và **Sao chép đường dẫn**. Nếu trợ lý của bạn không có trong danh sách, hãy chỉ cho GenOffice thư mục mà nó đọc `SKILL.md`, hoặc lưu tệp zip lại rồi bảo trợ lý tự cài đặt. Kỹ năng và MCP có thể nằm cạnh nhau: trợ lý chọn một trong hai, và chúng làm đúng những việc giống nhau.
+**Dòng lệnh.** Mỗi lần khởi chạy đều ghi vị trí trình khởi chạy vào `~/.genoffice/launcher`, và bảng hiển thị câu lệnh một dòng để đưa `genoffice` vào PATH của terminal nếu cần.
 
-**MCP.** Có hai đường: **Được khởi động bởi trợ lý (khuyến nghị)**, ở đó bạn thêm cấu hình được hiển thị vào phía khách của mình và trợ lý tự khởi chạy máy chủ, và **Máy chủ HTTP cục bộ**, do ứng dụng chạy thay bạn. Dù chọn đường nào, trợ lý vẫn kết nối với GenOffice và bạn không phải gõ lệnh nào.
+**MCP.** Có hai đường: **Được khởi động bởi trợ lý (khuyến nghị)**, ở đó bạn thêm cấu hình được hiển thị vào ứng dụng khách của mình và trợ lý tự khởi chạy máy chủ, và **Máy chủ HTTP cục bộ**, do ứng dụng chạy thay bạn. Dù chọn đường nào, ứng dụng khách vẫn kết nối với GenOffice mà bạn không cần tự tay gõ lệnh CLI.
 
 **Dùng thử** Mở một cuộc trò chuyện mới trong trợ lý của bạn và hỏi bằng ngôn ngữ tự nhiên, ví dụ:
 
@@ -58,7 +58,6 @@ Mỗi lệnh là một công cụ. Những cái đáng chú ý:
 - **`render`** — một PNG cho mỗi trang, được bộ kết xuất của ứng dụng bố cục, để tác nhân có thể nhìn một trang chiếu thay vì đoán mò.
 - **`pdf`** — lớp văn bản của PDF, từng trang một, không cần tiến trình ứng dụng.
 - **`info`** — siêu dữ liệu và phần tóm tắt cấu trúc, thường là lời gọi rẻ nhất khi gặp một tệp lạ.
-- **`search`, `image`, `media`** — các nhà cung cấp đã cấu hình trong ứng dụng, nên tác nhân không cần khóa riêng.
 - **`merge`** — điền một mẫu `{{key}}`.
 
 ## Lược đồ, và một hạn mức nhỏ hơn
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Vì sao cần kỹ năng
+## Tài liệu tham chiếu thao tác và hướng dẫn thiết kế
 
-Một tác nhân không biết từ vựng thao tác sẽ đoán mò. Kỹ năng mang theo tài liệu tham chiếu và các hướng dẫn thiết kế — đúng những tài liệu mà `genoffice guide` in ra —, nên trợ lý viết ra thao tác mà nó đã thực sự đọc đặc tả. Cài nó từ bảng kia ở trên, hoặc bằng `genoffice skill` trong terminal.
+Một tác nhân không biết từ vựng thao tác sẽ đoán mò. GenOffice cung cấp trực tiếp tài liệu tham chiếu thao tác và hướng dẫn thiết kế trang chiếu thông qua công cụ `guide` cùng các tài nguyên MCP `genoffice://guide/*` — đúng những nội dung mà `genoffice guide` in ra — để ứng dụng khách viết thao tác theo chính xác các lược đồ mà bộ thực thi xác thực.
 
 ## Nó chạm được gì trong ứng dụng
 
@@ -82,7 +81,7 @@ Máy chủ không chỉ dừng ở các tệp trên đĩa. Chừng nào GenOffic
 - **`open_documents`** liệt kê mọi tài liệu bạn đang mở — id, loại, đường dẫn và có thay đổi chưa lưu hay không —, rồi đọc nội dung hiện tại của một tài liệu, lưu tại chỗ hoặc đóng nó lại, lưu trước trừ khi bạn bảo nó bỏ thay đổi.
 - **Các công cụ nội dung** nhận id (hoặc đường dẫn) đó làm tham số `document`, nên một thay đổi sẽ rơi vào đúng thẻ bạn đang mở và cửa sổ chuyển sang hiển thị nó.
 
-Có hai thứ vẫn nằm ngoài tầm với: không có bảng AI, và hộp thoại cập nhật trong ứng dụng không áp dụng.
+Một thứ vẫn nằm ngoài tầm với: hộp thoại cập nhật trong ứng dụng không áp dụng.
 
 ## Bảng Máy chủ HTTP cục bộ
 

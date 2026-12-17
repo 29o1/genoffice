@@ -87,7 +87,7 @@ export function PageLayoutView({
   handlers.current = { onSelectCell, onOpenCell, onEditHeaderFooter }
   const labels = { header: t('appPageLayoutAddHeader'), footer: t('appPageLayoutAddFooter') }
 
-  // follow the grid canvas: the ribbon, the AI panel and the window move it
+  // follow the grid canvas: the ribbon, side panes and the window move it
   useLayoutEffect(() => {
     const measure = () => {
       const canvas = getCanvas()

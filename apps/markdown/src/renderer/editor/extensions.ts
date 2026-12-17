@@ -12,19 +12,18 @@ import { HtmlAnchor } from './htmlAnchor'
 import { LinkFollow, type LinkFollowOptions } from './linkFollow'
 import { BlockDragHandle } from './blockDragHandle'
 import { BlockKeymap } from './blockKeymap'
-import { AiHighlight } from './aiHighlight'
-import { AiQueueAnchors } from './aiQueueAnchors'
-import { InactiveSelection } from './inactiveSelection'
 import { Highlight } from './highlight'
 import { SearchHighlight } from './searchHighlight'
 import { buildMathExtensions } from './math'
-import { Redaction } from './Redaction'
 import {
   BlockStartEscapedParagraph,
   SelectiveEscapeMarkdown,
   withTableRendering,
 } from './markdownEscape'
 import { SlashCommand } from './slashCommand'
+import { ShikiHighlight } from './shikiHighlight'
+import { AlertBlock } from './alertBlock'
+import { AlertKeymap } from './alertKeymap'
 import {
   CodeSpan,
   renderFencedCode,
@@ -98,6 +97,9 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
       code: false,
     }),
     BlockStartEscapedParagraph,
+    // GitHub alerts (`> [!NOTE]` ...): registered ahead of the stock blockquote rules
+    AlertBlock,
+    AlertKeymap,
     StyledBold,
     StyledItalic,
     CodeSpan,
@@ -133,6 +135,8 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
           node.content ? h.renderChildren(node.content) : null,
         ),
     }),
+    // Shiki token colors as inline decorations over code block text
+    ShikiHighlight,
     SelectiveEscapeMarkdown,
     // column widths are not expressible in GFM tables — no resizable columns;
     // the wrapper div gives wide tables a horizontal scrollbar
@@ -150,9 +154,6 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
     ...buildMathExtensions(),
     // ==highlight== (Obsidian's text highlight)
     Highlight,
-    // text the reader withholds from the model: the words stay in the document
-    // and in the file, and only the model-facing view replaces them
-    Redaction,
     LocalImage,
     // links open externally via main-process guard
     ImageAwareLink.configure({ openOnClick: false }),
@@ -185,9 +186,6 @@ export function buildExtensions(options: BuildExtensionsOptions): AnyExtension[]
     }),
     BlockDragHandle,
     BlockKeymap,
-    AiHighlight,
-    AiQueueAnchors,
-    InactiveSelection,
     SearchHighlight,
     Placeholder.configure({ placeholder: () => t('placeholder') }),
     SlashCommand.configure({

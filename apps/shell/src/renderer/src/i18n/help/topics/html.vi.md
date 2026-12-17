@@ -3,11 +3,10 @@
 Trình soạn thảo HTML mở .html / .htm ở hai chế độ: **Xem trước** (trang đã kết xuất) và **Mã nguồn**.
 
 - **Xem trước**: kết xuất thật; các bảng định kiểu và hình ảnh tương đối được nạp cạnh tệp.
-- **Trình kiểm tra xem trước**: nhấp để chọn một phần tử, nhấp đúp để sửa văn bản tại chỗ, xóa bằng thanh công cụ, và hỏi AI về phần đã chọn.
+- **Trình kiểm tra xem trước**: nhấp để chọn một phần tử, nhấp đúp để sửa văn bản tại chỗ, hoặc xóa khỏi thanh công cụ.
 - **Chế độ mã nguồn**: sửa HTML; ctrl+F để tìm, Thay thế tất cả lưu lại đánh dấu đã viết lại.
 - **Lưu**: trung thành từng byte (giữ BOM/CRLF/dấu xuống dòng cuối); lưu mà không sửa gì sẽ không ghi lại.
 - **Thu phóng**: ctrl+lăn chuột / véo tay để phóng bản xem trước; ctrl+Z bên trong bản xem trước hoàn tác chỉnh sửa gần nhất.
-- **Ẩn khỏi AI**: ở chế độ mã nguồn, chuột phải vào vùng chọn — nội dung phần tử, giá trị thuộc tính, chuỗi script — và mô hình thấy chỗ giữ chỗ; trang đã render không bao giờ đổi (chi tiết ở chương bảng AI).
 
 ## Thanh công cụ
 
@@ -21,7 +20,6 @@ Nhấp vào bất kỳ phần tử nào trong bản xem trước, một thanh c�
 - **Chèn**: tiêu đề, đoạn văn, bảng, hình ảnh (theo liên kết), và hơn thế.
 - **Thao tác hình ảnh** (khi đang chọn một hình ảnh): cắt, **Xóa nền**, thay thế, khóa tỷ lệ khung hình.
 - **Thao tác phần tử** (khi chọn một phần tử trong trình kiểm tra xem trước): xóa, nhân bản, di chuyển lên/dưới.
-- **Nút AI**: mở bảng AI; có thể hỏi trực tiếp về phần tử đang chọn.
 
 ## Xuất
 

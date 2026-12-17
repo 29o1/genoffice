@@ -32,7 +32,6 @@ import {
 import type { MenuItemConstructorOptions, NativeImage, Rectangle, WebContents } from 'electron'
 import { atomicCopyFile, atomicWriteFile } from './atomic-write'
 import { openTrash } from './trash'
-import { registerAiNamingIpc } from './ai-naming-service'
 import { tabStripOverlay } from './title-bar-overlay'
 import { shellWindowBackground } from './window-background'
 import {
@@ -145,7 +144,6 @@ import { controlHandler, gotoTabTarget, parseOpenPage } from './control-handlers
 import { installCliLinkBestEffort } from './cli-link'
 import { createDefaultAppService, execFileRunner } from './default-app'
 import { registerIntegrationsIpc } from './integrations-ipc'
-import { makeUserCliRunner, registerUserSkillsIpc } from './user-cli'
 import {
   ANALYTICS_ENABLED_KEY,
   analyticsEnabledFrom,
@@ -155,8 +153,6 @@ import {
   markAnalyticsFirstLaunchSent,
 } from './analytics'
 import type { Analytics, AnalyticsKeys } from './analytics'
-import { resolveGskAppId } from './gsk-app-id'
-import { setGskAppId } from '@genoffice/ai-provider'
 import {
   LAST_RUN_VERSION_KEY,
   STAR_PROMPT_KEY,
@@ -169,23 +165,8 @@ import {
   withResolved,
   withShown,
 } from './star-prompt'
-import {
-  clearCloudProjectsStore,
-  cloudProjectExternalUrl,
-  readCloudProjectsStore,
-  syncCloudProjects,
-} from './cloud-projects'
 import { handleDroppedFiles, unsupportedDropMessage } from './dropped-files'
 import { collectLaunchPaths } from './launch-paths'
-import {
-  genofficeLogout,
-  gskLoginInfo,
-  loadGenofficeAuth,
-  setGenofficeLoginSuccessListener,
-  setGskProxyUrl,
-  startGenofficeLogin,
-  watchGskApiKey,
-} from '@genoffice/ai-search'
 
 import {
   buildDocsMenu,
@@ -200,8 +181,6 @@ import {
   removeStarredFiles,
   addStarredFiles,
   replaceRecentFile,
-  registerAiIpc,
-  registerProjectIpc,
   setStarredGroup,
   toggleStarredFile,
   registerDocsIpc,
@@ -210,14 +189,10 @@ import {
   setDocsMenuDecorator,
   setDocsMenuGate,
   setDocsShellHooks,
-  createAiDocument,
-  projectFilePaths,
-  projectFileRenamed,
   setDocsHostWindowHook,
   setDocsShellWindow,
   setDocsFileSavedHook,
   setDocsFileOpenedHook,
-  setSessionPathResolver,
   defaultSaveDir,
   uniquePathIn,
   authorizeMcpDocWrite,
@@ -254,7 +229,6 @@ import {
   hasActiveQueuedWorkbook,
   installSheetsMenu,
   markSheetsShuttingDown,
-  resolveSheetsSessionPath,
   markSheetsUnsavedNew,
   markSheetsUntitledPath,
   pendingUnsavedNewRecoveries,
@@ -341,7 +315,6 @@ import {
   setHtmlProvisionalTitleHook,
 } from '../../../html/src/main/html-main'
 import type {
-  AccountLoginEvent,
   AutoSaveDefault,
   AuthorNameSetting,
   FolderListing,
@@ -357,16 +330,9 @@ import type {
   UiTheme,
   FileSearchPage,
   FileSearchQuery,
-  FileSearchRerank,
-  FileSearchSettings,
 } from '../shared/home-api'
 import { CSV_IMPORT_LIMIT_CHOICES_MB, HOME_CHANNELS } from '../shared/home-api'
 import { csvImportLimitMb } from './csv-import-limit'
-import {
-  normalizeAiPanelPrefs,
-  sameAiPanelPrefs,
-  type AiPanelPrefs,
-} from '@genoffice/ui/ai-panel-prefs'
 import {
   MEASUREMENT_UNIT_CHANNELS,
   defaultMeasurementUnit,
@@ -379,7 +345,6 @@ import { showErrorDialog } from './error-dialog'
 import { startRendererWatchdog } from './renderer-watchdog'
 import { handleRendererGone } from './renderer-gone'
 import {
-  capStatPaths,
   matchesExtFamily,
   normalizeRecentQuery,
   pageRecentPaths,
@@ -420,17 +385,6 @@ import {
 import extractWorkerPath from './file-index/extract-worker?modulePath'
 import { FileIndexer } from './file-index/indexer'
 import { FileIndexStore } from './file-index/store'
-import { normalizeFileSearchSettings, probeDecision, SearchReranker } from './file-index/rerank'
-import {
-  createKnowledgeDocument,
-  listKnowledgeFiles,
-  parseKbCreateRequest,
-  readKnowledgeFilePage,
-  searchKnowledgeBase,
-} from './knowledge-base'
-import { createFileViaCli } from './mcp/headless-cli'
-import { homeCliContext, runHomeCli, type HomeCliDeps } from './home-cli'
-import { sanitizeFileBase } from './mcp/tools/document-tools'
 import { runHeadlessExport, type HeadlessExporters } from './headless-export'
 import { tabKeyAction } from './tab-keys'
 import { TabManager } from './tab-manager'
@@ -453,7 +407,6 @@ import {
   closeDetachedWithoutPrompt,
   describeDetachedWebContents,
   createDetachedEditorWindow,
-  detachedFileForWebContents,
   detachedFilePaths,
   detachedOpenDocuments,
   detachedRenameFile,
@@ -572,7 +525,7 @@ const PDF_OUT = app.isPackaged
   ? join(process.resourcesPath, 'modules', 'pdf')
   : join(APPS_ROOT, 'pdf', 'out')
 let cliRunner: ReturnType<typeof createCliRunner> | null = null
-/** the bundled genoffice CLI on the app's own Node runtime (MCP headless tools, Ask AI create_document) */
+/** the bundled genoffice CLI on the app's own Node runtime (MCP headless tools) */
 function bundledCliRunner(): ReturnType<typeof createCliRunner> {
   cliRunner ??= createCliRunner({
     executable: process.execPath,
@@ -609,9 +562,6 @@ configureSheetsRuntime({
   rendererFile: join(SHEETS_OUT, 'renderer', 'index.html'),
   sidecarPath: SIDECAR_BIN,
   openGeneratedPath: (path) => openGeneratedDocument(path),
-  // The sheets AI's create_document (docx/pdf/md) funnels into the docs-owned
-  // creation flow, like the pdf app below.
-  createDocument: createAiDocument,
 })
 const OBJECT_PREVIEW_TIMEOUT_MS = 45_000
 const objectPreviewDeps: ObjectPreviewDeps = {
@@ -654,7 +604,6 @@ configurePdfRuntime({
   rendererUrl: process.env.PDF_RENDERER_URL,
   rendererFile: join(PDF_OUT, 'renderer', 'index.html'),
   openGeneratedPath: (path) => openGeneratedDocument(path),
-  createDocument: createAiDocument,
 })
 configureMarkdownRuntime({
   preloadPath: join(MARKDOWN_OUT, 'preload', 'index.js'),
@@ -679,7 +628,6 @@ const APP_SETTINGS_PATH = () => join(app.getPath('userData'), 'app-settings.json
 const OPEN_DOCUMENTS_PATH = () => join(app.getPath('userData'), OPEN_DOCUMENTS_FILE)
 /** only the instance holding the single-instance lock may write or remove the registry */
 let ownsOpenDocumentsRegistry = false
-let stopAuthWatch: (() => void) | null = null
 const publishOpenDocumentsIfOwner = (paths: readonly string[]) => {
   if (ownsOpenDocumentsRegistry) publishOpenDocuments(OPEN_DOCUMENTS_PATH(), paths)
 }
@@ -813,22 +761,6 @@ function tabSleepEnabled(): boolean {
   return cachedTabSleepEnabled
 }
 
-let cachedAiPanelPrefs: AiPanelPrefs | null = null
-function currentAiPanelPrefs(): AiPanelPrefs {
-  if (cachedAiPanelPrefs) return cachedAiPanelPrefs
-  const saved = readAppSettings(APP_SETTINGS_PATH())
-  cachedAiPanelPrefs = normalizeAiPanelPrefs({
-    side: saved.aiPanelSide,
-    fontSize: saved.aiPanelFontSize,
-    customFontSize: saved.aiPanelCustomFontSize,
-    spellcheck: saved.aiPanelSpellcheck,
-    openInNewDocs: saved.aiPanelOpenInNewDocs,
-    showAiSidebar: saved.aiPanelShowSidebar,
-    showAiAskTrigger: saved.aiPanelShowAskTrigger,
-  })
-  return cachedAiPanelPrefs
-}
-
 // ---- anonymous usage analytics (see src/main/analytics.ts) ----
 // Stays a no-op until initAnalytics() runs at startup; keyless builds
 // (source/forks) keep the no-op forever, so every track() call is safe.
@@ -896,16 +828,6 @@ function initAnalytics(): void {
   }
 }
 
-// ---- first-run onboarding ----
-// The GenTeam community page opened from the onboarding's second slide.
-// Stable short link served by the genoffice.ai site; it 302s to the tokened
-// invite link, which stays out of this repo and rotates server-side.
-const GENTEAM_URL = 'https://genoffice.ai/join'
-
-// Genspark credit-usage page opened from the account menu's credits row.
-// Kept main-side so the renderer never supplies the URL.
-const CREDIT_USAGE_URL = 'https://www.genspark.ai/credit-usage'
-
 // ---- "star us on GitHub" prompt (see star-prompt.ts for the rules) ----
 
 const readStarPrompt = () =>
@@ -933,27 +855,10 @@ function recordStarPromptDocOpen(): void {
   }
 }
 
-// Stargazer count for the settings About pane; fetched main-side (the
-// renderer CSP has no api.github.com) and cached per session — the exact
-// number is decoration, staleness is fine.
-let cachedGithubStars: number | null = null
-
-async function fetchGithubStars(): Promise<number | null> {
-  if (cachedGithubStars !== null) return cachedGithubStars
-  try {
-    const response = await fetch('https://api.github.com/repos/genspark-ai/genoffice', {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: AbortSignal.timeout(5000),
-    })
-    if (!response.ok) return null
-    const body: unknown = await response.json()
-    const count = (body as { stargazers_count?: unknown }).stargazers_count
-    if (typeof count !== 'number' || !Number.isFinite(count)) return null
-    cachedGithubStars = count
-    return count
-  } catch {
-    return null
-  }
+// The shell makes no automatic outbound requests; the settings About pane
+// keeps its plain repository link and treats the null star count as absent.
+function fetchGithubStars(): Promise<number | null> {
+  return Promise.resolve(null)
 }
 
 const tMain = createI18n({
@@ -995,8 +900,8 @@ const tMain = createI18n({
     menuFile: '文件',
     menuSectionNew: '新建',
     menuOpenInNewWindow: '在新窗口中打开',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: '未命名表格',
     untitledDoc: '未命名文档',
     untitledDeck: '未命名演示文稿',
@@ -1004,10 +909,10 @@ const tMain = createI18n({
     untitledHtml: '未命名 HTML',
     untitledWhiteboard: '未命名白板',
     untitledPdf: '未命名 PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: '导出为 PDF…',
     menuExportImages: '导出为图片…',
     menuExportHtml: '导出为单文件 HTML…',
@@ -1131,8 +1036,8 @@ const tMain = createI18n({
     menuUiZoomOut: 'Interface Zoom Out',
     menuUiZoomReset: 'Reset Interface Zoom',
     menuOpenInNewWindow: 'Open in New Window',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Untitled Spreadsheet',
     untitledDoc: 'Untitled Document',
     untitledDeck: 'Untitled Presentation',
@@ -1140,10 +1045,10 @@ const tMain = createI18n({
     untitledHtml: 'Untitled HTML',
     untitledWhiteboard: 'Untitled Whiteboard',
     untitledPdf: 'Untitled PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Export as PDF…',
     menuExportImages: 'Export as Images…',
     menuExportHtml: 'Export as Single-File HTML…',
@@ -1269,8 +1174,8 @@ const tMain = createI18n({
     menuFile: 'Tệp',
     menuSectionNew: 'Mới',
     menuOpenInNewWindow: 'Mở trong cửa sổ mới',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Bảng tính chưa có tiêu đề',
     untitledDoc: 'Tài liệu chưa có tiêu đề',
     untitledDeck: 'Bản trình bày chưa có tiêu đề',
@@ -1278,10 +1183,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML chưa có tiêu đề',
     untitledWhiteboard: 'Bảng trắng chưa có tiêu đề',
     untitledPdf: 'PDF chưa có tiêu đề',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Xuất dưới dạng PDF…',
     menuExportImages: 'Xuất dưới dạng hình ảnh…',
     menuExportHtml: 'Xuất dưới dạng HTML một tệp…',
@@ -1415,8 +1320,8 @@ const tMain = createI18n({
     menuUiZoomOut: 'Arayüzü Uzaklaştır',
     menuUiZoomReset: 'Arayüz Yakınlaştırmasını Sıfırla',
     menuOpenInNewWindow: 'Yeni Pencerede Aç',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Adsız Elektronik Tablo',
     untitledDoc: 'Adsız Belge',
     untitledDeck: 'Adsız Sunu',
@@ -1424,10 +1329,10 @@ const tMain = createI18n({
     untitledHtml: 'Adsız HTML',
     untitledWhiteboard: 'Adsız Beyaz Tahta',
     untitledPdf: 'Adsız PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'PDF Olarak Dışa Aktar…',
     menuExportImages: 'Görüntü Olarak Dışa Aktar…',
     menuExportHtml: 'Tek Dosyalı HTML Olarak Dışa Aktar…',
@@ -1556,8 +1461,8 @@ const tMain = createI18n({
     menuUiZoomOut: 'Felület kicsinyítése',
     menuUiZoomReset: 'Felületi nagyítás visszaállítása',
     menuOpenInNewWindow: 'Megnyitás új ablakban',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Névtelen táblázat',
     untitledDoc: 'Névtelen dokumentum',
     untitledDeck: 'Névtelen bemutató',
@@ -1565,10 +1470,10 @@ const tMain = createI18n({
     untitledHtml: 'Névtelen HTML',
     untitledWhiteboard: 'Névtelen rajztábla',
     untitledPdf: 'Névtelen PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Exportálás PDF-ként…',
     menuExportImages: 'Exportálás képként…',
     menuExportHtml: 'Exportálás egyetlen HTML-fájlként…',
@@ -1694,8 +1599,8 @@ const tMain = createI18n({
     menuFile: 'ファイル',
     menuSectionNew: '新規作成',
     menuOpenInNewWindow: '新しいウィンドウで開く',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: '無題のスプレッドシート',
     untitledDoc: '無題のドキュメント',
     untitledDeck: '無題のプレゼンテーション',
@@ -1703,10 +1608,10 @@ const tMain = createI18n({
     untitledHtml: '無題の HTML',
     untitledWhiteboard: '無題のホワイトボード',
     untitledPdf: '無題の PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'PDF として書き出す…',
     menuExportImages: '画像としてエクスポート…',
     menuExportHtml: '単一ファイル HTML として書き出す…',
@@ -1836,8 +1741,8 @@ const tMain = createI18n({
     menuFile: '파일',
     menuSectionNew: '새로 만들기',
     menuOpenInNewWindow: '새 창에서 열기',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: '제목 없는 스프레드시트',
     untitledDoc: '제목 없는 문서',
     untitledDeck: '제목 없는 프레젠테이션',
@@ -1845,10 +1750,10 @@ const tMain = createI18n({
     untitledHtml: '제목 없는 HTML',
     untitledWhiteboard: '제목 없는 화이트보드',
     untitledPdf: '제목 없는 PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'PDF로 내보내기…',
     menuExportImages: '이미지로 내보내기…',
     menuExportHtml: '단일 파일 HTML로 내보내기…',
@@ -1977,8 +1882,8 @@ const tMain = createI18n({
     menuFile: 'Fichier',
     menuSectionNew: 'Nouveau',
     menuOpenInNewWindow: 'Ouvrir dans une nouvelle fenêtre',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Feuille de calcul sans titre',
     untitledDoc: 'Document sans titre',
     untitledDeck: 'Présentation sans titre',
@@ -1986,10 +1891,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML sans titre',
     untitledWhiteboard: 'Tableau blanc sans titre',
     untitledPdf: 'PDF sans titre',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Exporter en PDF…',
     menuExportImages: 'Exporter en images…',
     menuExportHtml: 'Exporter en HTML (fichier unique)…',
@@ -2120,8 +2025,8 @@ const tMain = createI18n({
     menuFile: 'Datei',
     menuSectionNew: 'Neu',
     menuOpenInNewWindow: 'In neuem Fenster öffnen',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Unbenannte Tabelle',
     untitledDoc: 'Unbenanntes Dokument',
     untitledDeck: 'Unbenannte Präsentation',
@@ -2129,10 +2034,10 @@ const tMain = createI18n({
     untitledHtml: 'Unbenanntes HTML',
     untitledWhiteboard: 'Unbenanntes Whiteboard',
     untitledPdf: 'Unbenanntes PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Als PDF exportieren…',
     menuExportImages: 'Als Bilder exportieren…',
     menuExportHtml: 'Als Einzeldatei-HTML exportieren…',
@@ -2264,8 +2169,8 @@ const tMain = createI18n({
     menuFile: 'Archivo',
     menuSectionNew: 'Nuevo',
     menuOpenInNewWindow: 'Abrir en una ventana nueva',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Hoja de cálculo sin título',
     untitledDoc: 'Documento sin título',
     untitledDeck: 'Presentación sin título',
@@ -2273,10 +2178,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML sin título',
     untitledWhiteboard: 'Pizarra sin título',
     untitledPdf: 'PDF sin título',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Exportar como PDF…',
     menuExportImages: 'Exportar como imágenes…',
     menuExportHtml: 'Exportar como HTML de archivo único…',
@@ -2407,8 +2312,8 @@ const tMain = createI18n({
     menuFile: 'ไฟล์',
     menuSectionNew: 'สร้างใหม่',
     menuOpenInNewWindow: 'เปิดในหน้าต่างใหม่',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'สเปรดชีตไม่มีชื่อ',
     untitledDoc: 'เอกสารไม่มีชื่อ',
     untitledDeck: 'งานนำเสนอไม่มีชื่อ',
@@ -2416,10 +2321,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML ไม่มีชื่อ',
     untitledWhiteboard: 'ไวท์บอร์ดไม่มีชื่อ',
     untitledPdf: 'PDF ไม่มีชื่อ',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'ส่งออกเป็น PDF…',
     menuExportImages: 'ส่งออกเป็นรูปภาพ…',
     menuExportHtml: 'ส่งออกเป็น HTML ไฟล์เดียว…',
@@ -2546,8 +2451,8 @@ const tMain = createI18n({
     menuFile: 'File',
     menuSectionNew: 'Baru',
     menuOpenInNewWindow: 'Buka di Jendela Baru',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Spreadsheet tanpa judul',
     untitledDoc: 'Dokumen tanpa judul',
     untitledDeck: 'Presentasi tanpa judul',
@@ -2555,10 +2460,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML tanpa judul',
     untitledWhiteboard: 'Papan tulis tanpa judul',
     untitledPdf: 'PDF tanpa judul',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Ekspor sebagai PDF…',
     menuExportImages: 'Ekspor sebagai gambar…',
     menuExportHtml: 'Ekspor sebagai HTML satu file…',
@@ -2689,8 +2594,8 @@ const tMain = createI18n({
     menuFile: 'Файл',
     menuSectionNew: 'Создать',
     menuOpenInNewWindow: 'Открыть в новом окне',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Таблица без названия',
     untitledDoc: 'Документ без названия',
     untitledDeck: 'Презентация без названия',
@@ -2698,10 +2603,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML без названия',
     untitledWhiteboard: 'Доска без названия',
     untitledPdf: 'PDF без названия',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Экспортировать в PDF…',
     menuExportImages: 'Экспорт в изображения…',
     menuExportHtml: 'Экспортировать в один файл HTML…',
@@ -2832,8 +2737,8 @@ const tMain = createI18n({
     menuFile: 'ملف',
     menuSectionNew: 'جديد',
     menuOpenInNewWindow: 'فتح في نافذة جديدة',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'جدول بيانات بلا عنوان',
     untitledDoc: 'مستند بدون عنوان',
     untitledDeck: 'عرض تقديمي بدون عنوان',
@@ -2841,10 +2746,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML بدون عنوان',
     untitledWhiteboard: 'لوحة بيضاء بدون عنوان',
     untitledPdf: 'PDF بدون عنوان',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'تصدير بتنسيق PDF…',
     menuExportImages: 'تصدير كصور…',
     menuExportHtml: 'تصدير كملف HTML واحد…',
@@ -2971,8 +2876,8 @@ const tMain = createI18n({
     menuFile: 'Arquivo',
     menuSectionNew: 'Novo',
     menuOpenInNewWindow: 'Abrir em nova janela',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Planilha sem título',
     untitledDoc: 'Documento sem título',
     untitledDeck: 'Apresentação sem título',
@@ -2980,10 +2885,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML sem título',
     untitledWhiteboard: 'Quadro branco sem título',
     untitledPdf: 'PDF sem título',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Exportar como PDF…',
     menuExportImages: 'Exportar como imagens…',
     menuExportHtml: 'Exportar como HTML de arquivo único…',
@@ -3114,8 +3019,8 @@ const tMain = createI18n({
     menuFile: 'File',
     menuSectionNew: 'Nuovo',
     menuOpenInNewWindow: 'Apri in una nuova finestra',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Foglio di calcolo senza titolo',
     untitledDoc: 'Documento senza titolo',
     untitledDeck: 'Presentazione senza titolo',
@@ -3123,10 +3028,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML senza titolo',
     untitledWhiteboard: 'Lavagna senza titolo',
     untitledPdf: 'PDF senza titolo',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Esporta come PDF…',
     menuExportImages: 'Esporta come immagini…',
     menuExportHtml: 'Esporta come HTML a file singolo…',
@@ -3257,8 +3162,8 @@ const tMain = createI18n({
     menuFile: 'Plik',
     menuSectionNew: 'Nowy',
     menuOpenInNewWindow: 'Otwórz w nowym oknie',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Arkusz bez tytułu',
     untitledDoc: 'Dokument bez tytułu',
     untitledDeck: 'Prezentacja bez tytułu',
@@ -3266,10 +3171,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML bez tytułu',
     untitledWhiteboard: 'Tablica bez tytułu',
     untitledPdf: 'PDF bez tytułu',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Eksportuj jako PDF…',
     menuExportImages: 'Eksportuj jako obrazy…',
     menuExportHtml: 'Eksportuj jako pojedynczy plik HTML…',
@@ -3400,8 +3305,8 @@ const tMain = createI18n({
     menuFile: 'Soubor',
     menuSectionNew: 'Nový',
     menuOpenInNewWindow: 'Otevřít v novém okně',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Sešit bez názvu',
     untitledDoc: 'Dokument bez názvu',
     untitledDeck: 'Prezentace bez názvu',
@@ -3409,10 +3314,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML bez názvu',
     untitledWhiteboard: 'Tabule bez názvu',
     untitledPdf: 'PDF bez názvu',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Exportovat jako PDF…',
     menuExportImages: 'Exportovat jako obrázky…',
     menuExportHtml: 'Exportovat jako samostatné HTML…',
@@ -3541,8 +3446,8 @@ const tMain = createI18n({
     menuFile: 'Bestand',
     menuSectionNew: 'Nieuw',
     menuOpenInNewWindow: 'Openen in nieuw venster',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Naamloze spreadsheet',
     untitledDoc: 'Naamloos document',
     untitledDeck: 'Naamloze presentatie',
@@ -3550,10 +3455,10 @@ const tMain = createI18n({
     untitledHtml: 'Naamloos HTML',
     untitledWhiteboard: 'Naamloos whiteboard',
     untitledPdf: 'Naamloze PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Exporteren als PDF…',
     menuExportImages: 'Exporteren als afbeeldingen…',
     menuExportHtml: 'Exporteren als één HTML-bestand…',
@@ -3684,8 +3589,8 @@ const tMain = createI18n({
     menuFile: 'Fail',
     menuSectionNew: 'Baharu',
     menuOpenInNewWindow: 'Buka dalam Tetingkap Baharu',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'Hamparan tanpa tajuk',
     untitledDoc: 'Dokumen tanpa tajuk',
     untitledDeck: 'Persembahan tanpa tajuk',
@@ -3693,10 +3598,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML tanpa tajuk',
     untitledWhiteboard: 'Papan putih tanpa tajuk',
     untitledPdf: 'PDF tanpa tajuk',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'Eksport sebagai PDF…',
     menuExportImages: 'Eksport sebagai imej…',
     menuExportHtml: 'Eksport sebagai HTML fail tunggal…',
@@ -3826,8 +3731,8 @@ const tMain = createI18n({
     menuFile: 'קובץ',
     menuSectionNew: 'חדש',
     menuOpenInNewWindow: 'פתח בחלון חדש',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'גיליון אלקטרוני ללא שם',
     untitledDoc: 'מסמך ללא שם',
     untitledDeck: 'מצגת ללא שם',
@@ -3835,10 +3740,10 @@ const tMain = createI18n({
     untitledHtml: 'HTML ללא שם',
     untitledWhiteboard: 'לוח ללא שם',
     untitledPdf: 'PDF ללא שם',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'ייצוא כ-PDF…',
     menuExportImages: 'ייצוא כתמונות…',
     menuExportHtml: 'ייצוא כ-HTML בקובץ יחיד…',
@@ -3965,8 +3870,8 @@ const tMain = createI18n({
     menuFile: 'फ़ाइल',
     menuSectionNew: 'नया',
     menuOpenInNewWindow: 'नई विंडो में खोलें',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: 'शीर्षकहीन स्प्रेडशीट',
     untitledDoc: 'बिना शीर्षक दस्तावेज़',
     untitledDeck: 'बिना शीर्षक प्रस्तुति',
@@ -3974,10 +3879,10 @@ const tMain = createI18n({
     untitledHtml: 'अनाम HTML',
     untitledWhiteboard: 'अनाम व्हाइटबोर्ड',
     untitledPdf: 'अनाम PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: 'PDF के रूप में निर्यात…',
     menuExportImages: 'छवियों के रूप में निर्यात…',
     menuExportHtml: 'एकल-फ़ाइल HTML के रूप में निर्यात…',
@@ -4108,8 +4013,8 @@ const tMain = createI18n({
     menuFile: '檔案',
     menuSectionNew: '新增',
     menuOpenInNewWindow: '在新視窗中開啟',
-    menuNewDoc: 'AI Docs',
-    menuNewSheet: 'AI Sheets',
+    menuNewDoc: 'Docs',
+    menuNewSheet: 'Sheets',
     untitledSheet: '未命名試算表',
     untitledDoc: '未命名文件',
     untitledDeck: '未命名簡報',
@@ -4117,10 +4022,10 @@ const tMain = createI18n({
     untitledHtml: '未命名 HTML',
     untitledWhiteboard: '未命名白板',
     untitledPdf: '未命名 PDF',
-    menuNewSlide: 'AI Slides',
-    menuNewMarkdown: 'AI Markdown',
-    menuNewHtml: 'AI HTML',
-    menuNewPdf: 'AI PDF',
+    menuNewSlide: 'Slides',
+    menuNewMarkdown: 'Markdown',
+    menuNewHtml: 'HTML',
+    menuNewPdf: 'PDF',
     menuExportPdf: '匯出為 PDF…',
     menuExportImages: '匯出為圖片…',
     menuExportHtml: '匯出為單檔 HTML…',
@@ -4339,12 +4244,11 @@ function applyPendingDir(wcId: number, filePath: string): string {
 
 /**
  * Everything that keys on a file path follows a rename/move: recents, stars,
- * the AI chat history (project-store), the slides start-screen list and any
- * open tab (which re-grants the new path and refreshes its title).
+ * the slides start-screen list and any open tab (which re-grants the new path
+ * and refreshes its title).
  */
 function afterFileMoved(oldPath: string, newPath: string): void {
   replaceRecentFile(oldPath, newPath)
-  projectFileRenamed(oldPath, newPath)
   if (/\.pptx$/i.test(newPath)) void replaceSlidesRecentFile(oldPath, newPath)
   const affected = tabManager?.renameTabFile(oldPath, newPath) ?? []
   const detachedAffected = detachedRenameFile(oldPath, newPath)
@@ -4364,7 +4268,6 @@ function trackedFilesUnder(dir: string): string[] {
   return pathsUnder(dir, [
     ...readRecentFiles(),
     ...readStarredFiles(),
-    ...projectFilePaths(),
     ...readSlidesRecentFiles(),
     ...(tabManager?.openFilePaths() ?? []),
     ...detachedFilePaths(),
@@ -4385,7 +4288,6 @@ function fileTargetSources(): FileTargetSources {
     trackedPaths: [
       ...readRecentFiles(),
       ...readStarredFiles(),
-      ...projectFilePaths(),
       ...readSlidesRecentFiles(),
       ...(tabManager?.openFilePaths() ?? []),
       ...detachedFilePaths(),
@@ -4402,12 +4304,6 @@ const folderWatchers = new Map<string, FolderWatcher>()
 
 let fileIndexStore: FileIndexStore | null = null
 let fileIndexer: FileIndexer | null = null
-let searchReranker: SearchReranker | null = null
-
-function readFileSearchSettings(): FileSearchSettings {
-  return normalizeFileSearchSettings(readAppSettings(APP_SETTINGS_PATH()).fileSearch)
-}
-
 /** the search index lives in userData and follows the save folder plus recents/starred */
 function ensureFileIndexer(): FileIndexer | null {
   if (fileIndexer) return fileIndexer
@@ -4828,8 +4724,6 @@ function createShellWindow(): void {
   // then reach the live tab manager (recreating the shell), never this closure's.
   setDocsShellHooks({
     openTab: (openPath, options) => ensureTabManager().openDocsTab(openPath, options),
-    openAiDocTab: (content) =>
-      ensureTabManager().openDocsTab(undefined, { newBlank: true, aiContent: content }),
     openResultDocTab: (doc) => ensureTabManager().openDocsTab(undefined, { resultDoc: doc }),
     // the strip's documents, then the windows dragged out of it; a focused
     // window of its own is where switching starts, not the strip's active tab
@@ -4944,7 +4838,6 @@ function createShellWindow(): void {
     manager.setTabFileFor(wc.id, newPath)
     detachedSetFileFor(wc.id, newPath)
     replaceRecentFile(oldPath, newPath)
-    projectFileRenamed(oldPath, newPath)
   })
   // markdown "convert & open in Docs" → route the fresh .docx to a docs tab
   setMarkdownDocxExportedHook((path) => {
@@ -5472,55 +5365,6 @@ function statEntries(paths: string[]): Promise<RecentEntry[]> {
 }
 
 function registerHomeIpc(): void {
-  // signed-in means GenOffice's own device-code login; the shared gsk CLI key
-  // is only a silent fallback, deliberately not shown here to nudge users onto our key
-  ipcMain.handle(HOME_CHANNELS.accountStatus, async () => {
-    if (!loadGenofficeAuth()) return { loggedIn: false }
-    await proxyBootstrap
-    const info = await gskLoginInfo()
-    if (info) return { loggedIn: true, email: info.email, creditBalance: info.creditBalance }
-    // login-info answering 401 drops an expired key: report signed-out right away
-    return { loggedIn: !!loadGenofficeAuth() }
-  })
-
-  // login progress is streamed to the requesting renderer; the auth URL is
-  // kept main-side so the "open manually" rescue never opens a renderer-supplied URL
-  let pendingLoginUrl = ''
-  ipcMain.handle(HOME_CHANNELS.accountLogin, async (event) => {
-    analytics.track('login_click')
-    const sender = event.sender
-    pendingLoginUrl = ''
-    await proxyBootstrap
-    const send = (payload: AccountLoginEvent) => {
-      if (!sender.isDestroyed()) sender.send(HOME_CHANNELS.accountLoginEvent, payload)
-    }
-    // open the browser on the first url event only; later events refresh the rescue URL
-    let opened = false
-    const launched = startGenofficeLogin((progress) => {
-      if (progress.url) {
-        pendingLoginUrl = progress.url
-        if (!opened) {
-          opened = true
-          void shell.openExternal(progress.url)
-        }
-      }
-      if (progress.phase === 'success') analytics.track('login_success')
-      send(progress)
-    })
-    if (launched) send({ phase: 'launched' })
-    return launched
-  })
-
-  ipcMain.handle(HOME_CHANNELS.accountLoginOpenUrl, () => {
-    if (pendingLoginUrl) void shell.openExternal(pendingLoginUrl)
-  })
-
-  ipcMain.handle(HOME_CHANNELS.accountLogout, async () => {
-    await genofficeLogout()
-    // the cloud projects cache belongs to the account that just signed out
-    clearCloudProjectsStore(cloudProjectsStorePath())
-  })
-
   ipcMain.handle(HOME_CHANNELS.getAppVersion, (): string => app.getVersion())
 
   ipcMain.handle(HOME_CHANNELS.recents, (_event, query: unknown): Promise<RecentPage> =>
@@ -5548,143 +5392,6 @@ function registerHomeIpc(): void {
       index: indexer.progress(),
     }
   })
-
-  // Knowledge-base channel: the AI-side read access to the reader's starred
-  // files (docs wires these into its panel; see knowledge-base.ts). Path
-  // arguments are validated against the starred set — a corpus file is the
-  // only thing a knowledge tool may read.
-  ipcMain.handle('kb:list', (): unknown => listKnowledgeFiles(readStarredFiles()))
-
-  ipcMain.handle('kb:search', (_event, raw: unknown): unknown => {
-    const query = (raw && typeof raw === 'object' ? raw : {}) as { q?: unknown; limit?: unknown }
-    const q = typeof query.q === 'string' ? query.q : ''
-    const limitRaw = Number(query.limit)
-    const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.floor(limitRaw)) : 8
-    const store = fileIndexStore
-    if (!q.trim() || !store) return []
-    ensureFileIndexer()?.refreshIfStale(60_000)
-    const starred = readStarredFiles()
-    const hits = searchKnowledgeBase(
-      (qq, pool) =>
-        store.search(qq, { limit: pool }).hits.map((h) => ({
-          path: h.path,
-          name: h.name,
-          ext: h.ext,
-          snippetText: (h.snippet ?? []).map((part) => part.text).join(''),
-        })),
-      q,
-      starred,
-      Math.min(limit, 20),
-    )
-    return hits
-  })
-
-  ipcMain.handle('kb:read', async (_event, raw: unknown): Promise<unknown> => {
-    const req = (raw && typeof raw === 'object' ? raw : {}) as {
-      path?: unknown
-      offset?: unknown
-    }
-    const path = typeof req.path === 'string' ? req.path : ''
-    const offsetRaw = Number(req.offset)
-    const offset = Number.isFinite(offsetRaw) ? Math.floor(offsetRaw) : 0
-    if (!path || !readStarredFiles().includes(path)) {
-      throw new Error('path is not in the knowledge base')
-    }
-    return readKnowledgeFilePage(path, offset)
-  })
-
-  // an @ mention attaches a corpus file: the attachment reads need it in the ledger
-  ipcMain.handle('kb:grant-mention', (event, path: unknown): boolean => {
-    if (typeof path !== 'string' || !readStarredFiles().includes(path)) return false
-    sharedPathGrants().grant(event.sender.id, [path])
-    return true
-  })
-
-  ipcMain.handle('kb:create-document', async (_event, raw: unknown): Promise<unknown> => {
-    const req = parseKbCreateRequest(raw)
-    return createKnowledgeDocument(
-      {
-        dir: defaultSaveDir,
-        uniquePath: uniquePathIn,
-        sanitizeBase: sanitizeFileBase,
-        writeText: (path, text) => atomicWriteFile(path, Buffer.from(text, 'utf8')),
-        markdownToDocx: async (markdown, out) => {
-          await createFileViaCli(bundledCliRunner(), {
-            type: 'docx',
-            input: { name: 'content.md', content: markdown },
-            out,
-          })
-        },
-        recordRecent: recordRecentFile,
-      },
-      req,
-    )
-  })
-
-  // Ask AI building files: the bundled CLI, confined to the conversation's
-  // work directory, the save folder and the starred files' folders (home-cli.ts)
-  const homeCliDeps: HomeCliDeps = {
-    runner: bundledCliRunner,
-    workRoot: () => join(app.getPath('userData'), 'ask-ai-work'),
-    outDir: defaultSaveDir,
-    sourcePaths: readStarredFiles,
-    recordRecent: recordRecentFile,
-  }
-  ipcMain.handle('kb:cli-context', (_event, sessionId: unknown): unknown =>
-    homeCliContext(homeCliDeps, typeof sessionId === 'string' ? sessionId : ''),
-  )
-  ipcMain.handle('kb:run-cli', async (_event, raw: unknown): Promise<unknown> => {
-    const req = (raw && typeof raw === 'object' ? raw : {}) as {
-      sessionId?: unknown
-      args?: unknown
-      files?: unknown
-      sources?: unknown
-    }
-    return runHomeCli(homeCliDeps, typeof req.sessionId === 'string' ? req.sessionId : '', {
-      args: Array.isArray(req.args) ? (req.args as string[]) : [],
-      files: Array.isArray(req.files) ? (req.files as { name: string; content: string }[]) : [],
-      sources: Array.isArray(req.sources) ? (req.sources as string[]) : [],
-    })
-  })
-
-  ipcMain.handle(
-    HOME_CHANNELS.rerankSearch,
-    async (_event, raw: unknown): Promise<FileSearchRerank | null> => {
-      const settings = readFileSearchSettings()
-      if (!settings.rerank) return null
-      const query = (raw && typeof raw === 'object' ? raw : {}) as { q?: unknown; paths?: unknown }
-      const q = typeof query.q === 'string' ? query.q.trim().slice(0, 200) : ''
-      const paths = Array.isArray(query.paths)
-        ? query.paths.filter((p): p is string => typeof p === 'string').slice(0, 20)
-        : []
-      if (!q || paths.length < 2 || !ensureFileIndexer() || !fileIndexStore) return null
-      searchReranker ??= new SearchReranker(fileIndexStore)
-      return searchReranker.rerank(q, paths, settings)
-    },
-  )
-
-  ipcMain.handle(HOME_CHANNELS.getFileSearchSettings, (): FileSearchSettings =>
-    readFileSearchSettings(),
-  )
-
-  ipcMain.handle(
-    HOME_CHANNELS.setFileSearchSettings,
-    (_event, patch: unknown): FileSearchSettings => {
-      const current = readFileSearchSettings()
-      const p = (patch && typeof patch === 'object' ? patch : {}) as Partial<FileSearchSettings>
-      const next = normalizeFileSearchSettings({
-        ...current,
-        ...p,
-        keys: { ...current.keys, ...(p.keys ?? {}) },
-      })
-      writeAppSetting(APP_SETTINGS_PATH(), 'fileSearch', next)
-      return next
-    },
-  )
-
-  ipcMain.handle(HOME_CHANNELS.testFileSearchRerank, (_event, input: unknown) =>
-    probeDecision(normalizeFileSearchSettings(input)),
-  )
 
   // Starred files sort by mtime, which requires stat-ing them all first; they are hand-picked and few, so this is fine
   ipcMain.handle(HOME_CHANNELS.starred, async (_event, query: unknown): Promise<RecentPage> => {
@@ -5714,10 +5421,6 @@ function registerHomeIpc(): void {
   ipcMain.handle(HOME_CHANNELS.setStarredGroup, (_event, paths: unknown, group: unknown) => {
     setStarredGroup(stringPaths(paths), typeof group === 'string' && group ? group : null)
   })
-
-  ipcMain.handle(HOME_CHANNELS.statPaths, (_event, paths: unknown): Promise<RecentEntry[]> =>
-    statEntries(capStatPaths(stringPaths(paths))),
-  )
 
   ipcMain.handle(HOME_CHANNELS.toggleStar, (_event, path: unknown) => {
     if (typeof path === 'string') toggleStarredFile(path)
@@ -5841,7 +5544,7 @@ function registerHomeIpc(): void {
   // keeps existing files' stars on purpose, which made the Starred view's
   // bulk removal a no-op for anything still on disk
   // "Star all files in this folder" (genoffice#3167): the documents the folder's table
-  // lists (its own files, not its subfolders'), so Ask AI can answer from them
+  // lists (its own files, not its subfolders')
   ipcMain.handle(HOME_CHANNELS.starFolderFiles, (_event, dir: unknown): number => {
     if (!insideRoot(dir)) return 0
     return addStarredFiles(listFolder(dir, new Set()).files.map((file) => file.path))
@@ -6196,40 +5899,6 @@ function registerHomeIpc(): void {
     return persistAnalyticsPreference(enabled)
   })
 
-  ipcMain.handle(HOME_CHANNELS.getAiPanelPrefs, (): AiPanelPrefs => currentAiPanelPrefs())
-  ipcMain.handle('app:get-ai-panel-prefs', (): AiPanelPrefs => currentAiPanelPrefs())
-
-  const setAiPanelPrefs = (patch: unknown): AiPanelPrefs => {
-    const prev = currentAiPanelPrefs()
-    const raw =
-      patch !== null && typeof patch === 'object' ? (patch as Record<string, unknown>) : {}
-    // unknown/malformed fields fall back to the previous value, not the default
-    const next = normalizeAiPanelPrefs({
-      side: raw.side === 'left' || raw.side === 'right' ? raw.side : prev.side,
-      fontSize: 'fontSize' in raw ? raw.fontSize : prev.fontSize,
-      customFontSize: 'customFontSize' in raw ? raw.customFontSize : prev.customFontSize,
-      spellcheck: 'spellcheck' in raw ? raw.spellcheck : prev.spellcheck,
-      openInNewDocs: 'openInNewDocs' in raw ? raw.openInNewDocs : prev.openInNewDocs,
-      showAiSidebar: 'showAiSidebar' in raw ? raw.showAiSidebar : prev.showAiSidebar,
-      showAiAskTrigger: 'showAiAskTrigger' in raw ? raw.showAiAskTrigger : prev.showAiAskTrigger,
-    })
-    if (sameAiPanelPrefs(next, prev)) return prev
-    cachedAiPanelPrefs = next
-    writeAppSettings(APP_SETTINGS_PATH(), {
-      aiPanelSide: next.side,
-      aiPanelFontSize: next.fontSize,
-      aiPanelCustomFontSize: next.customFontSize,
-      aiPanelSpellcheck: next.spellcheck,
-      aiPanelOpenInNewDocs: next.openInNewDocs,
-      aiPanelShowSidebar: next.showAiSidebar,
-      aiPanelShowAskTrigger: next.showAiAskTrigger,
-    })
-    for (const wc of webContents.getAllWebContents()) wc.send('app:ai-panel-prefs-changed', next)
-    return next
-  }
-  ipcMain.handle(HOME_CHANNELS.setAiPanelPrefs, (_event, patch) => setAiPanelPrefs(patch))
-  ipcMain.handle('app:set-ai-panel-prefs', (_event, patch) => setAiPanelPrefs(patch))
-
   // effective folder where new/untitled files land; the editor mains resolve
   // the same setting themselves (configuredDefaultSaveDir via docs' defaultSaveDir)
   // ── folder tree over the default save folder ──
@@ -6361,7 +6030,6 @@ function registerHomeIpc(): void {
               displaced.push(parked)
               removeRecentFiles(files)
               removeStarredFiles(files)
-              for (const file of files) projectFileRenamed(file, rebasePath(file, path, parked))
             },
             rollback: () => renameSync(parked, path),
           }
@@ -6424,18 +6092,6 @@ function registerHomeIpc(): void {
     return picked
   })
 
-  ipcMain.handle(HOME_CHANNELS.openGenTeam, () => {
-    shell.openExternal(GENTEAM_URL).catch(() => {
-      // no browser handler available; nothing actionable for the user here
-    })
-  })
-
-  ipcMain.handle(HOME_CHANNELS.openCreditUsage, () => {
-    shell.openExternal(CREDIT_USAGE_URL).catch(() => {
-      // no browser handler available; nothing actionable for the user here
-    })
-  })
-
   ipcMain.handle(HOME_CHANNELS.openGitHubRepo, () => {
     shell.openExternal(GITHUB_REPO_URL).catch(() => {
       // no browser handler available; nothing actionable for the user here
@@ -6476,19 +6132,6 @@ function registerHomeIpc(): void {
     starPromptSessionGrant = null
     // 'later' needs no write: the display was already counted by the query
     if (action === 'starred') writeStarPrompt(withResolved(readStarPrompt()))
-  })
-
-  const cloudProjectsStorePath = () => join(app.getPath('userData'), 'cloud-projects.json')
-
-  ipcMain.handle(HOME_CHANNELS.cloudProjectsCached, () =>
-    readCloudProjectsStore(cloudProjectsStorePath()),
-  )
-
-  ipcMain.handle(HOME_CHANNELS.cloudProjects, () => syncCloudProjects(cloudProjectsStorePath()))
-
-  ipcMain.handle(HOME_CHANNELS.openCloudProject, (_event, projectUrl: unknown) => {
-    const url = cloudProjectExternalUrl(projectUrl)
-    if (url) void shell.openExternal(url)
   })
 }
 
@@ -7829,13 +7472,10 @@ function installDockMenu(): void {
 }
 
 // On mainland-China networks the main process's Node fetch (undici) bypasses the system proxy,
-// so direct calls to overseas LLM/image-search APIs time out or get region-blocked (403).
+// so direct calls to overseas services time out or get region-blocked (403).
 // Prefer proxy env vars (terminal launch); a packaged app launched from Finder inherits no shell
 // env vars, so fall back to the system HTTP proxy. The renderer uses Chromium's system proxy and
 // is unaffected. Same bootstrap as slides-main startSlidesStandalone.
-// awaited by login IPC so the first status probe / login click cannot race the proxy resolution
-let proxyBootstrap: Promise<void> = Promise.resolve()
-
 async function installMainProcessProxy(): Promise<void> {
   let proxyUrl = [
     process.env.HTTPS_PROXY,
@@ -7847,9 +7487,7 @@ async function installMainProcessProxy(): Promise<void> {
   ].find((v) => v && /^https?:\/\//.test(v))
   if (!proxyUrl) {
     try {
-      // PAC/rule proxies answer per-host: probe the host the login flow, the
-      // Genspark LLM proxy and the gsk CLI actually target
-      const resolved = await session.defaultSession.resolveProxy('https://www.genspark.ai/')
+      const resolved = await session.defaultSession.resolveProxy('https://api.github.com/')
       const m = /PROXY\s+([^;\s]+)/.exec(resolved)
       if (m) proxyUrl = `http://${m[1]}`
     } catch {
@@ -7857,12 +7495,9 @@ async function installMainProcessProxy(): Promise<void> {
     }
   }
   if (!proxyUrl) return
-  // spawned gsk CLI children (login/search/…) do their own fetch and never see
-  // the dispatcher below — forward the proxy to them via env
-  setGskProxyUrl(proxyUrl)
   try {
     const { setGlobalDispatcher } = await import('undici')
-    // loopback stays direct: a Custom provider on 127.0.0.1 must not ride
+    // loopback stays direct: a local service on 127.0.0.1 must not ride
     // the proxy as an absolute-form request (genoffice#2084)
     setGlobalDispatcher(await createMainProcessProxyDispatcher(proxyUrl))
     // strip user:pass credentials before logging
@@ -7914,52 +7549,18 @@ app.on('second-instance', (_event, argv, _cwd, additionalData) => {
 
 installNavigationGuard(app)
 installContextMenu(app, () => contextMenuLabels(currentLang()))
-registerAiIpc()
-const openHomeSettings = (section: 'aiModel' | 'skills'): void => {
-  const win = shellWindow
-  if (!win || win.isDestroyed()) return
-  // the request may come from a detached window or while the shell is minimized
-  if (win.isMinimized()) win.restore()
-  win.show()
-  win.focus()
-  tabManager?.openHomeTab()
-  win.webContents.send(HOME_CHANNELS.openSettings, { section })
-}
-ipcMain.handle('ai:open-model-settings', () => openHomeSettings('aiModel'))
-ipcMain.handle('ai:open-skills-settings', () => openHomeSettings('skills'))
-// Model file naming. Registered here beside the other AI wiring so every
-// window type can reach it.
-registerAiNamingIpc(() => currentLang())
-registerProjectIpc()
 registerDocsIpc()
 registerHomeIpc()
 registerIntegrationsIpc({
-  settingsPath: APP_SETTINGS_PATH,
-  window: () => shellWindow,
   cliDir: app.isPackaged
     ? join(process.resourcesPath, 'cli')
     : join(APPS_ROOT, '..', 'packages', 'cli', 'bin'),
-  skillPath: app.isPackaged
-    ? join(process.resourcesPath, 'cli', 'skills', 'genoffice', 'SKILL.md')
-    : join(APPS_ROOT, '..', 'skills', 'genoffice', 'SKILL.md'),
   cliPackageJson: app.isPackaged
     ? join(process.resourcesPath, 'cli', 'package.json')
     : join(APPS_ROOT, '..', 'packages', 'cli', 'package.json'),
-  recommendedSkillsDir: app.isPackaged
-    ? join(process.resourcesPath, 'cli', 'skills', 'recommended')
-    : join(APPS_ROOT, '..', 'skills', 'recommended'),
 })
 registerTabsIpc()
 registerDroppedFilesIpc()
-registerUserSkillsIpc({
-  cliRunner: makeUserCliRunner,
-  folderRoots: folderRootPaths,
-  senderFile: (wcId) =>
-    tabManager?.describeWebContents(wcId)?.filePath ?? detachedFileForWebContents(wcId),
-})
-
-// sheets' project:resolveChat goes through the handler registered by docs-main; the sessionId reverse lookup hooks in here
-setSessionPathResolver(resolveSheetsSessionPath)
 
 /** Dev-only pid marker for the takeover below; scoped to userData like the lock itself. */
 const devPidFile = () => join(app.getPath('userData'), 'dev-instance.pid')
@@ -8009,7 +7610,6 @@ app.whenReady().then(async () => {
     rendererUrl: process.env.WHITEBOARD_RENDERER_URL,
     language: currentLang,
     theme: currentTheme,
-    aiModelSettings: true,
     insertPicture: async (wc, target, picture) => {
       if (!boardInsertHost) throw new Error('GenOffice is not ready')
       await insertIntoLatestTab(boardInsertHost, target, picture)
@@ -8078,29 +7678,6 @@ app.whenReady().then(async () => {
     app.quit()
     return
   }
-  // another GenOffice-family app re-logging in rotates the shared key; the
-  // home page re-reads its account status. A logout that leaves only the
-  // gsk CLI fallback key is not a login
-  stopAuthWatch = watchGskApiKey(() => {
-    if (!loadGenofficeAuth()) return
-    for (const w of BrowserWindow.getAllWindows())
-      w.webContents.send(HOME_CHANNELS.accountLoginEvent, { phase: 'success' })
-  })
-  // A browser-approved login is otherwise invisible from the app: the approval
-  // happens in the system browser and nothing navigates back. Pull the window
-  // the user left back to the front and tell every view, so the surface they
-  // logged in from — an editor AI panel included — confirms the login at once.
-  setGenofficeLoginSuccessListener(() => {
-    if (shellWindow && !shellWindow.isDestroyed()) {
-      if (shellWindow.isMinimized()) shellWindow.restore()
-      shellWindow.show()
-      shellWindow.moveTop()
-      shellWindow.focus()
-    }
-    app.focus({ steal: true })
-    for (const wc of webContents.getAllWebContents())
-      if (!wc.isDestroyed()) wc.send('ai:gsk-login-landed')
-  })
   // a registry left by a crashed instance must not block genoffice writes
   ownsOpenDocumentsRegistry = true
   publishOpenDocuments(OPEN_DOCUMENTS_PATH(), [])
@@ -8112,7 +7689,7 @@ app.whenReady().then(async () => {
     }
   }
 
-  proxyBootstrap = installMainProcessProxy()
+  void installMainProcessProxy()
   // Settle the shared uiLang from saved settings BEFORE any tab renderer can
   // ask 'app:get-language': the editor handlers return the i18n module's
   // mutable lang, whose 'zh' default otherwise wins the race for whichever
@@ -8146,13 +7723,6 @@ app.whenReady().then(async () => {
   // off the startup path: a symlink / registry write nobody is waiting for
   setTimeout(() => installCliLinkBestEffort(APP_SETTINGS_PATH()), 3000)
   initAnalytics()
-  setGskAppId(
-    resolveGskAppId(
-      app.isPackaged,
-      () => JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')),
-      process.env,
-    ),
-  )
   analytics.track('app_launch')
   startSheetsCaptureServer()
   // Register the docs renderer bridge listeners before the MCP server can take
@@ -8461,7 +8031,6 @@ app.on('before-quit', () => {
 app.on('will-quit', () => {
   fileIndexer?.stop()
   fileIndexStore?.close()
-  stopAuthWatch?.()
   for (const watcher of folderWatchers.values()) watcher.close()
   controlServer?.close()
   // a second instance that lost the lock quits too; it must not delete the running editor's list

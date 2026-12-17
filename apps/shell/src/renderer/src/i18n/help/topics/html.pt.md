@@ -3,11 +3,10 @@
 O editor HTML abre .html / .htm com dois modos: **Visualizar** (a página renderizada) e **Código**.
 
 - **Visualizar**: renderização de verdade; as folhas de estilo e imagens relativas são carregadas a partir de junto do arquivo.
-- **Inspetor de visualização**: clique para selecionar um elemento, clique duas vezes para editar o respectivo texto no local, elimine pela barra de ferramentas e pergunte à IA sobre a seleção.
+- **Inspetor de visualização**: clique para selecionar um elemento, clique duas vezes para editar o respectivo texto no local ou elimine-o pela barra de ferramentas.
 - **Modo de código**: edita o HTML; ctrl+F procura e Substituir salva a marcação reescrita.
 - **Salvar**: fiel byte a byte (BOM/CRLF/quebra de linha final preservados); um salvamento sem alterações não reescreve.
 - **Zoom**: ctrl+roda/pinça dimensiona a pré-visualização; ctrl+Z dentro da pré-visualização desfaz a última edição.
-- **Ocultar da IA**: no modo código, clique direito em uma seleção — conteúdo de elemento, valor de atributo, strings de script — e o modelo vê um espaço reservado; a página renderizada nunca muda (detalhes no capítulo do painel de IA).
 
 ## A barra de ferramentas
 
@@ -21,7 +20,6 @@ Clique em um elemento da pré-visualização e uma barra de ferramentas flutua p
 - **Inserir**: título, parágrafo, tabela, imagem (por ligação), Mais.
 - **Ações de imagem** (com uma imagem selecionada): cortar, **remover o plano de fundo**, substituir, bloquear a proporção.
 - **Ações de elemento** (com um elemento selecionado no inspetor de visualização): eliminar, duplicar, mover para cima/baixo.
-- **Botão de IA**: abre o painel de IA; pergunte diretamente sobre o elemento selecionado.
 
 ## Exportação
 

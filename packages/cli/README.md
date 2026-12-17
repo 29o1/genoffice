@@ -46,10 +46,6 @@ genoffice convert page.html --to docx                 # html2docx, same as the H
 genoffice convert report.docx --to md                 # GFM via the markdown editor's serializer
 genoffice convert letter.doc --to docx                # Word 97-2003 .doc/.dot through the in-process doc2docx importer
 genoffice convert book.xlsx --to csv [--sheet Data] [--neutralize-formulas]   # one sheet, cell text as displayed, UTF-8 BOM, CRLF; --neutralize-formulas prefixes formula-like cells (=, @/+/- function calls, DDE) with an apostrophe — off by default so ordinary data keeps its bytes
-genoffice capabilities --json                        # which cloud features GenOffice has configured (no network call)
-genoffice search "electron headless export" [--images] [--max 6] --json
-genoffice image "isometric office, soft light" --aspect 16:9 --out hero.png
-genoffice media photo.jpg --ask "What text is in this picture?" --json
 genoffice docs read report.docx [--range 0-9] [--html] [--full] [--comments] [--revisions] [--header-footer] [--properties] --json   # blocks (--full: whole text; contentControls chain + inlineContentControls for w:sdt controls), comment threads, tracked changes, header/footer text, document properties (custom values plus their vt customTypes)
 genoffice docs apply report.docx --ops ops.json [--dry-run]           # apply_ops entries + insert_content / replace_blocks / insert_image / insert_chart / edit_chart / set_header_footer / reply_comment / resolve_comment / set_properties (document metadata; numeric/boolean custom values keep or take a typed vt type) / wrap_content_control / unwrap_content_control (nested tags unwrap level by level) / remove_parts (strip customXml + web-extension parts); findReplace reaches headers, footers and comments with target {"scope": ["document", "headers", "footers", "comments"]}
 genoffice docs check report.docx --json                               # fields without results, broken bookmark references, stale TOC, missing images, empty charts/headings, heading level skips, placeholder text, pending revisions, open comments; exit 0
@@ -58,12 +54,10 @@ genoffice merge invoice-template.docx --data values.json --out invoice.docx [--f
 genoffice pdf read scan.pdf [--page 3 | --range 1-5] [--full] --json     # text layer page by page (pages 1-20 by default, 4000 characters each) with page sizes and metadata; headless pdfium, no app process
 genoffice guide docs                                                   # op signatures + restricted-HTML rules (`guide <domain> --json` = the catalog with each op's schema and a fingerprint)
 genoffice selection report.docx --json   # what the user has selected in the editor showing the file
-genoffice skill list   # coding agents found on this machine and the skill version each has
-genoffice skill install --dir ./skills --force   # copy the bundled skill into a skills directory
 genoffice install-cli   # put genoffice on the PATH
 genoffice mcp --http 3000 [--host 127.0.0.1] [--token secret]   # Streamable HTTP for clients on other machines; omit --http for stdio
 genoffice mcp --compact-schemas   # advertise ops/cells/data as plain arrays instead of the per-op schema (smaller tools/list; also GENOFFICE_MCP_COMPACT_SCHEMAS=1)
-genoffice mcp install all   # register the stdio server with every coding agent found (or one: claude-code, codex, cursor, gemini, copilot, opencode, windsurf, dsh)
+genoffice mcp install all [--dir <path>]   # register the stdio server with every coding agent found (or one: claude-code, codex, cursor, gemini, copilot, opencode, windsurf, dsh)
 genoffice mcp list          # each agent's MCP config and whether genoffice is registered; `mcp uninstall <agent>` removes the entry
 ```
 
@@ -71,11 +65,11 @@ Word and Markdown commands run the docs and markdown editors under jsdom (instal
 
 Workbook writes go through `@genoffice/xlsx-gateway` (the app's save path). The in-memory workbook validates and applies the cell, format and structure ops; ops the snapshot cannot hold (charts, images, tables, filters, conditional formats, validation, hyperlinks, notes, panes, page setup, protection, defined names, tab order) become the gateway's declarative save payloads, as the app's edit journal does. `add_pivot` and `add_sparkline` run headless too; only `refresh_pivot` and edits to objects created in an editor session (`add_table_row` / `add_table_column`, `delete_table_row` / `delete_table_column` / `delete_table`, `edit_shape`, `delete_visual`) are refused headless. After writing formulas genoffice evaluates them with the xlsx sidecar and stores the results as cached values, so `sheet read` and plain readers see numbers, not blanks.
 
-`create --type whiteboard`/`whiteboard apply` take the ops the Genspark panel of the whiteboard editor uses (one op list, defined in `apps/whiteboard/src/ops`): objects are addressed by the ids `whiteboard read` prints, an `add` op may name its object with `id` for later ops in the same list, connectors stay attached and follow the objects they join, and a locked object is refused until an `unlock` op. Atomic by default; `--best-effort` and `--stop-on-error` write what applied and answer `status: "partial"`. There is no whiteboard render: drawing a board needs the editor.
+`create --type whiteboard`/`whiteboard apply` take the whiteboard op list defined in `apps/whiteboard/src/ops`: objects are addressed by the ids `whiteboard read` prints, an `add` op may name its object with `id` for later ops in the same list, connectors stay attached and follow the objects they join, and a locked object is refused until an `unlock` op. Atomic by default; `--best-effort` and `--stop-on-error` write what applied and answer `status: "partial"`. There is no whiteboard render: drawing a board needs the editor.
 
-`create`/`slides apply` take the same ops the in-app AI uses (`@genoffice/pptx-ops`), as a JSON array or `{ "ops": [...] }`; `--ops -` reads stdin. Image ops accept a local file path in their `bytes` field. A rejected op comes back with the guided error and its usage line so the caller can fix and retry; atomic transactions leave the file untouched.
+`create`/`slides apply` take `@genoffice/pptx-ops` operations as a JSON array or `{ "ops": [...] }`; `--ops -` reads stdin. Image ops accept a local file path in their `bytes` field. A rejected op comes back with the guided error and its usage line so the caller can fix and retry; atomic transactions leave the file untouched.
 
-`create --type pptx --spec` is the CLI end of the app's deck generation pipeline (`@genoffice/pipelines`): the caller's agent does the design work following `genoffice guide slides design`, writing the deck style, the outline and one page spec file per slide (`genoffice guide slides spec`), and the same page builder the app uses turns them into a pptx, measuring every text box and growing it to its content. Where the app separates the stages into model calls, the CLI separates them into files: `slides check` validates the outline against the planning rules and builds and audits a single page file, then checks it against its outline entry and the deck style's palette (both found beside the page files), `create --spec <dir>` runs the same checks on every file and refuses to assemble a deck with pages missing or disagreeing with the outline, and `slides replace` rebuilds one slide from its file. `slides audit` runs the app's deterministic layout audit; `slides render` gives the agent PNGs to look at. No model call happens inside genoffice.
+`create --type pptx --spec` runs the deck generation pipeline (`@genoffice/pipelines`): the caller does the design work following `genoffice guide slides design`, writing the deck style, the outline and one page spec file per slide (`genoffice guide slides spec`), and the page builder turns them into a pptx, measuring every text box and growing it to its content. Each stage is a separate file: `slides check` validates the outline against the planning rules and builds and audits a single page file, then checks it against its outline entry and the deck style's palette (both found beside the page files), `create --spec <dir>` runs the same checks on every file and refuses to assemble a deck with pages missing or disagreeing with the outline, and `slides replace` rebuilds one slide from its file. `slides audit` runs the deterministic layout audit; `slides render` gives PNGs to inspect. No model call happens inside genoffice.
 
 Every command prints a one-line human summary by default or a single JSON
 object with `--json` (`{ status, command, summary, output_path?, warnings?, detail? }`);
@@ -196,15 +190,15 @@ file store.
 
 `genoffice install-cli` repeats the attempt and prints the manual command when it cannot finish. jsdom (for Word/Markdown) ships beside the bundle as `Resources/cli/node_modules`, collected by `collect-deps.mjs` at build time.
 
-Independently of the PATH, every launch of the packaged app writes the launcher directory to `~/.genoffice/launcher` (`GENOFFICE_AUTH_DIR` overrides the directory, as for `auth.json`). The `genoffice` agent skill (`skills/genoffice/SKILL.md`) reads it when `genoffice` is not on the PATH. `genoffice --version` prints this package's version, inlined by `build.mjs`.
+Independently of the PATH, every launch of the packaged app writes the launcher directory to `~/.genoffice/launcher`. Scripts and external tools can read that path when `genoffice` is not on the PATH. `genoffice --version` prints this package's version, inlined by `build.mjs`.
 
 ## Layout
 
 - `src/cli.ts` — argv parsing, dispatch, output; `runCli()` is embeddable.
 - `src/registry.ts` — `CommandDef` table (`name`, `usage`, `run`), the single
-  place future entry points (in-app AI, MCP) dispatch through.
+  place CLI and MCP entry points dispatch through.
 - `src/commands/` — `info`, `convert`, `create`, `render`, `slides`, `sheet`, `docs`,
-  `guide`, `open`, `capabilities`, `search`, `image`, `media`, `install-cli`.
+  `pdf`, `whiteboard`, `merge`, `guide`, `open`, `selection`, `install-cli`, `mcp`.
 - `src/dom.ts` — the jsdom bootstrap the Word/Markdown paths need.
 - `src/formats/` — thin adapters over `@genoffice/pdf2docx`, the xlsx sidecar
   and the sheets CSV importer.
@@ -230,21 +224,6 @@ Independently of the PATH, every launch of the packaged app writes the launcher 
   `status`, `code`, `output_path`, `ms`, `cwd`) to
   `~/.genoffice/cli-audit.jsonl`, rotated at 2 MB. `GENOFFICE_AUDIT_LOG=<path>`
   redirects it, `GENOFFICE_AUDIT_LOG=off` disables it.
-
-## Cloud commands
-
-`search`, `image` and `media` reuse the editors' provider routing. Search uses
-the selected Serper / Serply / SearchApi / Tavily / Parallel provider when its key is configured;
-otherwise Genspark is the default when signed in (`~/.genoffice/auth.json`)
-and cloud tools are on, then Parallel's free, rate-limited Search MCP, then
-DuckDuckGo. Parallel
-and Tavily provide web search only. Image generation and media analysis use
-the corresponding provider chosen in the app's AI settings
-(`GenOffice/ai-settings.json` in the platform config directory, override with
-`GENOFFICE_AI_SETTINGS`). `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` are honoured.
-Search results, image bytes and analysis text come back in the JSON `detail`;
-`image` also writes the file. These are the only commands that send data off
-the machine.
 
 ## Build and run in a checkout
 

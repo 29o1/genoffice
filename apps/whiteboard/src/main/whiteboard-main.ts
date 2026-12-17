@@ -50,7 +50,6 @@ interface Runtime {
   rendererUrl?: string
   language(): string
   theme(): Theme
-  aiModelSettings?: boolean
   insertPicture?(wc: WebContents, target: InsertTarget, picture: BoardPicture): Promise<void>
   defaultDir(): string
   // where the unsaved state of saved boards is kept against a crash
@@ -360,7 +359,6 @@ export function registerWhiteboardIpc(): void {
       importNotes,
       language: currentLang(),
       theme: runtime.theme(),
-      aiModelSettings: runtime.aiModelSettings,
       insertTargets: !!runtime.insertPicture,
       copied: !!copied,
     }

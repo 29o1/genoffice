@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const en = {
-  redactMenuLabel: 'Hide the selection from AI',
-  redactDialogDesc:
-    'The words stay in the document and in the file; the model sees the placeholder below instead. Name it so the model knows what it stands for.',
-  redactDialogScope:
-    "Hiding covers this app's AI. The CLI, MCP tools and headless export read the file directly, and they still see these words.",
-  redactDialogPlaceholder: 'Placeholder name, e.g. client phone',
-  redactCancel: 'Cancel',
-  redactInsert: 'Hide',
   diskChangedMsg: 'This file was changed by another program.',
   diskConflictMsg: 'This file changed on disk; saving will overwrite those changes.',
   diskReload: 'Reload',
@@ -52,7 +44,7 @@ export const en = {
   previewNeedsSave: 'Relative images and styles show in the preview once the file is saved',
   inspectHint: 'Click an element in the preview to select it, double-click to edit text',
   nodeDynamic:
-    'This element was created by the page script and has no source; edit through the source or AI',
+    'This element was created by the page script and has no source; edit it in the source editor',
   nodeDynamicShort: 'script-generated',
   nodeDirty:
     'The page script has changed this element; edits written to the source may be overridden by the script',
@@ -68,7 +60,6 @@ export const en = {
   openExternal: 'Link opened in your browser',
   save: 'Save (⌘S)',
   saveAs: 'Save As…',
-  aiNameFile: 'Name with AI…',
   ribbonCollapse: 'Collapse the Ribbon',
   ribbonExpand: 'Expand the Ribbon',
   ribbonGroupInsert: 'Insert',

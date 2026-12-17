@@ -12,8 +12,9 @@ body:
         - GenOffice Slides (slides)
         - GenOffice PDF (pdf)
         - GenOffice Markdown (markdown)
+        - GenOffice HTML (html)
+        - GenOffice Whiteboard (whiteboard)
         - Shell / home screen
-        - AI panel / providers
         - Whole suite
     validations:
       required: true

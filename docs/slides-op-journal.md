@@ -21,22 +21,21 @@ interface OpLogEntry {
 }
 ```
 
-- `edit` — UI shims and dedicated AI tools (`slides:edit-text`, fills,
+- `edit` — UI shims and interactive editing handlers (`slides:edit-text`, fills,
   transforms, tables, master edits, …)
 - `batch` — `apply_ops` (`slides:apply-txn`)
-- `script` — `execute_slide_script` (`slides:apply-edit-script`)
-- `generate` — generated-page landing (`slides:land-generated-pages`), which now
-  lands pages as `insertSlidePptx` ops instead of mutating the deck directly
-- `reset` — a snapshot restore happened (undo/redo/AI rollback); the journal
+- `script` — scripted multi-op transactions (reserved source label)
+- `generate` — multi-page `insertSlidePptx` transactions (reserved source label)
+- `reset` — a snapshot restore happened (undo/redo); the journal
   cannot express it as ops, so consumers must full-resync past it
 
 `slideId` is the durable id the executor stamps at apply time; `created` carries
 ids minted by additive ops. Payloads (e.g. picture bytes, extracted page
 sources) are kept verbatim; the ring is capped at 200 entries.
 
-The single funnel is `journaledTxn` in `slides-main.ts` — every non-dry `runTxn`
-call in the module goes through it. Do not add direct `runTxn` calls in IPC
-handlers.
+The single funnel is `journaledTxn` in `slides-main.ts` — interactive editing
+IPC handlers go through it rather than calling `runTxn` directly. Do not add
+new direct non-dry `runTxn` calls in IPC handlers.
 
 ## What a transport still needs (phase 2)
 
@@ -53,6 +52,6 @@ handlers.
    text ops are deterministic re-derivations done by each client's post-pass;
    they are deck mutations but not journaled as ops — a remote peer re-derives
    them by replaying the text op through the same shim path.
-5. **Whole-deck replacement.** `generate_deck` in `replace` mode builds a new
-   session (new document identity); the journal restarts. A transport should
-   treat it as "open a different document".
+5. **Whole-deck replacement.** Replacing a deck with a new session (new document
+   identity) restarts the journal. A transport should treat it as "open a
+   different document".

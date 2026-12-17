@@ -11,13 +11,13 @@ GenOffice 是一个完全运行在本机的办公套件：一个窗口、一排�
 - **顶部标签条**：每个打开的文件是一个标签页。最左边的「主页」标签永远存在、不可关闭；其余标签对应你打开的文档，双击标签可以直接重命名文件。
 - **内容区**：当前标签对应的编辑器（或主页）。
 - **菜单栏**：macOS 在系统菜单栏，Windows/Linux 在窗口顶部。文件、编辑、视图等菜单会随当前标签切换成对应编辑器的版本。
-- **Interface scale**: **视图 ▸ 界面放大 / 界面缩小 / 界面缩放重置为 100%** 把整个窗口在 80%–150% 之间缩放 (⌘⌃= / ⌘⌃- / ⌘⌃0 on macOS; ctrl+alt+= / ctrl+alt+- / ctrl+alt+0 elsewhere).
+- **界面缩放**：**视图 ▸ 界面放大 / 界面缩小 / 界面缩放重置为 100%**可把整个窗口缩放到 80%–150%（macOS 为 ⌘⌃= / ⌘⌃- / ⌘⌃0；其他平台为 ctrl+alt+= / ctrl+alt+- / ctrl+alt+0）。
 
 ## 新建文档
 
 三种方式任选：
 
-- 在**主页**的[快速开始](help://getting-started)区点对应的卡片（AI 文档、AI 表格、AI 幻灯片等）。
+- 在**主页**的[快速开始](help://getting-started)区点对应的卡片（Docs、Sheets、Slides 等）。
 - 菜单 **文件 ▸ 新建**：Docs（⌘N/ctrl+N）、表格、幻灯片、Markdown、网页、PDF 六种。
 - 直接把文件拖进窗口，或双击系统里的文件（若 GenOffice 已设为默认应用）。
 
@@ -88,5 +88,4 @@ Windows 并不是把 Mac 上那两个组合改写一遍。Excel for Mac 给 Shee
 
 - 想知道文件都放哪了：看[主屏（Home）](help://home-screen)一章。
 - 想管理一堆打开的文件：看[标签页与窗口管理](help://tabs-and-windows)。
-- 想让 AI 帮你干活：看[AI 助手面板](help://ai-panel)。
 - 想改语言、主题、默认应用：看[设置、语言、主题与 MCP 集成](help://settings-integrations)。

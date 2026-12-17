@@ -29,6 +29,7 @@ function closeActive(): void {
  */
 export function openMathEditor(editor: Editor, options: OpenMathOptions): void {
   closeActive()
+  if (!editor.isEditable) return
   const { pos, anchor } = options
   const node = pos === null ? null : editor.state.doc.nodeAt(pos)
   const isBlock = node ? node.type.name === 'blockMath' : true
@@ -65,6 +66,10 @@ export function openMathEditor(editor: Editor, options: OpenMathOptions): void {
     del.className = 'md-math-delete'
     del.textContent = t('blockDelete')
     del.addEventListener('click', () => {
+      if (!editor.isEditable) {
+        close()
+        return
+      }
       const target = targetNode()
       if (target) {
         editor
@@ -90,6 +95,10 @@ export function openMathEditor(editor: Editor, options: OpenMathOptions): void {
   input.addEventListener('input', renderPreview)
 
   const applyLatex = (): void => {
+    if (!editor.isEditable) {
+      close()
+      return
+    }
     const latex = input.value.trim()
     if (pos === null) {
       if (latex) editor.chain().focus().insertBlockMath({ latex }).run()
@@ -129,19 +138,21 @@ export function openMathEditor(editor: Editor, options: OpenMathOptions): void {
   }
   document.addEventListener('pointerdown', onPointerDown, true)
 
-  // any document change (typing in the editor, an AI edit, …) invalidates
-  // `pos` — close instead of ever applying against a stale position
+  // any document change (typing in the editor, a programmatic edit, …) invalidates
+  // `pos`, and switching to Read mode forbids edits — close instead of leaving the popover open
   const onTransaction = ({ transaction }: { transaction: { docChanged: boolean } }): void => {
-    if (transaction.docChanged) close()
+    if (transaction.docChanged || !editor.isEditable) close()
   }
   editor.on('transaction', onTransaction)
 
   const close = (): void => {
     document.removeEventListener('pointerdown', onPointerDown, true)
     editor.off('transaction', onTransaction)
+    editor.off('destroy', close)
     pop.remove()
     if (activePop?.el === pop) activePop = null
   }
+  editor.on('destroy', close)
 
   pop.append(input, preview, row)
   document.body.appendChild(pop)

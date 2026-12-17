@@ -26,9 +26,6 @@ export const cs = {
   ribbonLangVietnamese: 'vietnamština',
   ribbonLangTurkish: 'turečtina',
   ribbonLangHungarian: 'maďarština',
-  ribbonAiCreditNote: 'Používá AI a spotřebovává kredity',
-  ribbonAiRewriteConfirm:
-    'Tato akce volá asistenta AI: spotřebovává kredity a může přepsat celý obsah. Pokračovat? (Znovu se už nezeptáme.)',
   ribbonTabHome: 'Domů',
   ribbonTabDraw: 'Kreslení',
   ribbonTabLayout: 'Rozložení',
@@ -88,7 +85,6 @@ export const cs = {
   ribbonOpen: 'Otevřít…',
   ribbonSave: 'Uložit',
   ribbonSaveAs: 'Uložit jako…',
-  ribbonNameWithAi: 'Název pomocí AI…',
   ribbonConvert: 'Převést',
   ribbonConvertTip: 'Převést do PDF, HTML, Markdown nebo obrázků',
   ribbonConvertPdf: 'Převést do PDF…',
@@ -221,7 +217,6 @@ export const cs = {
   ribbonIcons: 'Ikony',
   ribbonDateTime: 'Datum a čas',
   ribbonNumber: 'Číslo',
-  ribbonThesaurus: 'Tezaurus',
   ribbonWordCount: 'Počet slov',
   ribbonProofingLanguage: 'Jazyk',
   ribbonProofingNoCheck: 'Nekontrolovat pravopis ani gramatiku',
@@ -365,7 +360,6 @@ export const cs = {
   ribbonReplaceTip: 'Najít a nahradit text',
   ribbonSelectAll: 'Vybrat vše',
   ribbonSelectAllTip: 'Vybrat celý dokument',
-  ribbonAiAssistantTip: 'Otevřít asistenta AI',
   ribbonNoStyle: 'Bez stylu',
   ribbonGroupTableStyles: 'Styly tabulky',
   ribbonGroupShading: 'Stínování',
@@ -899,22 +893,9 @@ export const cs = {
   ribbonSourceJournalName: 'Název časopisu',
   ribbonSourceSiteName: 'Název webu',
   ribbonSourcePublisher: 'Vydavatel',
-  ribbonEditorBtn: 'Editor',
-  ribbonEditorTip: 'AI zkontroluje pravopis, gramatiku a interpunkci',
-  ribbonEditorPrompt:
-    'Zkorigujte celý dokument: opravte překlepy, interpunkci a gramatické chyby a zachovejte původní význam i strukturu odstavců.',
   ribbonGroupProofing: 'Kontrola pravopisu',
   ribbonSpellcheckBtn: 'Pravopis',
   ribbonSpellcheckTip: 'Kontrolovat pravopis při psaní — možné chyby se podtrhnou červeně',
-  ribbonTranslate: 'Přeložit',
-  ribbonTranslateTip: 'AI přeloží dokument',
-  ribbonTranslatePrompt:
-    'Přeložte celý dokument do jazyka {lang} a zachovejte strukturu odstavců i úrovně nadpisů.',
-  ribbonTranslateSelectionPrompt:
-    'Přeložte vybraný obsah do jazyka {lang} a zachovejte strukturu odstavců.',
-  ribbonEditorSelectionPrompt:
-    'Zkorigujte vybraný obsah: opravte překlepy, interpunkci a gramatické chyby a zachovejte původní význam i strukturu odstavců.',
-  ribbonTranslateTo: 'Přeložit do jazyka {lang}',
   ribbonGroupLanguage: 'Jazyk',
   ribbonNewComment: 'Nový komentář',
   ribbonNewCommentTip: 'Přidat komentář k výběru',
@@ -931,16 +912,6 @@ export const cs = {
   ribbonPrevCommentTip: 'Přejít na předchozí komentář',
   ribbonNextComment: 'Další',
   ribbonNextCommentTip: 'Přejít na další komentář',
-  ribbonAiComments: 'Vyřešit komentáře pomocí AI',
-  ribbonAiRevisions: 'Souhrn revizí od AI',
-  ribbonAiRevisionsTip:
-    'AI přečte {count} čekajících revizí, shrne změny po oddílech a upozorní na rizika',
-  ribbonAiRevisionsPrompt:
-    'Shrňte všechny čekající sledované revize v dokumentu: začněte celkovou statistikou (počet vložení/odstranění, autoři, časové rozmezí), poté popište změny oddíl po oddílu (uvádějte indexy bloků) a na závěr uveďte seznam možných rizik (např. odstraněné povinnosti nebo podmínky, změněná čísla/data/částky). Pouze shrňte — dokument neupravujte a žádnou revizi nepřijímejte ani neodmítejte.',
-  ribbonAiCommentsTip:
-    'AI projde {count} nevyřešených komentářů: u každého provede úpravu, odpoví, co se změnilo, a poté ho vyřeší',
-  ribbonAiCommentsPrompt:
-    'Vyřiďte všechny nevyřešené komentáře v dokumentu: u každého proveďte požadovanou změnu, odpovězte popisem toho, co se změnilo, a poté ho vyřešte; pokud je komentář otázkou nebo je nejednoznačný, odpovězte bez úpravy dokumentu.',
   ribbonShowCommentsTip: 'Zobrazit komentáře ({count})',
   ribbonShowCommentsContextual: 'Kontextově',
   ribbonShowCommentsList: 'Seznam',
@@ -1376,8 +1347,6 @@ export const cs = {
   ribbonColWidthSpacing: 'Šířka a mezery',
   ribbonColNo: 'Sloupec č.',
   ribbonColStartNew: 'Začít nový sloupec',
-  ribbonTranslationLanguageTitle: 'Nastavit jazyk překladu dokumentu',
-  ribbonTranslationLanguageLabel: 'Přeložit do',
   ribbonAddTextNone: 'Nezobrazovat v obsahu',
   ribbonLnRestartPage: 'Začít znovu na každé stránce',
   ribbonLnRestartSection: 'Začít znovu v každém oddílu',

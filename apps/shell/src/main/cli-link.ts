@@ -55,7 +55,7 @@ export function isEphemeralInstall(resourcesPath: string, env: NodeJS.ProcessEnv
   return /^\/Volumes\//.test(resourcesPath) || /\/\.mount_[^/]+\//.test(resourcesPath)
 }
 
-/** Same directory the genoffice CLI uses for auth.json and its audit log. */
+/** Same directory the genoffice CLI keeps its audit log in (GENOFFICE_AUTH_DIR). */
 export function launcherFilePath(env: NodeJS.ProcessEnv): string {
   return join(env.GENOFFICE_AUTH_DIR || join(homedir(), '.genoffice'), 'launcher')
 }

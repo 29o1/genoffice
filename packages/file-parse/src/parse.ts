@@ -17,7 +17,7 @@ export interface ParsedFile {
   error?: string
 }
 
-/** No text extraction for images: callers read raw bytes and go multimodal (see @genoffice/ai-provider images support) */
+/** No text extraction for images: callers handle raw image bytes directly */
 const IMAGE_MIMES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -91,7 +91,7 @@ function sniffBinary(bytes: Buffer): BinaryKind {
 export interface ParseFileOptions {
   /// Character budget for extractors that can stop early (xlsx and docx today).
   maxChars?: number
-  /// Prefix each PDF page with `[Page N]` so knowledge-base readers can cite specific pages.
+  /// Prefix each PDF page with `[Page N]` so callers can cite specific pages.
   pdfPageMarkers?: boolean
 }
 

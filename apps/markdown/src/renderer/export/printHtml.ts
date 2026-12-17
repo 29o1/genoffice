@@ -50,10 +50,21 @@ sup.md-footnote-ref { color: #0a69da; font-size: 0.78em; }
 .md-footnote-def-label { white-space: pre; }
 .md-footnote-def-body > p { margin: 0.15em 0; }
 .md-footnote-def + .md-footnote-def { margin-top: 0.2em; }
+.md-alert { margin: 0.8em 0; padding: 0.5em 1em; border-left: 0.25em solid var(--md-alert-accent); border-radius: 6px; background: var(--md-alert-bg); break-inside: avoid; }
+.md-alert-note { --md-alert-accent: #0969da; --md-alert-bg: rgba(9,105,218,0.06); }
+.md-alert-tip { --md-alert-accent: #1a7f37; --md-alert-bg: rgba(26,127,55,0.06); }
+.md-alert-important { --md-alert-accent: #8250df; --md-alert-bg: rgba(130,80,223,0.06); }
+.md-alert-warning { --md-alert-accent: #9a6700; --md-alert-bg: rgba(212,167,44,0.09); }
+.md-alert-caution { --md-alert-accent: #cf222e; --md-alert-bg: rgba(207,34,46,0.06); }
+.md-alert-header { display: flex; align-items: center; margin-bottom: 0.2em; color: var(--md-alert-accent); font-weight: 600; }
+.md-alert-badge { display: inline-flex; align-items: center; gap: 0.45em; padding: 0; border: 0; background: none; color: inherit; font: inherit; }
+.md-alert-icon { width: 1em; height: 1em; fill: currentColor; }
+.md-alert-body > :first-child { margin-top: 0; }
+.md-alert-body > :last-child { margin-bottom: 0; }
 @media print {
   /* High-quality rendering for text */
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  pre, blockquote, tr { break-inside: avoid; }
+  pre, blockquote, tr, .md-alert { break-inside: avoid; }
   img { max-width: 100% !important; page-break-inside: avoid; }
 }
 `
@@ -71,7 +82,7 @@ export function buildPrintHtml(editorRoot: HTMLElement, title: string): string {
 
   // editor-only code block chrome (language picker + copy button) must not print
   for (const bar of clone.querySelectorAll(
-    '.md-codeblock-bar, .md-diagram-error, .ProseMirror-separator',
+    '.md-codeblock-bar, .md-diagram-error, .ProseMirror-separator, .md-alert-menu, .md-alert-caret',
   ))
     bar.remove()
   // an aliased wiki link prints as its alias, from the literal rather than the
@@ -84,6 +95,15 @@ export function buildPrintHtml(editorRoot: HTMLElement, title: string): string {
   }
   // a rendered diagram block prints as its picture; an unrendered one keeps its source
   for (const block of clone.querySelectorAll('[data-diagram="rendered"] pre')) block.remove()
+  // Shiki decorations may carry dark-theme ink; print always renders on a light
+  // sheet, so clear inline token colors (preserving emphasis styles) for legible ink.
+  for (const span of clone.querySelectorAll<HTMLElement>(
+    'pre code span[data-shiki], pre code span[style]',
+  )) {
+    span.style.removeProperty('color')
+    if (!span.getAttribute('style')?.trim()) span.removeAttribute('style')
+    span.removeAttribute('data-shiki')
+  }
 
   const escapedTitle = title.replace(/&/g, '&amp;').replace(/</g, '&lt;')
   // <base> lets the inlined KaTeX CSS resolve its relative font URLs from the

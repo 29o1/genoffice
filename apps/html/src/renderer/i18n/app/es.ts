@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const es = {
-  redactMenuLabel: 'Ocultar la selección a la IA',
-  redactDialogDesc:
-    'Las palabras siguen en el documento y en el archivo; el modelo solo ve el marcador. Ponle un nombre para que sepa qué representa.',
-  redactDialogScope:
-    'Ocultar solo se aplica a la IA de esta aplicación. La CLI, las herramientas MCP y la exportación headless leen el archivo directamente y siguen viendo estas palabras.',
-  redactDialogPlaceholder: 'Nombre del marcador, p. ej.: teléfono del cliente',
-  redactCancel: 'Cancelar',
-  redactInsert: 'Ocultar',
   diskChangedMsg: 'Otro programa modificó este archivo.',
   diskConflictMsg: 'Este archivo cambió en el disco; guardar sobrescribirá esos cambios.',
   diskReload: 'Recargar',
@@ -54,7 +46,7 @@ export const es = {
   inspectHint:
     'Haz clic en un elemento de la vista previa para seleccionarlo; doble clic para editar el texto',
   nodeDynamic:
-    'Este elemento fue creado por el script de la página y no existe en el código; edítalo desde el código o con IA',
+    'Este elemento fue creado por el script de la página y no tiene código fuente; edítalo en el editor de código fuente',
   nodeDynamicShort: 'generado por script',
   nodeDirty:
     'El script de la página modificó este elemento; los cambios escritos en el código pueden ser sobrescritos',
@@ -70,7 +62,6 @@ export const es = {
   openExternal: 'Enlace abierto en el navegador',
   save: 'Guardar (⌘S)',
   saveAs: 'Guardar como…',
-  aiNameFile: 'Nombrar con IA…',
   ribbonCollapse: 'Contraer la cinta de opciones',
   ribbonExpand: 'Expandir la cinta de opciones',
   ribbonGroupInsert: 'Insertar',

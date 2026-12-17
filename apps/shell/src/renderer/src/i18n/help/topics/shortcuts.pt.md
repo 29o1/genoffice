@@ -32,7 +32,7 @@ Cada editor tem as suas próprias combinações de teclas, e apenas algumas func
 
 ## Word
 
-O Word tem uma barra de menus completa, por isso as combinações de arquivo e de formatação abaixo funcionam assim que uma guia do Word tenha o foco, seja qual for o documento aberto. As combinações de edição exigem um documento carregado e editável, com o cursor no texto; não disparam enquanto escreve na caixa de pesquisa, no pedido de IA ou em qualquer outro campo.
+O Word tem uma barra de menus completa, por isso as combinações de arquivo e de formatação abaixo funcionam assim que uma guia do Word tenha o foco, seja qual for o documento aberto. As combinações de edição exigem um documento carregado e editável, com o cursor no texto; não disparam enquanto escreve na caixa de pesquisa ou em qualquer outro campo.
 
 ### Arquivo
 
@@ -227,13 +227,10 @@ Inserir nota de fim é uma divisão real entre plataformas, não uma renomeaçã
 | -------------------------------------- | ---------- | --------------- |
 | Controlar alterações                   | ⇧⌘E        | Ctrl+Shift+E    |
 | Contagem de palavras                   | —          | Ctrl+Shift+G    |
-| Revisão de texto                       | —          | F7              |
 | Atualizar o campo                      | F9 / ⌥⇧⌘U  | F9              |
 | Mostrar/ocultar códigos de campo       | ⌥F9        | Alt+F9          |
-| Dicionário de Sinônimos                | ⌃⌥⌘R / ⇧F7 | —               |
-| Ortografia e Gramática                 | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Ortografia                             | ⌥⌘L / F7   | F7              |
 | Próximo erro ortográfico               | ⌥F7        | —               |
-| Traduzir                               | ⌃⌥⌘T       | —               |
 | Alternar o código do campo selecionado | ⇧F9        | —               |
 | Bloquear campos                        | ⌘F11 / ⌘3  | —               |
 | Desbloquear campos                     | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Inserir nota de fim é uma divisão real entre plataformas, não uma renomeaçã
 | Editar Lista de Destinatários          | ⌃⇧E        | —               |
 | Concluir e Mesclar                     | ⌃⇧N        | —               |
 
-O F7 abre Ortografia e gramática no Mac, como no Word, e executa a revisão de texto com IA no Windows e no Linux; o F9 atualiza os campos. Assim que uma restrição de edição ativa Controlar alterações, já não é possível voltar a desativá-lo.
+O F7 abre Ortografia, como no Word; o F9 atualiza os campos. Assim que uma restrição de edição ativa Controlar alterações, já não é possível voltar a desativá-lo.
 
 ### Vista
 
@@ -423,7 +420,6 @@ O GenOffice Slides é um editor de apresentações ao estilo do PowerPoint. A ma
 | ------------------------------------------------------- | ------ | --------------- |
 | Novo slide                                              | ⇧⌘N    | Ctrl+M          |
 | Localizar (não enquanto edita texto em uma forma)       | ⌘F     | Ctrl+F          |
-| Anotar a seleção com IA (com formas selecionadas)       | ⌘K     | Ctrl+K          |
 | Ampliar                                                 | ⌘=     | Ctrl+=          |
 | Reduzir                                                 | ⌘-     | Ctrl+-          |
 | Tamanho real (100 %)                                    | ⌘0     | Ctrl+0          |
@@ -591,7 +587,7 @@ Apenas ativo quando está selecionada uma anotação, um carimbo, uma ocultaçã
 | Cancelar o estado mais à frente     | Escape | Escape          |
 | Confirmar a caixa de diálogo aberta | Enter  | Enter           |
 
-O Escape desfaz uma camada de cada vez — primeiro uma caixa de diálogo aberta, depois o menu de contexto de IA, um rascunho de texto, o painel de pesquisa e por fim a própria seleção. Com o cursor na caixa de pesquisa, Enter e `⇧Enter` passam para a correspondência seguinte e para a anterior, e o Escape fecha o painel; com o cursor em uma nota de texto nova, `⌘⏎` confirma-a.
+O Escape desfaz uma camada de cada vez — primeiro uma caixa de diálogo aberta, depois um rascunho de texto, o painel de pesquisa e por fim a própria seleção. Com o cursor na caixa de pesquisa, Enter e `⇧Enter` passam para a correspondência seguinte e para a anterior, e o Escape fecha o painel; com o cursor em uma nota de texto nova, `⌘⏎` confirma-a.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ Dentro do editor de código ou de um campo de formulário, as teclas de edição
 
 | Ação                                     | macOS      | Windows / Linux    |
 | ---------------------------------------- | ---------- | ------------------ |
-| Perguntar à IA sobre o elemento          | ⌘K         | Ctrl+K             |
 | Eliminar o elemento                      | ⌫ / Delete | Backspace / Delete |
 | Irmão anterior                           | ↑          | ArrowUp            |
 | Irmão seguinte                           | ↓          | ArrowDown          |

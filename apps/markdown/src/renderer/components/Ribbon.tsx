@@ -4,6 +4,7 @@ import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
 import {
   Dropdown,
+  IS_MAC_PLATFORM,
   RibbonCollapseButton,
   RibbonEdgeScroll,
   RibbonExpandButton,
@@ -14,9 +15,9 @@ import { useI18n } from '../i18n/locale'
 import { MARKDOWN_THEME_IDS, type MarkdownTheme } from '../../shared/markdown-theme'
 import type { MarkdownPageSize } from '../../shared/markdown-page'
 import type { StringKey } from '../i18n/locale'
-import { GensparkMark } from '../ai/AiPanel'
 import { uiOp, type BlockType, type ListKind, type StylableMark } from '../editor/ops'
 import { installRibbonFit } from './ribbon-fit'
+import { VIEW_MODES, type ViewMode } from '../viewMode'
 import {
   IconBullets,
   IconHr,
@@ -30,7 +31,6 @@ import {
   IconRedo,
   IconSave,
   IconSearch,
-  IconEyeOff,
   IconSourceCode,
   IconBacklinks,
   IconBlockLink,
@@ -41,6 +41,10 @@ import {
   IconTaskList,
   IconUndo,
   IconPalette,
+  IconViewRich,
+  IconViewSplit,
+  IconViewRead,
+  IconCallout,
 } from './icons'
 
 interface Props {
@@ -49,8 +53,6 @@ interface Props {
   dirty: boolean
   onSave: () => void
   onSaveAs: () => void
-  /** Ask the model for a name, then open Save As with it prefilled */
-  onNameWithAi: () => void
   onFind: () => void
   autoSave: boolean
   onToggleAutoSave: (on: boolean) => void
@@ -63,6 +65,9 @@ interface Props {
   /** the markdown source view, distinct from the .txt/.json `sourceMode` */
   sourceViewOpen: boolean
   onToggleSource: () => void
+  /** Rich / Split / Read; absent in headless renders, which then show Rich */
+  viewMode?: ViewMode
+  onViewMode?: (mode: ViewMode) => void
   outlineOpen: boolean
   onToggleOutline: () => void
   hasOutline: boolean
@@ -79,20 +84,14 @@ interface Props {
   onMarkdownTheme: (theme: MarkdownTheme) => void
   mdPageSize: MarkdownPageSize
   onMarkdownPageSize: (size: MarkdownPageSize) => void
-  aiOpen: boolean
-  onToggleAi: () => void
-  onAiPreset: (instruction: string) => void
   /**
    * A .txt/.json is edited as source, so every button that formats a block
    * document is hidden rather than left there to act on a document that does
-   * not exist. Save, find, autosave and the AI panel still apply.
+   * not exist. Save, find, and autosave still apply.
    */
   sourceMode?: boolean
   /** source mode: history lives in CodeMirror, not the TipTap editor */
   sourceHistory?: { canUndo: boolean; canRedo: boolean; undo(): void; redo(): void }
-  /** withheld spans: right-click a selection to hide it from the model */
-  redactEnabled: boolean
-  onToggleRedact: (on: boolean) => void
 }
 
 type BlockStyle = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'quote' | 'codeBlock'
@@ -125,56 +124,6 @@ const toggleStyle = (editor: Editor | null, style: StylableMark) =>
 
 const toggleList = (editor: Editor | null, list: ListKind) =>
   editor && uiOp(editor, { op: 'toggleList', target: 'selection', list })
-
-/** doc + sparkle / pen + sparkle / lines + sparkle, same glyphs as the docs ribbon */
-function AiFeatureIcon({ kind }: { kind: 'summarize' | 'polish' | 'tidy' | 'mindmap' }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      {kind === 'summarize' && (
-        <>
-          <path d="M13.875 21H6.5C5.39543 21 4.5 20.1046 4.5 19V5C4.5 3.89543 5.39543 3 6.5 3H17.5C18.6046 3 19.5 3.89543 19.5 5V13" />
-          <path d="M8 7H16" />
-          <path d="M8 10.2H14" />
-          <path d="M8 13.4H12" />
-        </>
-      )}
-      {kind === 'polish' && (
-        <>
-          <path d="M5.00012 20.7481L8.80319 20.7482L21.7482 7.80317L17.945 4L5 16.945L5.00012 20.7481Z" />
-          <path d="M15.1406 6.80469L18.9438 10.6079" />
-          <path d="M8 3L8.22106 3.59745C8.51094 4.38087 8.65589 4.77259 8.94166 5.05833C9.22743 5.34409 9.61914 5.48903 10.4026 5.77893L11 6L10.4026 6.22107C9.61914 6.51097 9.22743 6.65592 8.94166 6.94167C8.65589 7.22741 8.51094 7.61913 8.22106 8.40255L8 9L7.77894 8.40255C7.48906 7.61913 7.34411 7.22741 7.05834 6.94167C6.77257 6.65592 6.38086 6.51097 5.59743 6.22107L5 6L5.59743 5.77893C6.38086 5.48903 6.77257 5.34409 7.05834 5.05833C7.34411 4.77259 7.48906 4.38087 7.77894 3.59745L8 3Z" />
-        </>
-      )}
-      {kind === 'tidy' && (
-        <>
-          <path d="M4 5H20" />
-          <path d="M4 9H16" />
-          <path d="M4 13H11" />
-          <path d="M4 17H10" />
-        </>
-      )}
-      {kind === 'mindmap' && (
-        <>
-          <rect x="2.5" y="9.5" width="6" height="5" rx="1.5" />
-          <rect x="15.5" y="4" width="6" height="5" rx="1.5" />
-          <rect x="15.5" y="15" width="6" height="5" rx="1.5" />
-          <path d="M8.5 12h3.5M12 12V6.5h3.5M12 12v5.5h3.5" />
-        </>
-      )}
-      {kind !== 'polish' && (
-        <path d="M17 14L17.2579 14.697C17.5961 15.611 17.7652 16.068 18.0986 16.4014C18.432 16.7348 18.889 16.9039 19.803 17.2421L20.5 17.5L19.803 17.7579C18.889 18.0961 18.432 18.2652 18.0986 18.5986C17.7652 18.932 17.5961 19.389 17.2579 20.303L17 21L16.7421 20.303C16.4039 19.389 16.2348 18.932 15.9014 18.5986C15.568 18.2652 15.111 18.0961 14.197 17.7579L13.5 17.5L14.197 17.2421C15.111 16.9039 15.568 16.7348 15.9014 16.4014C16.2348 16.068 16.4039 15.611 16.7421 14.697L17 14Z" />
-      )}
-    </svg>
-  )
-}
 
 const MARKDOWN_THEME_LABELS: Record<Exclude<MarkdownTheme, 'default'>, string> = {
   'notion-light': 'Notion Light',
@@ -297,6 +246,61 @@ function PageSizePicker({
   )
 }
 
+const VIEW_MODE_LABEL: Record<ViewMode, StringKey> = {
+  rich: 'viewRich',
+  split: 'viewSplit',
+  read: 'viewRead',
+}
+
+const VIEW_MODE_ICON: Record<ViewMode, (props: { size?: number }) => ReactNode> = {
+  rich: IconViewRich,
+  split: IconViewSplit,
+  read: IconViewRead,
+}
+
+const VIEW_MODE_SHORTCUT_PREFIX = IS_MAC_PLATFORM ? '⌘⌥' : 'Ctrl+Alt+'
+
+/** Rich / Split / Read as one segmented pill (Mod+Alt+1/2/3). */
+function ViewModeToggle({
+  mode,
+  sourceViewOpen,
+  disabled,
+  onPick,
+}: {
+  mode: ViewMode
+  sourceViewOpen: boolean
+  disabled?: boolean
+  onPick: (mode: ViewMode) => void
+}) {
+  const { t } = useI18n()
+  return (
+    <div className="rb-view-seg" role="radiogroup" aria-label={t('viewModeTitle')}>
+      {VIEW_MODES.map((id, index) => {
+        const Icon = VIEW_MODE_ICON[id]
+        // the source view covers the canvas: no mode reads as current under it
+        const on = !sourceViewOpen && mode === id
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            className={`rb-view-opt${on ? ' on' : ''}`}
+            data-view-mode={id}
+            data-tip={`${t(VIEW_MODE_LABEL[id])} (${VIEW_MODE_SHORTCUT_PREFIX}${index + 1})`}
+            disabled={disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(id)}
+          >
+            <Icon size={16} />
+            <span className="rb-view-label">{t(VIEW_MODE_LABEL[id])}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function IconBtn({
   title,
   active,
@@ -331,7 +335,6 @@ export function Ribbon({
   dirty,
   onSave,
   onSaveAs,
-  onNameWithAi,
   onFind,
   autoSave,
   onToggleAutoSave,
@@ -342,6 +345,8 @@ export function Ribbon({
   onToggleFrontmatter,
   sourceViewOpen,
   onToggleSource,
+  viewMode = 'rich',
+  onViewMode,
   outlineOpen,
   onToggleOutline,
   hasOutline,
@@ -357,13 +362,8 @@ export function Ribbon({
   onMarkdownTheme,
   mdPageSize,
   onMarkdownPageSize,
-  aiOpen,
-  onToggleAi,
-  onAiPreset,
   sourceMode = false,
   sourceHistory,
-  redactEnabled,
-  onToggleRedact,
 }: Props) {
   const { t } = useI18n()
   const collapse = useRibbonCollapse('mdapp.ribbonCollapsed', {
@@ -405,11 +405,22 @@ export function Ribbon({
         bullet: e.isActive('bulletList'),
         ordered: e.isActive('orderedList'),
         task: e.isActive('taskList'),
+        alert: e.isActive('alertBlock'),
         canUndo: e.can().undo(),
         canRedo: e.can().redo(),
       }
     },
   })
+
+  // editor-shaped commands stand down while the pane hides the selection;
+  // Save As never does, and Find only while the source view hides its target
+  // Read mode leaves nothing editable to format
+  const off = disabled || sourceMode || sourceViewOpen || viewMode === 'read' || !editor || !state
+  const findOff = disabled || sourceViewOpen
+
+  useEffect(() => {
+    if (off) setLinkOpen(false)
+  }, [off])
 
   useEffect(() => {
     if (linkOpen) linkInputRef.current?.focus()
@@ -419,19 +430,14 @@ export function Ribbon({
     inside: () => [linkAnchorRef.current],
   })
 
-  // editor-shaped commands stand down while the pane hides the selection;
-  // Save As never does, and Find only while the source view hides its target
-  const off = disabled || sourceMode || sourceViewOpen || !editor || !state
-  const findOff = disabled || sourceViewOpen
-
   const openLink = () => {
-    if (!editor) return
+    if (off || !editor || !editor.isEditable) return
     setLinkUrl(String(editor.getAttributes('link').href ?? ''))
     setLinkOpen((v) => !v)
   }
 
   const applyLink = () => {
-    if (!editor) return
+    if (!editor || !editor.isEditable) return
     uiOp(editor, { op: 'setLink', target: 'selection', href: linkUrl.trim() || null })
     setLinkOpen(false)
   }
@@ -439,24 +445,6 @@ export function Ribbon({
   // 20px inline-row rendering, same as the docs toolbar these icons come from
   // (pinned stroke paints 1.5px at this size per the suite-wide icon rules)
   const ICON = 20
-
-  // polish/tidy act on the selection when one exists (read at click time; the
-  // mousedown preventDefault below keeps the selection alive); summarize stays whole-doc
-  const hasSelection = () => !(editor?.state.selection.empty ?? true)
-  const aiPresets = [
-    { kind: 'summarize', btn: 'aiSummarizeBtn', prompt: () => t('aiSummarizePrompt') },
-    {
-      kind: 'polish',
-      btn: 'aiPolishBtn',
-      prompt: () => t(hasSelection() ? 'aiPolishSelectionPrompt' : 'aiPolishPrompt'),
-    },
-    {
-      kind: 'tidy',
-      btn: 'aiTidyBtn',
-      prompt: () => t(hasSelection() ? 'aiTidySelectionPrompt' : 'aiTidyPrompt'),
-    },
-    { kind: 'mindmap', btn: 'aiMindMapBtn', prompt: () => t('aiMindMapPrompt') },
-  ] as const
 
   return (
     <div className={`ribbon ${collapse.rootClass}`} ref={collapse.rootRef}>
@@ -483,17 +471,6 @@ export function Ribbon({
           onClick={onSaveAs}
         >
           {t('saveAs')}
-        </button>
-        <button
-          type="button"
-          className="qa-btn qa-name-with-ai"
-          data-tip={t('aiNameFile')}
-          aria-label={t('aiNameFile')}
-          disabled={off}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={onNameWithAi}
-        >
-          {t('aiNameFile')}
         </button>
         <button
           type="button"
@@ -545,44 +522,6 @@ export function Ribbon({
       </div>
 
       <div className="ribbon-body" data-ribbon-body="">
-        <div className="ribbon-group">
-          <div className="ribbon-group-items">
-            <button
-              type="button"
-              className={`rb-big ai-entry${aiOpen ? ' active' : ''}`}
-              data-tip={t('aiOpenAssistant')}
-              disabled={disabled}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={onToggleAi}
-            >
-              <span className="rb-big-icon">
-                <GensparkMark size={26} />
-              </span>
-              <span>Genspark AI</span>
-            </button>
-            {aiPresets.map(({ kind, btn, prompt }) => (
-              <button
-                key={kind}
-                type="button"
-                className="rb-big ai-entry"
-                data-tip={t(btn)}
-                disabled={off || state?.empty}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onAiPreset(prompt())}
-              >
-                <span className="rb-big-icon">
-                  <span className="ai-feature-icon" aria-hidden="true">
-                    <AiFeatureIcon kind={kind} />
-                  </span>
-                </span>
-                <span>{t(btn)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="rb-sep" />
-
         {!sourceMode && (
           <div className="ribbon-group">
             <div className="ribbon-group-items">
@@ -649,7 +588,7 @@ export function Ribbon({
                 <IconBtn title={t('link')} active={state?.link} disabled={off} onClick={openLink}>
                   <IconLink size={ICON} />
                 </IconBtn>
-                {linkOpen && (
+                {linkOpen && !off && (
                   <span className="rb-link-pop" onMouseDown={(e) => e.stopPropagation()}>
                     <input
                       ref={linkInputRef}
@@ -726,7 +665,7 @@ export function Ribbon({
               >
                 <IconPicture size={ICON} />
               </IconBtn>
-              <IconBtn title={t('imageHostTitle')} onClick={onImageHost}>
+              <IconBtn title={t('imageHostTitle')} disabled={disabled} onClick={onImageHost}>
                 <IconCloudUpload size={ICON} />
               </IconBtn>
               <IconBtn
@@ -738,11 +677,37 @@ export function Ribbon({
               >
                 <IconHr size={ICON} />
               </IconBtn>
+              <IconBtn
+                title={t('insertCallout')}
+                active={state?.alert}
+                disabled={off}
+                onClick={() =>
+                  editor &&
+                  (state?.alert
+                    ? editor.chain().focus().unsetAlert().run()
+                    : editor.chain().focus().setAlert('note').run())
+                }
+              >
+                <IconCallout size={ICON} />
+              </IconBtn>
             </div>
           </div>
         )}
 
         <div className="rb-spacer" />
+
+        {!sourceMode && onViewMode && (
+          <div className="ribbon-group rb-view-group">
+            <div className="ribbon-group-items">
+              <ViewModeToggle
+                mode={viewMode}
+                sourceViewOpen={sourceViewOpen}
+                disabled={disabled}
+                onPick={onViewMode}
+              />
+            </div>
+          </div>
+        )}
 
         <div className="ribbon-group">
           <div className="ribbon-group-items">
@@ -819,16 +784,6 @@ export function Ribbon({
             >
               <IconSpellcheck size={ICON} />
             </IconBtn>
-            {!sourceMode && (
-              <IconBtn
-                title={t('redactEnable')}
-                active={redactEnabled}
-                disabled={disabled}
-                onClick={() => onToggleRedact(!redactEnabled)}
-              >
-                <IconEyeOff size={ICON} />
-              </IconBtn>
-            )}
           </div>
         </div>
       </div>

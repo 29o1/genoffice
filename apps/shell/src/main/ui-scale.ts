@@ -22,11 +22,11 @@
  * scales the pixels, so a scaled-up surface needs proportionally more room and
  * shows fewer items inside a window that stays the same size. Surfaces that do
  * not reflow clip instead of shrinking: at 175/200% the ribbon fits fewer items
- * and scrolls, the AI panel scrolls vertically, and Univer's formula bar and
- * sheet tabs keep rendering at 100%. Until those reflow, the presets stop at
- * 150% — the largest step every surface holds without clipping — and the higher
- * steps (plus Docs/Slides/PDF/Markdown/HTML chrome, which follow in a part 2)
- * wait for that work rather than shipping a setting that breaks the layout.
+ * and scrolls, and Univer's formula bar and sheet tabs keep rendering at 100%.
+ * Until those reflow, the presets stop at 150% — the largest step every surface
+ * holds without clipping — and the higher steps (plus Docs/Slides/PDF/Markdown/
+ * HTML chrome, which follow in a part 2) wait for that work rather than
+ * shipping a setting that breaks the layout.
  */
 import { webContents } from 'electron'
 
@@ -39,9 +39,9 @@ export const UI_SCALE_KEY = 'uiScale'
  * Presets offered by the View menu.
  *
  * Capped at 150% on purpose: `zoom` scales pixels without giving the layout
- * more room, and past 150% surfaces that do not reflow (the ribbon, the AI
- * panel, Univer's formula bar and sheet tabs) clip instead of shrinking. The
- * higher steps land with the chrome reflow, not before it.
+ * more room, and past 150% surfaces that do not reflow (the ribbon, Univer's
+ * formula bar and sheet tabs) clip instead of shrinking. The higher steps land
+ * with the chrome reflow, not before it.
  *
  * The 80% and 90% steps go the other way: a smaller chrome fits more of a wide
  * ribbon into the same window, so fewer commands spill into horizontal scroll.

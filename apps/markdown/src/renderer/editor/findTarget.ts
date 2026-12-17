@@ -52,6 +52,7 @@ export function tiptapFindTarget(editor: Editor): FindTarget {
       el?.scrollIntoView({ block: 'center' })
     },
     replaceOne(index, replacement) {
+      if (!editor.isEditable) return
       const m = ranges[index]
       if (!m) return
       editor.commands.command(({ tr }) => {
@@ -60,6 +61,7 @@ export function tiptapFindTarget(editor: Editor): FindTarget {
       })
     },
     replaceAll(replacement) {
+      if (!editor.isEditable) return
       if (ranges.length === 0) return
       const all = [...ranges].reverse()
       editor.commands.command(({ tr }) => {

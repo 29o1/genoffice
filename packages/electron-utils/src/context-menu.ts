@@ -1,4 +1,4 @@
-/// Native right-click menu for surfaces without a self-drawn one (AI panel,
+/// Native right-click menu for surfaces without a self-drawn one (panels,
 /// inputs, chrome). Renderer-drawn menus call preventDefault() on the DOM
 /// contextmenu event, which suppresses this webContents event entirely
 /// (verified on Electron 41), so the two never stack.

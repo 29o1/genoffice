@@ -21,7 +21,7 @@ const ILLEGAL_NAME_CHARS = /[/\\:*?"<>|]/g
 
 /**
  * One directory segment of a created note's path, safe to join on every
- * supported filesystem. The same replacement the AI auto-naming save path
+ * supported filesystem. The same replacement the named first-save path
  * uses, plus a trimmed tail: Windows refuses names that end in a dot or a
  * space, and `Note.` + `.md` would spell a double dot.
  */

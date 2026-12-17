@@ -321,9 +321,9 @@ async function audit(
 const PROMPT_STAGES = ['style', 'outline', 'page', 'repair'] as const
 
 /**
- * The system and user text of one generation request, built by the functions
- * the app's AI panel calls, so a request assembled outside the app (a training
- * sample, an evaluation run) is the one a model gets in production.
+ * The system and user text of one generation request, assembled from the
+ * shared pipeline prompt builders so a request produced outside the app (a
+ * training sample, an evaluation run) matches the prompt used in production.
  */
 async function prompt(
   file: string | undefined,

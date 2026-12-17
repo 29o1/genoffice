@@ -50,12 +50,17 @@ html[data-markdown-theme='notion-light'] .editor-scroll {
 
 html[data-markdown-theme='notion-light'] .doc-editor {
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji';
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, var(--ui-cjk), sans-serif,
+    'Apple Color Emoji';
   line-height: 1.6;
 }
 
-html[data-markdown-theme='notion-light'] .doc-editor h1 {
+html[data-markdown-theme='notion-light'] .doc-editor h1,
+html[data-markdown-theme='notion-light'] .doc-editor h2 {
   border-bottom: none;
+}
+
+html[data-markdown-theme='notion-light'] .doc-editor h1 {
   font-size: 1.875em;
 }
 
@@ -69,6 +74,7 @@ html[data-markdown-theme='notion-light'] .doc-editor blockquote {
   background: var(--mdt-quote-bg);
   border-radius: 3px;
   color: var(--mdt-quote-text);
+  padding: 0.55em 1em;
 }
 
 /* ---- Notion Dark (MIT reference: adrian-fuertes/typora-notion-theme) ---- */
@@ -84,10 +90,10 @@ html[data-markdown-theme='notion-dark'] .doc-page {
   --md-paper-light: #2f3437;
   --text: #ebebeb;
   --text-primary: #ebebeb;
-  --text-secondary: #9b9a97;
-  --text-muted: #9b9a97;
-  --text-tertiary: #9b9a97;
-  --text-dim: #9b9a97;
+  --text-secondary: #a5a4a1;
+  --text-muted: #a5a4a1;
+  --text-tertiary: #a5a4a1;
+  --text-dim: #a5a4a1;
   --border: #3f4447;
   --border-strong: #4b5053;
   --border-subtle: #3a3e41;
@@ -110,12 +116,17 @@ html[data-markdown-theme='notion-dark'] .editor-scroll {
 
 html[data-markdown-theme='notion-dark'] .doc-editor {
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji';
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, var(--ui-cjk), sans-serif,
+    'Apple Color Emoji';
   line-height: 1.6;
 }
 
-html[data-markdown-theme='notion-dark'] .doc-editor h1 {
+html[data-markdown-theme='notion-dark'] .doc-editor h1,
+html[data-markdown-theme='notion-dark'] .doc-editor h2 {
   border-bottom: none;
+}
+
+html[data-markdown-theme='notion-dark'] .doc-editor h1 {
   font-size: 1.875em;
 }
 
@@ -129,6 +140,7 @@ html[data-markdown-theme='notion-dark'] .doc-editor blockquote {
   background: var(--mdt-quote-bg);
   border-radius: 3px;
   color: var(--mdt-quote-text);
+  padding: 0.55em 1em;
 }
 
 /* ---- Drake Dark (MIT reference: liangjingkanji/DrakeTyporaTheme) ---- */
@@ -191,20 +203,27 @@ html[data-markdown-theme='drake-dark'] .doc-editor h2 {
 html[data-markdown-theme='drake-dark'] .doc-editor blockquote {
   border-left: 3px solid var(--mdt-quote-border);
   background: var(--mdt-quote-bg);
+  border-radius: 4px;
   color: var(--mdt-quote-text);
+  padding: 0.55em 1em;
 }
 
-html[data-markdown-theme='drake-dark'] .doc-editor code {
+html[data-markdown-theme='drake-dark'] .doc-editor :not(pre) > code {
   color: var(--mdt-inline-code-text);
+}
+
+html[data-markdown-theme='drake-dark'] .doc-editor pre code {
+  color: var(--mdt-code-fence-text);
 }
 
 /* ---- Blubook (Apache-2.0 reference: FishionYu/typora-blubook-theme) ----
    light paper with the signature deep-blue code fences and the blue spine on
    the quote's left edge */
 html[data-markdown-theme='blubook'] {
+  --mdt-canvas: #eef1f5;
   --mdt-quote-border: #3884fe;
   --mdt-quote-bg: #f5f7f9;
-  --mdt-quote-text: #827676;
+  --mdt-quote-text: #6f6464;
   --mdt-code-fence-bg: #183055;
   --mdt-code-fence-text: #f8f8f2;
 }
@@ -225,13 +244,17 @@ html[data-markdown-theme='blubook'] .doc-page {
   --bg-content: #f5f7f9;
   --hover: #f0f3f6;
   --accent: #3884fe;
-  --md-link: #3884fe;
+  --md-link: #1f63d0;
   --md-code-bg: var(--mdt-code-fence-bg);
   --md-code-inline-bg: #f5f7f9;
   --md-table-header-bg: #f5f7f9;
   --md-selection: rgb(56 132 254 / 18%);
   --md-text-selection: rgb(56 132 254 / 22%);
   color-scheme: light;
+}
+
+html[data-markdown-theme='blubook'] .editor-scroll {
+  background: var(--mdt-canvas);
 }
 
 html[data-markdown-theme='blubook'] .doc-editor blockquote {
@@ -346,7 +369,7 @@ html[data-markdown-theme='newsprint'] .editor-scroll {
 }
 
 html[data-markdown-theme='newsprint'] .doc-editor {
-  font-family: Georgia, 'PT Serif', 'Songti SC', 'SimSun', 'Times New Roman', serif;
+  font-family: Georgia, 'PT Serif', var(--ui-cjk-serif), 'Times New Roman', serif;
 }
 
 html[data-markdown-theme='newsprint'] .doc-editor h1,
@@ -355,7 +378,7 @@ html[data-markdown-theme='newsprint'] .doc-editor h3,
 html[data-markdown-theme='newsprint'] .doc-editor h4,
 html[data-markdown-theme='newsprint'] .doc-editor code,
 html[data-markdown-theme='newsprint'] .doc-editor pre {
-  font-family: Georgia, 'PT Serif', 'Songti SC', 'SimSun', 'Times New Roman', serif;
+  font-family: Georgia, 'PT Serif', var(--ui-cjk-serif), 'Times New Roman', serif;
 }
 
 /* the broad ink rule of the newsprint quote */

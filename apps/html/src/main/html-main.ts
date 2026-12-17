@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { mkdtemp, open, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
@@ -33,12 +33,8 @@ import {
   readBodyCapped,
   printHtmlDocument,
   type PrintDialogOutcome,
-  isBesideDocument,
-  sharedPathGrants,
 } from '@genoffice/electron-utils'
 import { createI18n, getUiLang } from '@genoffice/i18n'
-import { generateImageTool, documentMediaRoots } from '@genoffice/ai-search'
-import { parseFileToText } from '@genoffice/file-parse'
 import { convertHtmlToDocx } from '../../../../packages/html2docx/src'
 import { atomicWriteFile } from './atomic-write'
 import {
@@ -68,19 +64,14 @@ import {
 } from './asset-mime'
 import { buildPreviewDocument } from './preview-document'
 import { inlineImagesForSingleFile, singleFileExportBaseName } from './single-file-html'
-import { registerHtmlAiSearchIpc } from './ai-search-ipc'
 import {
   assetBaseHref,
   previewUrlFor,
   registerPrivilegedSchemes,
   registerPreviewProtocol,
 } from './preview-protocol'
-import { ATTACHMENT_IMAGE_EXTS, HTML_CHANNELS } from '../shared/ipc'
+import { HTML_CHANNELS } from '../shared/ipc'
 import type {
-  AttachmentAddResult,
-  AttachmentImageResult,
-  AttachmentMeta,
-  AttachmentReadResult,
   ExportDocxRequest,
   ExportHtmlRequest,
   ExportFormat,
@@ -693,155 +684,6 @@ type DlgKey =
   | 'errNotImage'
 const tm = (key: DlgKey, vars?: Record<string, string | number>) => tDlg(getUiLang(), key, vars)
 
-// ---- chat attachments: local files parsed for the agent (same contract as the docs panel) ----
-
-const ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024
-const TEXT_EXTS = new Set([
-  'txt',
-  'md',
-  'markdown',
-  'csv',
-  'tsv',
-  'json',
-  'yaml',
-  'yml',
-  'xml',
-  'html',
-  'htm',
-  'log',
-  'js',
-  'ts',
-  'tsx',
-  'jsx',
-  'py',
-  'java',
-  'c',
-  'h',
-  'cpp',
-  'go',
-  'rs',
-  'rb',
-  'sh',
-  'sql',
-  'css',
-])
-/** office/pdf formats get text extracted via @genoffice/file-parse; images skip extraction and go multimodal */
-const ATTACHMENT_EXTS = new Set([
-  ...TEXT_EXTS,
-  'doc',
-  'docx',
-  'pdf',
-  'pptx',
-  'ppt',
-  'xlsx',
-  'xlsm',
-  'xls',
-  ...ATTACHMENT_IMAGE_EXTS,
-])
-const ATTACHMENT_IMAGE_MIME: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-}
-const ATTACHMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
-
-/** extracted text cache keyed by path; invalidated by mtime+size */
-const attachmentTextCache = new Map<string, { stamp: string; text: string }>()
-
-function statAttachment(filePath: string): { meta?: AttachmentMeta; error?: string } {
-  const name = basename(filePath)
-  const ext = name.split('.').pop()?.toLowerCase() ?? ''
-  if (!ATTACHMENT_EXTS.has(ext)) return { error: `${name}: ${tm('errUnsupportedExt', { ext })}` }
-  try {
-    const stat = statSync(filePath)
-    if (!stat.isFile()) return { error: `${name}: ${tm('errNotFile')}` }
-    if (stat.size > ATTACHMENT_MAX_BYTES) {
-      return {
-        error: `${name}: ${tm('errTooLarge', { mb: Math.round(ATTACHMENT_MAX_BYTES / 1024 / 1024) })}`,
-      }
-    }
-    if (ATTACHMENT_IMAGE_EXTS.has(ext) && stat.size > ATTACHMENT_IMAGE_MAX_BYTES) {
-      return { error: `${name}: ${tm('errImageTooLarge')}` }
-    }
-    return { meta: { path: filePath, name, ext, sizeBytes: stat.size } }
-  } catch {
-    return { error: `${name}: ${tm('errUnreadable')}` }
-  }
-}
-
-function collectAttachments(paths: string[]): AttachmentAddResult {
-  const accepted: AttachmentMeta[] = []
-  const rejected: string[] = []
-  for (const p of paths) {
-    const { meta, error } = statAttachment(p)
-    if (meta) accepted.push(meta)
-    else if (error) rejected.push(error)
-  }
-  return { accepted, rejected }
-}
-
-let pastedImageSeq = 0
-let pastedDirPruned = false
-
-/** drop pasted-image temp files older than 7 days (once per app run) */
-function prunePastedImages(dir: string): void {
-  if (pastedDirPruned) return
-  pastedDirPruned = true
-  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
-  try {
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name)
-      try {
-        if (statSync(p).mtimeMs < cutoff) unlinkSync(p)
-      } catch {
-        // another tab may have removed it already
-      }
-    }
-  } catch {
-    // directory may not exist yet
-  }
-}
-
-/** clipboard-pasted image bytes → temp file (shared with the docs panel), null for non-images or empty data */
-function savePastedImage(data: unknown, ext: unknown): string | null {
-  const cleanExt = typeof ext === 'string' ? ext.toLowerCase() : ''
-  if (!ATTACHMENT_IMAGE_EXTS.has(cleanExt)) return null
-  const bytes =
-    data instanceof ArrayBuffer
-      ? Buffer.from(data)
-      : ArrayBuffer.isView(data)
-        ? Buffer.from(data.buffer, data.byteOffset, data.byteLength)
-        : null
-  if (!bytes || bytes.byteLength === 0) return null
-  const dir = join(app.getPath('temp'), 'genoffice-pasted')
-  mkdirSync(dir, { recursive: true })
-  prunePastedImages(dir)
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
-  const filePath = join(dir, `pasted-${stamp}-${++pastedImageSeq}.${cleanExt}`)
-  writeFileSync(filePath, bytes)
-  return filePath
-}
-
-async function extractAttachmentText(filePath: string): Promise<string> {
-  const stat = statSync(filePath)
-  const stamp = `${stat.mtimeMs}:${stat.size}`
-  const cached = attachmentTextCache.get(filePath)
-  if (cached && cached.stamp === stamp) return cached.text
-  if (stat.size > ATTACHMENT_MAX_BYTES) throw new Error(tm('errFileTooLarge'))
-  const parsed = await parseFileToText(filePath)
-  if (!parsed.ok || parsed.kind !== 'text' || parsed.text == null) {
-    throw new Error(parsed.error ?? tm('errParseFailed'))
-  }
-  attachmentTextCache.set(filePath, { stamp, text: parsed.text })
-  if (attachmentTextCache.size > 8) {
-    const oldest = attachmentTextCache.keys().next().value
-    if (oldest) attachmentTextCache.delete(oldest)
-  }
-  return parsed.text
-}
-
 interface RuntimePaths {
   preloadPath: string
   rendererUrl?: string
@@ -883,16 +725,6 @@ const diskWatcherByWc = new Map<number, DocumentDiskWatcher>()
 /** Unsaved-changes flags mirrored from the renderer; drives the save prompt before closing a tab/window */
 const dirtyByWc = new Set<number>()
 
-/** Attachment reads verify against what this view's user put in front of the
- *  app: dialog picks, OS drops and clipboard file pastes land in the shared
- *  grant ledger, and files sitting beside the open document are its own
- *  neighbors. Everything else is refused — without this the extension
- *  whitelist was the only bar between a compromised renderer and arbitrary
- *  file reads. */
-function canReadAttachment(wcId: number, filePath: string): boolean {
-  const docPath = savePathByWc.get(wcId) ?? openPathByWc.get(wcId)
-  return sharedPathGrants().has(wcId, filePath) || isBesideDocument(docPath, filePath)
-}
 /** Latest buffer text pushed by each renderer; served by html-preview:// to the preview iframe */
 const previewTextByWc = new Map<number, string>()
 const previewBytesCacheByWc = new Map<number, { baseHref: string | null; bytes: Buffer }>()
@@ -1567,94 +1399,6 @@ function registerHtmlIpc(): void {
     },
   )
 
-  ipcMain.handle(HTML_CHANNELS.filesPick, async (e): Promise<AttachmentAddResult | null> => {
-    const win =
-      BrowserWindow.fromWebContents(e.sender) ?? BrowserWindow.getFocusedWindow() ?? undefined
-    const picked = await showOpenDialogWithMemory(dialog, win, {
-      title: tm('dlgAddAttachment'),
-      filters: [
-        { name: tm('filterSupported'), extensions: [...ATTACHMENT_EXTS] },
-        { name: tm('filterAll'), extensions: ['*'] },
-      ],
-      properties: ['openFile', 'multiSelections'],
-    })
-    if (picked.canceled || picked.filePaths.length === 0) return null
-    sharedPathGrants().grant(e.sender.id, picked.filePaths)
-    return collectAttachments(picked.filePaths)
-  })
-
-  ipcMain.handle(HTML_CHANNELS.filesAdd, (_e, paths: unknown) => {
-    // panel drops and clipboard file pastes are recorded by the preload
-    // bridge before this runs, so the ledger already holds every path a
-    // real drop carried; minting a grant for renderer-named paths here
-    // would let a compromised renderer read whatever it names
-    const strings = Array.isArray(paths) ? paths.filter((p) => typeof p === 'string') : []
-    return collectAttachments(strings)
-  })
-
-  ipcMain.handle(
-    HTML_CHANNELS.filesAddPastedImage,
-    (e, data: unknown, ext: unknown): AttachmentAddResult => {
-      const filePath = savePastedImage(data, ext)
-      if (filePath) sharedPathGrants().grant(e.sender.id, [filePath])
-      return filePath
-        ? collectAttachments([filePath])
-        : { accepted: [], rejected: [tm('errNotImage')] }
-    },
-  )
-
-  ipcMain.handle(
-    HTML_CHANNELS.filesRead,
-    async (
-      e,
-      filePath: string,
-      offset: number,
-      maxChars: number,
-    ): Promise<AttachmentReadResult> => {
-      if (!canReadAttachment(e.sender.id, filePath))
-        return { ok: false, error: 'html: path not granted to this view' }
-      const name = basename(filePath)
-      const ext = name.split('.').pop()?.toLowerCase() ?? ''
-      if (!ATTACHMENT_EXTS.has(ext)) return { ok: false, error: tm('errUnsupportedExt', { ext }) }
-      if (ATTACHMENT_IMAGE_EXTS.has(ext)) return { ok: false, error: tm('errImageNoText') }
-      try {
-        const text = await extractAttachmentText(filePath)
-        const start = Math.max(0, Math.floor(offset) || 0)
-        const size = Math.min(Math.max(1, Math.floor(maxChars) || 1), 48_000)
-        return {
-          ok: true,
-          name,
-          totalChars: text.length,
-          offset: start,
-          text: text.slice(start, start + size),
-        }
-      } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : String(err) }
-      }
-    },
-  )
-
-  ipcMain.handle(
-    HTML_CHANNELS.filesReadImage,
-    async (e, filePath: string): Promise<AttachmentImageResult> => {
-      if (!canReadAttachment(e.sender.id, filePath))
-        return { ok: false, error: 'html: path not granted to this view' }
-      const name = basename(filePath)
-      const ext = name.split('.').pop()?.toLowerCase() ?? ''
-      const mime = ATTACHMENT_IMAGE_MIME[ext]
-      if (!mime) return { ok: false, error: `${name}: ${tm('errNotImage')}` }
-      try {
-        const info = await stat(filePath)
-        if (info.size > ATTACHMENT_IMAGE_MAX_BYTES) {
-          return { ok: false, error: `${name}: ${tm('errImageTooLarge')}` }
-        }
-        return { ok: true, base64: (await readFile(filePath)).toString('base64'), mime }
-      } catch {
-        return { ok: false, error: `${name}: ${tm('errUnreadable')}` }
-      }
-    },
-  )
-
   ipcMain.handle(HTML_CHANNELS.pickImage, async (e): Promise<string | null> => {
     const docPath = savePathByWc.get(e.sender.id)
     if (!docPath) return null
@@ -1681,26 +1425,6 @@ function registerHtmlIpc(): void {
       if (!['png', 'jpg', 'jpeg', 'gif'].includes(ext)) return null
       return writeImageIntoOwnedAssets(docPath, `image.${ext}`, Buffer.from(data.base64, 'base64'))
     },
-  )
-
-  // html-owned (like docs:ai-generate-image): the shared ai:* handlers are
-  // shell-registered, but image generation is gated per app
-  ipcMain.handle(
-    HTML_CHANNELS.aiGenerateImage,
-    (e, op: { prompt?: unknown; aspectRatio?: unknown }) =>
-      generateImageTool(
-        join(app.getPath('userData'), 'ai-settings.json'),
-        {
-          prompt: String(op?.prompt ?? ''),
-          aspectRatio: op?.aspectRatio ? String(op.aspectRatio) : undefined,
-        },
-        {
-          mediaRoots: documentMediaRoots(
-            htmlFilePath(e.sender.id),
-            join(app.getPath('temp'), 'genoffice-pasted'),
-          ),
-        },
-      ),
   )
 
   const MIME_BY_EXT: Record<string, ImageData['mime']> = {
@@ -2091,8 +1815,6 @@ export function startHtmlStandalone(): void {
   void app.whenReady().then(() => {
     installRendererProtocol({ html: join(__dirname, '../renderer') })
     registerHtmlIpc()
-    // shell mode leaves the shared ai:* search channels to docs-main registerAiIpc
-    registerHtmlAiSearchIpc()
     const win = new BrowserWindow({
       width: 1200,
       height: 850,

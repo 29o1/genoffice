@@ -18,7 +18,7 @@ import {
   ungroup,
   withGroups,
 } from '../renderer/arrange'
-import { tidied } from '../renderer/ai/diagram-layout'
+import { tidied } from '../renderer/layout/diagram-layout'
 import {
   arrowThrough,
   centerOf,

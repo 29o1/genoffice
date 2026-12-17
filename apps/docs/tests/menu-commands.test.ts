@@ -15,8 +15,7 @@ import {
   type CommandHost,
 } from '../src/renderer/commands/menu-commands'
 import { setActiveSubEditor } from '../src/renderer/editor/active-editor'
-import { editorExtensions, textboxSubExtensions } from '../src/renderer/editor/extensions'
-import { grammarState, setGrammarFindings } from '../src/renderer/editor/grammar-marks'
+import { editorExtensions } from '../src/renderer/editor/extensions'
 import { ignoredOnce } from '../src/renderer/editor/spell-menu'
 import { autocorrectLists } from '../src/renderer/autocorrect-pref'
 import { hfHasPageField } from '../src/renderer/editor/hf-dom'
@@ -41,7 +40,6 @@ function makeHost(over: Partial<CommandHost> = {}): CommandHost {
     openFile: vi.fn(),
     openRecent: vi.fn(),
     save: vi.fn(),
-    nameWithAi: vi.fn(),
     exportPdf: vi.fn(),
     exportHtml: vi.fn(),
     exportMarkdown: vi.fn(),
@@ -50,7 +48,6 @@ function makeHost(over: Partial<CommandHost> = {}): CommandHost {
     stepZoom: vi.fn(),
     setZoom: vi.fn(),
     zoomFit: vi.fn(),
-    toggleAi: vi.fn(),
     toggleDark: vi.fn(),
     toggleMarks: vi.fn(),
     toggleStylesPane: vi.fn(),
@@ -64,7 +61,6 @@ function makeHost(over: Partial<CommandHost> = {}): CommandHost {
     modifyListStyle: vi.fn(),
     deleteListStyle: vi.fn(),
     applyStyle: vi.fn(),
-    aiPreset: vi.fn(),
     openDialog: vi.fn(),
     openChartDialog: vi.fn(),
     openTableDialog: vi.fn(),
@@ -74,9 +70,7 @@ function makeHost(over: Partial<CommandHost> = {}): CommandHost {
     labelMainDocument: false,
     pagesOf: vi.fn(() => null),
     checkSpelling: vi.fn(),
-    thesaurus: vi.fn(),
     applyHeadingLevel: vi.fn(),
-    translate: vi.fn(),
     pickMergeDataSource: vi.fn(),
     toggleMergePreview: vi.fn(),
     hasMergeSource: false,
@@ -186,7 +180,6 @@ function makeHost(over: Partial<CommandHost> = {}): CommandHost {
       revisionDisplay: 'all',
       toggleSpellcheck: vi.fn(),
       resetIgnoredWords: vi.fn(),
-      toggleGrammarMarks: vi.fn(),
       deleteComment: vi.fn(),
       openHighlightChanges: vi.fn(),
       resolveComment: vi.fn(),
@@ -225,7 +218,6 @@ function makeHost(over: Partial<CommandHost> = {}): CommandHost {
     insertBlankPage: vi.fn(),
     newComment: vi.fn(),
     wordCount: vi.fn(),
-    aiProofread: vi.fn(),
     toggleTableGridlines: vi.fn(),
     tableSectionWidthPx: 600,
     notInTable: vi.fn(),
@@ -240,7 +232,6 @@ const ROUTES: [ActionCommandId, string | undefined, keyof CommandHost, unknown[]
   ['open-path', '/tmp/a.docx', 'openRecent', ['/tmp/a.docx']],
   ['save', undefined, 'save', [false]],
   ['save-as', undefined, 'save', [true]],
-  ['name-with-ai', undefined, 'nameWithAi', []],
   ['zoom-in', undefined, 'stepZoom', [1]],
   ['zoom-out', undefined, 'stepZoom', [-1]],
   ['zoom-100', undefined, 'setZoom', [100]],
@@ -248,14 +239,12 @@ const ROUTES: [ActionCommandId, string | undefined, keyof CommandHost, unknown[]
   ['zoom-page-width', undefined, 'zoomFit', ['width']],
   ['zoom-whole-page', undefined, 'zoomFit', ['page']],
   ['zoom-multi-page', undefined, 'zoomFit', ['multi']],
-  ['toggle-ai', undefined, 'toggleAi', []],
   ['toggle-dark', undefined, 'toggleDark', []],
   ['show-marks', undefined, 'toggleMarks', []],
   ['list-dialog', 'number', 'openListDialog', ['number', undefined]],
   ['list-dialog', 'bullet#2', 'openListDialog', ['bullet', 2]],
   ['list-dialog', 'style', 'openListDialog', ['style', undefined]],
   ['list-dialog', 'styleModify#1ai', 'openListDialog', ['styleModify', undefined, '1ai']],
-  ['ai-preset', 'Summarize this', 'aiPreset', ['Summarize this']],
   ['styles-pane', undefined, 'toggleStylesPane', []],
   ['font-dialog', undefined, 'openDialog', ['font']],
   ['paragraph-dialog', undefined, 'openDialog', ['paragraph']],
@@ -272,7 +261,6 @@ const ROUTES: [ActionCommandId, string | undefined, keyof CommandHost, unknown[]
   ['export-images', undefined, 'exportImages', []],
   ['print', undefined, 'printDoc', []],
   ['word-count', undefined, 'wordCount', []],
-  ['ai-proofread', undefined, 'aiProofread', []],
   ['table-gridlines', undefined, 'toggleTableGridlines', []],
 ]
 
@@ -308,7 +296,6 @@ const NEEDS_DOC: ActionCommandId[] = [
   'goto',
   'print',
   'word-count',
-  'ai-proofread',
 ]
 
 describe('menu command handlers', () => {
@@ -366,76 +353,6 @@ describe('menu command handlers', () => {
       runMenuCommand(host, mark)
       expect(editor.isActive(mark)).toBe(true)
     }
-    editor.destroy()
-  })
-
-  it('the grammar commands of the right-click menu replace, ignore and open the dialog at the finding', () => {
-    const editor = makeEditor()
-    const finding = {
-      id: 'g-test',
-      from: 1,
-      to: 6,
-      quote: 'plain',
-      message: 'wrong',
-      suggestions: ['simple'],
-      key: 'k',
-    }
-    setGrammarFindings(editor, [finding])
-    const host = makeHost({ editor })
-    runMenuCommand(host, 'grammar-dialog', 'g-test')
-    expect(host.checkSpelling).toHaveBeenLastCalledWith('g-test')
-    runMenuCommand(host, 'grammar-replace', JSON.stringify({ id: 'g-test', text: 'simple' }))
-    expect(editor.getText()).toBe('simple paragraph')
-    expect(grammarState(editor.state)!.findings).toHaveLength(0)
-    editor.commands.undo()
-    expect(editor.getText()).toBe('plain paragraph')
-
-    setGrammarFindings(editor, [finding])
-    runMenuCommand(host, 'grammar-ignore', 'g-test')
-    expect(grammarState(editor.state)!.findings).toHaveLength(0)
-    expect(grammarState(editor.state)!.ignored.has('k')).toBe(true)
-    expect(editor.getText()).toBe('plain paragraph')
-
-    // a finding of a header, footer or text box is changed and ignored in the editor that holds it
-    const element = document.createElement('div')
-    document.body.append(element)
-    const story = new Editor({
-      element,
-      extensions: textboxSubExtensions,
-      content: {
-        type: 'doc',
-        content: [{ type: 'docParagraph', content: [{ type: 'text', text: 'plain box' }] }],
-      },
-    })
-    setGrammarFindings(story, [{ ...finding, id: 'g-story' }])
-    runMenuCommand(host, 'grammar-replace', JSON.stringify({ id: 'g-story', text: 'simple' }))
-    expect(story.getText()).toBe('simple box')
-    expect(editor.getText()).toBe('plain paragraph')
-    setGrammarFindings(story, [{ ...finding, id: 'g-story', quote: 'simpl', key: 'k2' }])
-    runMenuCommand(host, 'grammar-ignore', 'g-story')
-    expect(grammarState(story.state)!.ignored.has('k2')).toBe(true)
-    expect(grammarState(editor.state)!.ignored.has('k2')).toBe(false)
-    story.destroy()
-    element.remove()
-    editor.destroy()
-  })
-
-  it('a synonym pick replaces the selected word and keeps its formatting', () => {
-    const editor = makeEditor()
-    editor.chain().setTextSelection({ from: 1, to: 6 }).setMark('bold').run()
-    runMenuCommand(makeHost({ editor }), 'synonym-replace', 'simple')
-    expect(editor.getText()).toBe('simple paragraph')
-    expect(editor.state.doc.nodeAt(1)?.marks.map((m) => m.type.name)).toContain('bold')
-    expect(editor.state.doc.nodeAt(8)?.marks.map((m) => m.type.name)).not.toContain('bold')
-    // a bare caret stands for the word it is in
-    editor.commands.setTextSelection(3)
-    runMenuCommand(makeHost({ editor }), 'synonym-replace', 'plain')
-    expect(editor.getText()).toBe('plain paragraph')
-    expect(editor.state.doc.nodeAt(1)?.marks.map((m) => m.type.name)).toContain('bold')
-    // Repeat puts the same word on the next selection
-    editor.commands.setTextSelection({ from: 7, to: 16 })
-    runMenuCommand(makeHost({ editor }), 'repeat')
-    expect(editor.getText()).toBe('plain plain')
     editor.destroy()
   })
 
@@ -1092,14 +1009,6 @@ describe('menu command handlers', () => {
   it('the Tools, Mailings and References placeholders that now run reach the app', () => {
     const editor = makeEditor()
     const host = makeHost({ editor })
-    runMenuCommand(host, 'tools-thesaurus')
-    expect(host.thesaurus).toHaveBeenCalledTimes(1)
-    runMenuCommand(host, 'tools-translate-selection')
-    expect(host.translate).toHaveBeenLastCalledWith('selection')
-    runMenuCommand(host, 'tools-translate-document')
-    expect(host.translate).toHaveBeenLastCalledWith('document')
-    runMenuCommand(host, 'tools-translation-language')
-    expect(host.openDialog).toHaveBeenLastCalledWith('translationLanguage')
     runMenuCommand(host, 'mailings-select-recipients')
     expect(host.pickMergeDataSource).toHaveBeenCalledTimes(1)
     // Preview Results asks for a list when there is none, and toggles once there is one
@@ -1123,17 +1032,8 @@ describe('menu command handlers', () => {
 
     // none of them runs without a document, except Customize Keyboard
     const closed = makeHost({ editor, hasDoc: false })
-    for (const id of [
-      'tools-thesaurus',
-      'tools-translate-selection',
-      'tools-translate-document',
-      'tools-translation-language',
-      'mailings-select-recipients',
-      'mailings-finish-merge',
-    ] as const)
+    for (const id of ['mailings-select-recipients', 'mailings-finish-merge'] as const)
       runMenuCommand(closed, id)
-    expect(closed.thesaurus).not.toHaveBeenCalled()
-    expect(closed.translate).not.toHaveBeenCalled()
     expect(closed.pickMergeDataSource).not.toHaveBeenCalled()
     expect(closed.openMailMerge).not.toHaveBeenCalled()
     expect(closed.openDialog).not.toHaveBeenCalled()
@@ -1149,8 +1049,6 @@ describe('menu command handlers', () => {
     expect(host.view.toggleRibbon).toHaveBeenCalledTimes(1)
     runMenuCommand(host, 'tools-reset-ignored')
     expect(host.review.resetIgnoredWords).toHaveBeenCalledTimes(1)
-    runMenuCommand(host, 'tools-hide-grammar')
-    expect(host.review.toggleGrammarMarks).toHaveBeenCalledTimes(1)
     runMenuCommand(host, 'file-properties')
     expect(host.openDialog).toHaveBeenLastCalledWith('properties')
     runMenuCommand(host, 'file-always-read-only')

@@ -4,11 +4,11 @@ GenOffice bercakap dengan Model Context Protocol, jadi ejen penulisan kod boleh 
 
 ## Mendaftarkannya dari aplikasi
 
-Tempatnya ialah **Tetapan ▸ Integrasi**. Panel itu mempunyai dua bahagian, dan anda boleh menggunakan satu sahaja atau kedua-duanya.
+Tempatnya ialah **Tetapan ▸ Integrasi**. Panel itu memaparkan status pelancar CLI setempat anda dan kedua-dua laluan sambungan MCP.
 
-**Skill.** Satu baris bagi setiap ejen penulisan kod yang ditemui pada mesin ini — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, setiap satu dengan **Pasang**, **Kemas kini** dan **Nyahpasang**, tambahan lagi **Pasang ke folder lain…**, **Muat turun skill (zip)** dan **Salin laluan**. Jika pembantu anda tidak tersenarai, tunjukkan GenOffice folder tempat ia membaca `SKILL.md`, atau simpan fail zip itu dan biarkan pembantu memasangnya. Skill dan MCP boleh bersebelahan: pembantu akan memilih salah satu, dan keduanya melakukan perkara yang sama sekali.
+**Baris arahan.** Setiap pelancaran menulis lokasi pelancar ke `~/.genoffice/launcher`, dan panel memaparkan arahan satu baris untuk meletakkan `genoffice` pada PATH terminal anda jika perlu.
 
-**MCP.** Dua laluan ditawarkan: **Dimulakan oleh pembantu (disyorkan)**, di mana anda menambah konfigurasi yang dipaparkan pada klien anda dan pembantu memulakan pelayan itu sendiri, serta **Pelayan HTTP tempatan**, yang dijalankan aplikasi untuk anda. Bagaimanapun, pembantu akhirnya bercakap dengan GenOffice dan anda tidak sekali pun perlu menaip arahan.
+**MCP.** Dua laluan ditawarkan: **Dimulakan oleh pembantu (disyorkan)**, di mana anda menambah konfigurasi yang dipaparkan pada klien anda dan pembantu memulakan pelayan itu sendiri, serta **Pelayan HTTP tempatan**, yang dijalankan aplikasi untuk anda. Walau apa pun caranya, klien tetap berhubung dengan GenOffice tanpa perlu menaip arahan CLI secara manual.
 
 **Cuba sekarang** Buka sembang baharu dalam pembantu anda dan minta dengan bahasa biasa, contohnya:
 
@@ -58,7 +58,6 @@ Setiap perintah ialah sebuah alat. Yang menarik:
 - **`render`** — satu PNG bagi setiap halaman, disusun oleh penjana aplikasi, jadi ejen boleh melihat slaid itu dan bukan meneka.
 - **`pdf`** — lapisan teks PDF, halaman demi halaman, tanpa proses aplikasi.
 - **`info`** — metadatan dan ringkasan struktur, yang biasanya merupakan panggilan pertama yang termurah bagi fail yang tidak dikenali.
-- **`search`, `image`, `media`** — pembekal yang dikonfigurasi dalam aplikasi, jadi ejen tidak perlukan kunci sendiri.
 - **`merge`** — mengisi templat `{{key}}`.
 
 ## Skema, dan bajet yang lebih kecil
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Mengapa perlu skill
+## Rujukan op dan panduan reka bentuk
 
-Ejen yang tidak tahu kosa kata op akan meneka. Skill itu membawa rujukan dan panduan reka bentuk — bahan yang sama seperti yang dicetak oleh `genoffice guide` —, jadi pembantu menulis op yang spesifikasinya memang telah dibaca. Pasang ia daripada panel di atas, atau dengan `genoffice skill` daripada terminal.
+Ejen yang tidak tahu kosa kata op akan meneka. GenOffice menyediakan rujukan op dan panduan reka bentuk slaid secara langsung melalui alat `guide` dan sumber MCP `genoffice://guide/*` — bahan yang sama seperti yang dicetak oleh `genoffice guide` — supaya klien menulis op mengikut skema tepat yang disahkan oleh pelaku.
 
 ## Apa yang boleh dicapainya dalam aplikasi
 
@@ -82,7 +81,7 @@ Pelayan itu tidak terhad kepada fail pada cakera. Selagi GenOffice berjalan, eje
 - **`open_documents`** menyenaraikan setiap dokumen yang anda buka — id, jenis, laluan, dan sama ada ia mempunyai perubahan yang belum disimpan —, kemudian membaca kandungan terkini sesuatu dokumen, menyimpannya di tempatnya, atau menutupnya, dengan menyimpan dahulu melainkan anda menyuruhnya membuang.
 - **Alat kandungan** mengambil id itu (atau laluannya) sebagai argumen `document`, jadi satu suntingan mendarat pada tab yang memang sudah anda buka, dan tetingkap bertukar untuk mempaparkannya.
 
-Dua perkara kekal di luar jangkauan: tiada panel AI, dan dialog kemas kini dalam aplikasi tidak terpakai.
+Satu perkara kekal di luar jangkauan: dialog kemas kini dalam aplikasi tidak terpakai.
 
 ## Panel Pelayan HTTP tempatan
 

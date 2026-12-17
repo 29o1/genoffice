@@ -80,11 +80,11 @@ function hasContent(block: PmNode): boolean {
   return found
 }
 
-/** depth of the outermost table or quotation around `$pos`, or -1 */
+/** depth of the outermost table, quotation or alert around `$pos`, or -1 */
 function containerDepth($pos: ResolvedPos): number {
   for (let depth = 1; depth <= $pos.depth; depth++) {
     const name = $pos.node(depth).type.name
-    if (name === 'table' || name === 'blockquote') return depth
+    if (name === 'table' || name === 'blockquote' || name === 'alertBlock') return depth
   }
   return -1
 }

@@ -83,9 +83,6 @@
         "type": "separator"
       },
       {
-        "label": "Name with AI…"
-      },
-      {
         "label": "Export as PDF…"
       },
       {
@@ -400,11 +397,6 @@
       {
         "label": "",
         "type": "separator"
-      },
-      {
-        "label": "AI Sidebar",
-        "type": "checkbox",
-        "checked": true
       },
       {
         "label": "Dark Mode",
@@ -823,29 +815,7 @@
         ]
       },
       {
-        "label": "Thesaurus…",
-        "accelerator": "Ctrl+Alt+Cmd+R"
-      },
-      {
         "label": "Hyphenation…"
-      },
-      {
-        "label": "Translate",
-        "submenu": [
-          {
-            "label": "Translate Selection"
-          },
-          {
-            "label": "Translate Document"
-          },
-          {
-            "label": "",
-            "type": "separator"
-          },
-          {
-            "label": "Set Document Translation Language…"
-          }
-        ]
       },
       {
         "label": "Language…"

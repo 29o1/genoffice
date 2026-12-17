@@ -32,7 +32,7 @@ Setiap editor punya pengikatan tombol sendiri, dan hanya sebagian yang berlaku d
 
 ## Word
 
-Word punya bilah menu penuh, jadi pintasan berkas dan format di bawah ini berlaku kapan pun sebuah tab Word punya fokus, dokumen apa pun yang terbuka. Pintasan penyuntingan membutuhkan dokumen yang sudah termuat dan bisa disunting, dengan caret di dalam teks; pintasan itu tidak aktif saat Anda mengetik di kotak Temukan, kotak perintah AI, atau kolom isian lain apa pun.
+Word punya bilah menu penuh, jadi pintasan berkas dan format di bawah ini berlaku kapan pun sebuah tab Word punya fokus, dokumen apa pun yang terbuka. Pintasan penyuntingan membutuhkan dokumen yang sudah termuat dan bisa disunting, dengan caret di dalam teks; pintasan itu tidak aktif saat Anda mengetik di kotak Temukan atau kolom isian lain apa pun.
 
 ### Berkas
 
@@ -227,13 +227,10 @@ Sisipkan Catatan Akhir adalah pembagian platform yang sungguhan, bukan sekadar n
 | -------------------------------- | ---------- | --------------- |
 | Lacak Perubahan                  | ⇧⌘E        | Ctrl+Shift+E    |
 | Jumlah Kata                      | —          | Ctrl+Shift+G    |
-| Proofread                        | —          | F7              |
 | Perbarui Field                   | F9 / ⌥⇧⌘U  | F9              |
 | Alihkan Kode Field               | ⌥F9        | Alt+F9          |
-| Tesaurus                         | ⌃⌥⌘R / ⇧F7 | —               |
-| Ejaan dan Tata Bahasa            | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Ejaan                            | ⌥⌘L / F7   | F7              |
 | Salah Eja Berikutnya             | ⌥F7        | —               |
-| Terjemahkan                      | ⌃⌥⌘T       | —               |
 | Alihkan Kode Bidang yang Dipilih | ⇧F9        | —               |
 | Kunci Bidang                     | ⌘F11 / ⌘3  | —               |
 | Buka Kunci Bidang                | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Sisipkan Catatan Akhir adalah pembagian platform yang sungguhan, bukan sekadar n
 | Edit Daftar Penerima             | ⌃⇧E        | —               |
 | Selesaikan & Gabungkan           | ⌃⇧N        | —               |
 
-F7 membuka Ejaan dan Tata Bahasa di Mac, seperti di Word, dan menjalankan proofread AI di Windows dan Linux; F9 memperbarui field. Begitu pembatasan penyuntingan menyalakan Lacak Perubahan, itu tidak bisa dimatikan lagi.
+F7 membuka Ejaan, seperti di Word; F9 memperbarui field. Begitu pembatasan penyuntingan menyalakan Lacak Perubahan, itu tidak bisa dimatikan lagi.
 
 ### Tampilan
 
@@ -419,16 +416,15 @@ GenOffice Slides adalah editor presentasi bergaya PowerPoint. Sebagian besar tom
 
 ### Penyuntingan
 
-| Tindakan                                           | macOS  | Windows / Linux |
-| -------------------------------------------------- | ------ | --------------- |
-| Slide baru                                         | ⇧⌘N    | Ctrl+M          |
-| Temukan (bukan saat menyunting teks dalam bentuk)  | ⌘F     | Ctrl+F          |
-| Anotasi seleksi dengan AI (dengan bentuk terpilih) | ⌘K     | Ctrl+K          |
-| Perbesar                                           | ⌘=     | Ctrl+=          |
-| Perkecil                                           | ⌘-     | Ctrl+-          |
-| Ukuran asli (100%)                                 | ⌘0     | Ctrl+0          |
-| Pilih semua                                        | ⌘A     | Ctrl+A          |
-| Berganti seleksi bentuk maju / mundur              | ⇥ / ⇧⇥ | Tab / Shift+Tab |
+| Tindakan                                          | macOS  | Windows / Linux |
+| ------------------------------------------------- | ------ | --------------- |
+| Slide baru                                        | ⇧⌘N    | Ctrl+M          |
+| Temukan (bukan saat menyunting teks dalam bentuk) | ⌘F     | Ctrl+F          |
+| Perbesar                                          | ⌘=     | Ctrl+=          |
+| Perkecil                                          | ⌘-     | Ctrl+-          |
+| Ukuran asli (100%)                                | ⌘0     | Ctrl+0          |
+| Pilih semua                                       | ⌘A     | Ctrl+A          |
+| Berganti seleksi bentuk maju / mundur             | ⇥ / ⇧⇥ | Tab / Shift+Tab |
 
 Slide baru adalah pembagian platform yang lain. Tiap platform punya tombolnya sendiri dan tombol platform lain tidak melakukan apa pun: ⇧⌘N di macOS, Ctrl+M di Windows dan Linux. `⌘M` tidak bisa mengerjakan itu di macOS karena itulah tombol Perkecil milik sistem.
 
@@ -591,7 +587,7 @@ Hanya aktif ketika sebuah anotasi, stempel, redaksi, atau gambar terpilih.
 | Batalkan lapisan teratas       | Escape | Escape          |
 | Konfirmasi dialog yang terbuka | Enter  | Enter           |
 
-Escape membongkar satu lapisan setiap kali — lebih dulu dialog yang terbuka, lalu munculan AI, draf teks, panel pencarian, dan terakhir seleksi itu sendiri. Dengan kursor di kotak pencarian, Enter dan ⇧Enter melangkah ke kecocokan berikutnya dan sebelumnya, dan Escape menutup panelnya; dengan kursor di catatan teks baru, `⌘⏎` menguncinya.
+Escape membongkar satu lapisan setiap kali — lebih dulu dialog yang terbuka, lalu draf teks, panel pencarian, dan terakhir seleksi itu sendiri. Dengan kursor di kotak pencarian, Enter dan ⇧Enter melangkah ke kecocokan berikutnya dan sebelumnya, dan Escape menutup panelnya; dengan kursor di catatan teks baru, `⌘⏎` menguncinya.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ Di dalam editor kode atau kolom isian formulir, tombol penyuntingan milik kolom 
 
 | Tindakan                                | macOS      | Windows / Linux    |
 | --------------------------------------- | ---------- | ------------------ |
-| Tanyakan elemen itu kepada AI           | ⌘K         | Ctrl+K             |
 | Hapus elemennya                         | ⌫ / Delete | Backspace / Delete |
 | Sepupu sebelumnya                       | ↑          | ArrowUp            |
 | Sepupu berikutnya                       | ↓          | ArrowDown          |

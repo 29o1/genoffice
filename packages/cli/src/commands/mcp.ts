@@ -272,7 +272,7 @@ function target(
   }
 }
 
-/** MCP detection is its own table: an agent counts when its dotfolder exists, whether or not it installs a skill row. */
+/** MCP detection is its own check: an agent counts when its config folder exists. */
 function mcpDetected(ctx: CommandContext): Set<AgentId> {
   const env = ctx.env
   return new Set(mcpAgentIds().filter((id) => agentPresent(id, env, home(env))))

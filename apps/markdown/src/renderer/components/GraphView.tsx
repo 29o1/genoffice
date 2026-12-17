@@ -97,11 +97,11 @@ export function GraphView({
     canvas.height = Math.round(h * dpr)
 
     layoutRef.current = layoutGraph(graph.nodes, graph.edges, w, h)
-    const c = colors()
 
     const draw = (): void => {
       const ctx = canvas.getContext('2d')
       if (!ctx) return
+      const c = colors()
       const vp = viewportRef.current
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
@@ -226,12 +226,38 @@ export function GraphView({
     drawRef.current()
   }
 
+  // Theme changes swap the CSS tokens read at draw time: repaint live while mounted.
+  useEffect(() => {
+    const redraw = (): void => drawRef.current()
+    const observer =
+      typeof MutationObserver === 'undefined'
+        ? null
+        : new MutationObserver((records) => {
+            if (records.some((record) => record.type === 'attributes')) redraw()
+          })
+    observer?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+    let media: MediaQueryList | null = null
+    try {
+      media = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null
+    } catch {
+      media = null
+    }
+    media?.addEventListener?.('change', redraw)
+    return () => {
+      observer?.disconnect()
+      media?.removeEventListener?.('change', redraw)
+    }
+  }, [])
+
   // The overlay covers the ribbon strip, whose `-webkit-app-region: drag`
   // swallows the presses the header (the close button among them) needs —
   // `no-drag` on the button alone does not win while the strip keeps its
   // region (the popover-open row flip exists for the same reason). Mark the
   // open graph on <html> so the row yields, and dismiss on Escape the way a
-  // full-screen view elsewhere does (RedactMenu).
+  // full-screen view elsewhere does (the image viewer).
   useEffect(() => {
     document.documentElement.classList.add('markdown-graph-open')
     const onKey = (e: KeyboardEvent): void => {

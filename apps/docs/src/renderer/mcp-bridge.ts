@@ -1,8 +1,8 @@
 import type { Editor } from '@tiptap/react'
 import { BLANK_BULLET_NUM_ID, BLANK_ORDERED_NUM_ID } from '@genoffice/docx-engine'
 import type { McpCommandMessage, McpEditorCommand } from '../shared/ipc'
-import { executeTool, markDocSeen } from './ai/tools'
-import { findNumId, type NumIds } from './ai/protocol'
+import { executeTool, markDocSeen } from './doc-ops/tools'
+import { findNumId, type NumIds } from './doc-ops/protocol'
 import { save, type FileActionContext } from './file-actions'
 
 /**

@@ -1,15 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { handOffBytes } from './byte-handoff'
-import {
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import {
   copyFile,
   mkdir,
@@ -36,7 +27,6 @@ import {
   dialog,
   ipcMain,
   nativeImage,
-  net,
   screen,
   session,
   shell,
@@ -45,10 +35,8 @@ import {
 import {
   isUnderExcludedFolder,
   readExcludedFolders,
-  abortOnDestroyed,
   appMenuLabels,
   appMenuTemplate,
-  buildPrintableHtml,
   configuredDefaultSaveDir,
   contextMenuLabels,
   fetchRemoteImage,
@@ -57,7 +45,6 @@ import {
   installNavigationGuard,
   isHeadlessMode,
   isHiddenExportPath,
-  printHtmlToPdf,
   safeExternalUrl,
   saveAsSuggestion,
   saveImageFromUrl,
@@ -76,8 +63,6 @@ import {
   MAX_REMOTE_IMAGE_BYTES,
   readBodyCapped,
   writeJsonAtomic,
-  restrictFileToOwner,
-  isBesideDocument,
   sharedPathGrants,
   recoveryCopyDiskNewer,
   readLegacyImportSkip,
@@ -91,7 +76,6 @@ import {
   familyVerticalMetrics,
 } from '@genoffice/font-metrics'
 import { createI18n, getUiLang, normalizeLang, setUiLang } from '@genoffice/i18n'
-import { ProjectStore } from '@genoffice/project-store'
 import type {
   IpcMainInvokeEvent,
   MenuItem,
@@ -100,68 +84,15 @@ import type {
   SaveDialogOptions,
   WebContents,
 } from 'electron'
-import { parseFileToText } from '@genoffice/file-parse'
 import { convertLegacyDocToDocx } from '../../../../packages/doc2docx/src'
 import { convertHtmlToDocx } from '../../../../packages/html2docx/src'
 import { ElectronBrowserDriver } from '../../../../packages/html2docx/src/drivers/electron'
 import { convertOdtToDocx } from '../../../../packages/odf2ooxml/src'
 import { convertHwpToDocx } from '../../../../packages/hwp2docx/src'
-import {
-  AiCreditsError,
-  AiTimeoutError,
-  isAiNetworkError,
-  isAiOverloadedError,
-  isAiRegionBlockedError,
-  chatForProvider,
-  defaultAiSettings,
-  activeProvider,
-  testMediaProvider,
-  type AiMediaProviderConfig,
-  type AiMediaProviderId,
-  type AiSearchProviderId,
-  resolveAiSettings,
-  maxOutputTokensOf,
-  sanitizeAiSettings,
-  sanitizeCliPath,
-  setAiUserAgent,
-  setRescueFetch,
-  resolveProfileCredential,
-  streamForProvider,
-  type AiChatRequest,
-  type AiSettings,
-  type AiStreamChunk,
-  type AiStreamRequest,
-  type GenSparkAccountStatus,
-  type LegacyAiSettings,
-} from '@genoffice/ai-provider'
-import { listCodexModels, shutdownCodexAppServers } from '@genoffice/ai-provider/codex-app-server'
-import { startAiTrace } from '@genoffice/ai-provider/trace'
-import { listCustomModelsForIpc } from '@genoffice/ai-provider/custom-models'
-import {
-  ensureGenofficeLogin,
-  noteGskCallFailure,
-  setGenofficeLoginOpener,
-  gskApiKey,
-  generateImageTool,
-  testSearchProvider,
-  gskLoginInfo,
-  hasGskAuth,
-  webSearchTool,
-  imageSearchTool,
-  analyzeMediaTool,
-  documentMediaRoots,
-} from '@genoffice/ai-search'
 import type {
-  AiDocContent,
   DocFileInfo,
   DocMoveResult,
-  AttachmentAddResult,
-  AttachmentImageResult,
-  AttachmentMeta,
-  AttachmentReadResult,
   ContextMenuRequest,
-  CreateDocumentRequest,
-  CreateDocumentResult,
   DecryptOpenResult,
   DocsTabInfo,
   MenuCommand,
@@ -180,7 +111,7 @@ import type {
   TemplateEntry,
   TemplatePreviewRect,
 } from '../shared/ipc'
-import { ATTACHMENT_IMAGE_EXTS, MARKDOWN_MEDIA_DIR_TOKEN, type MarkdownImage } from '../shared/ipc'
+import { MARKDOWN_MEDIA_DIR_TOKEN, type MarkdownImage } from '../shared/ipc'
 import {
   COMMANDS,
   toCommandMenuState,
@@ -332,13 +263,6 @@ const tMain = createI18n({
     errUnreadable: '无法读取',
     errFileTooLarge: '文件超过大小上限',
     errParseFailed: '文件解析失败',
-    errImageNoText: '图片附件不提供文本,已作为图像随用户消息发送,直接看图即可',
-    errNotImage: '不是支持的图片类型',
-    errGskNotLoggedIn: '未登录 Genspark:请点击下方「登录 Genspark」完成登录后重试',
-    errNoApiKey: '未配置 {provider} 的 API Key',
-    errAiRegion: '该模型的厂商不向当前地区提供服务，请换一个模型或切换网络',
-    errAiBusy: 'AI 服务当前繁忙，请稍后重试',
-    errNoModel: '未配置模型名称',
     menuFile: '文件',
     menuNewDoc: '新建文档',
     menuNewWindow: '新建窗口',
@@ -415,7 +339,6 @@ const tMain = createI18n({
     menuPageWidth: '页宽',
     menuWholePage: '整页',
     menuMultiPage: '多页',
-    menuAiSidebar: 'AI 侧栏',
     menuDarkMode: '深色模式',
     menuFullscreen: '进入全屏',
     menuInsert: '插入',
@@ -548,18 +471,11 @@ const tMain = createI18n({
     menuTableProperties: '表格属性…',
     menuWordCount: '字数统计…',
     menuAutoCorrect: '自动更正选项…',
-    menuSpellingAndGrammar: '拼写和语法',
-    menuSpellingDialog: '拼写和语法…',
-    menuEditor: '编辑器',
+    menuSpellingAndGrammar: '拼写检查',
+    menuSpellingDialog: '拼写检查…',
     menuHideSpellingErrors: '隐藏拼写错误',
-    menuHideGrammarErrors: '隐藏语法错误',
     menuResetIgnoredWords: '重置忽略的单词和语法',
-    menuThesaurus: '同义词库…',
     menuHyphenation: '断字…',
-    menuTranslate: '翻译',
-    menuTranslateSelection: '翻译所选内容',
-    menuTranslateDocument: '翻译文档',
-    menuSetTranslationLanguage: '设置文档翻译语言…',
     menuLanguage: '语言…',
     menuTrackChanges: '修订',
     menuHighlightChanges: '突出显示修订…',
@@ -570,7 +486,6 @@ const tMain = createI18n({
     menuLabels: '标签…',
     menuCustomizeKeyboard: '自定义键盘…',
     menuPreferences: '偏好设置…',
-    menuAiProofread: 'AI 校对',
     menuWindow: '窗口',
     menuHelp: '帮助',
     menuShortcuts: '键盘快捷键',
@@ -626,15 +541,6 @@ const tMain = createI18n({
     errUnreadable: 'cannot be read',
     errFileTooLarge: 'File exceeds the size limit',
     errParseFailed: 'Failed to parse file',
-    errImageNoText: 'Image attachments have no text; the image is sent along with the user message',
-    errNotImage: 'not a supported image type',
-    errGskNotLoggedIn:
-      'Not signed in to Genspark: click “Sign in to Genspark” below, sign in, then retry',
-    errNoApiKey: 'No API key configured for {provider}',
-    errAiRegion:
-      "This model's provider does not serve your current region — pick another model or change your network",
-    errAiBusy: 'The AI service is busy right now — please try again in a moment',
-    errNoModel: 'No model name configured',
     menuFile: 'File',
     menuNewDoc: 'New Document',
     menuNewWindow: 'New Window',
@@ -711,7 +617,6 @@ const tMain = createI18n({
     menuPageWidth: 'Page Width',
     menuWholePage: 'Whole Page',
     menuMultiPage: 'Multiple Pages',
-    menuAiSidebar: 'AI Sidebar',
     menuDarkMode: 'Dark Mode',
     menuFullscreen: 'Enter Full Screen',
     menuInsert: 'Insert',
@@ -844,18 +749,11 @@ const tMain = createI18n({
     menuTableProperties: 'Table Properties…',
     menuWordCount: 'Word Count…',
     menuAutoCorrect: 'AutoCorrect Options…',
-    menuSpellingAndGrammar: 'Spelling and Grammar',
-    menuSpellingDialog: 'Spelling and Grammar…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Spelling',
+    menuSpellingDialog: 'Spelling…',
     menuHideSpellingErrors: 'Hide Spelling Errors',
-    menuHideGrammarErrors: 'Hide Grammar Errors',
     menuResetIgnoredWords: 'Reset Ignored Words and Grammar',
-    menuThesaurus: 'Thesaurus…',
     menuHyphenation: 'Hyphenation…',
-    menuTranslate: 'Translate',
-    menuTranslateSelection: 'Translate Selection',
-    menuTranslateDocument: 'Translate Document',
-    menuSetTranslationLanguage: 'Set Document Translation Language…',
     menuLanguage: 'Language…',
     menuTrackChanges: 'Track Changes',
     menuHighlightChanges: 'Highlight Changes…',
@@ -866,7 +764,6 @@ const tMain = createI18n({
     menuLabels: 'Labels…',
     menuCustomizeKeyboard: 'Customize Keyboard…',
     menuPreferences: 'Preferences…',
-    menuAiProofread: 'AI Proofread',
     menuWindow: 'Window',
     menuHelp: 'Help',
     menuShortcuts: 'Keyboard Shortcuts',
@@ -922,16 +819,6 @@ const tMain = createI18n({
     errUnreadable: 'không thể đọc được',
     errFileTooLarge: 'Tệp vượt quá giới hạn kích thước',
     errParseFailed: 'Không thể phân tích tệp',
-    errImageNoText:
-      'Tệp đính kèm hình ảnh không có văn bản; hình ảnh được gửi cùng với tin nhắn của người dùng',
-    errNotImage: 'loại hình ảnh không được hỗ trợ',
-    errGskNotLoggedIn:
-      'Chưa đăng nhập vào Genspark: nhấp vào “Đăng nhập vào Genspark” bên dưới, đăng nhập, sau đó thử lại',
-    errNoApiKey: 'Chưa cấu hình khóa API cho {provider}',
-    errAiRegion:
-      'Nhà cung cấp của mô hình này không phục vụ khu vực hiện tại của bạn — hãy chọn mô hình khác hoặc đổi mạng',
-    errAiBusy: 'Dịch vụ AI hiện đang bận — vui lòng thử lại sau giây lát',
-    errNoModel: 'Chưa cấu hình tên mô hình',
     menuFile: 'Tệp',
     menuNewDoc: 'Tài liệu mới',
     menuNewWindow: 'Cửa sổ mới',
@@ -1008,7 +895,6 @@ const tMain = createI18n({
     menuPageWidth: 'Chiều rộng trang',
     menuWholePage: 'Toàn bộ trang',
     menuMultiPage: 'Nhiều trang',
-    menuAiSidebar: 'Thanh bên AI',
     menuDarkMode: 'Chế độ tối',
     menuFullscreen: 'Vào chế độ toàn màn hình',
     menuInsert: 'Chèn',
@@ -1141,18 +1027,11 @@ const tMain = createI18n({
     menuTableProperties: 'Thuộc tính bảng…',
     menuWordCount: 'Đếm từ…',
     menuAutoCorrect: 'Tùy chọn tự sửa lỗi…',
-    menuSpellingAndGrammar: 'Chính tả và Ngữ pháp',
-    menuSpellingDialog: 'Chính tả và Ngữ pháp…',
-    menuEditor: 'Trình soạn thảo',
+    menuSpellingAndGrammar: 'Chính tả',
+    menuSpellingDialog: 'Chính tả…',
     menuHideSpellingErrors: 'Ẩn Lỗi Chính tả',
-    menuHideGrammarErrors: 'Ẩn Lỗi Ngữ pháp',
     menuResetIgnoredWords: 'Đặt lại Từ và Ngữ pháp đã Bỏ qua',
-    menuThesaurus: 'Từ điển đồng nghĩa…',
     menuHyphenation: 'Gạch nối từ…',
-    menuTranslate: 'Dịch',
-    menuTranslateSelection: 'Dịch Vùng chọn',
-    menuTranslateDocument: 'Dịch Tài liệu',
-    menuSetTranslationLanguage: 'Đặt Ngôn ngữ Dịch Tài liệu…',
     menuLanguage: 'Ngôn ngữ…',
     menuTrackChanges: 'Theo dõi Thay đổi',
     menuHighlightChanges: 'Tô sáng Thay đổi…',
@@ -1163,7 +1042,6 @@ const tMain = createI18n({
     menuLabels: 'Nhãn…',
     menuCustomizeKeyboard: 'Tùy chỉnh Bàn phím…',
     menuPreferences: 'Tùy chọn…',
-    menuAiProofread: 'Hiệu đính bằng AI',
     menuWindow: 'Cửa sổ',
     menuHelp: 'Trợ giúp',
     menuShortcuts: 'Phím tắt bàn phím',
@@ -1219,15 +1097,6 @@ const tMain = createI18n({
     errUnreadable: 'okunamıyor',
     errFileTooLarge: 'Dosya boyut sınırını aşıyor',
     errParseFailed: 'Dosya ayrıştırılamadı',
-    errImageNoText: 'Resim eklerinde metin yok; resim kullanıcı iletisiyle birlikte gönderilir',
-    errNotImage: 'desteklenen bir resim türü değil',
-    errGskNotLoggedIn:
-      "Genspark'a giriş yapılmadı: aşağıdaki “Genspark'a giriş yap” düğmesine tıklayın, giriş yapın ve yeniden deneyin",
-    errNoApiKey: '{provider} için API anahtarı yapılandırılmamış',
-    errAiRegion:
-      'Bu modelin sağlayıcısı bulunduğunuz bölgeye hizmet vermiyor — başka bir model seçin veya ağınızı değiştirin',
-    errAiBusy: 'AI hizmeti şu anda yoğun — lütfen biraz sonra yeniden deneyin',
-    errNoModel: 'Model adı yapılandırılmamış',
     menuFile: 'Dosya',
     menuNewDoc: 'Yeni Belge',
     menuNewWindow: 'Yeni Pencere',
@@ -1304,7 +1173,6 @@ const tMain = createI18n({
     menuPageWidth: 'Sayfa Genişliği',
     menuWholePage: 'Tüm Sayfa',
     menuMultiPage: 'Birden Çok Sayfa',
-    menuAiSidebar: 'AI Kenar Çubuğu',
     menuDarkMode: 'Koyu Mod',
     menuFullscreen: 'Tam Ekrana Geç',
     menuInsert: 'Ekle',
@@ -1437,18 +1305,11 @@ const tMain = createI18n({
     menuTableProperties: 'Tablo Özellikleri…',
     menuWordCount: 'Sözcük Sayısı…',
     menuAutoCorrect: 'Otomatik Düzelt Seçenekleri…',
-    menuSpellingAndGrammar: 'Yazım ve Dil Bilgisi',
-    menuSpellingDialog: 'Yazım ve Dil Bilgisi…',
-    menuEditor: 'Düzenleyici',
+    menuSpellingAndGrammar: 'Yazım Denetimi',
+    menuSpellingDialog: 'Yazım Denetimi…',
     menuHideSpellingErrors: 'Yazım Hatalarını Gizle',
-    menuHideGrammarErrors: 'Dil Bilgisi Hatalarını Gizle',
     menuResetIgnoredWords: 'Yoksayılan Sözcükleri ve Dil Bilgisini Sıfırla',
-    menuThesaurus: 'Eş Anlamlılar…',
     menuHyphenation: 'Heceleme…',
-    menuTranslate: 'Çevir',
-    menuTranslateSelection: 'Seçimi Çevir',
-    menuTranslateDocument: 'Belgeyi Çevir',
-    menuSetTranslationLanguage: 'Belge Çeviri Dilini Ayarla…',
     menuLanguage: 'Dil…',
     menuTrackChanges: 'Değişiklikleri İzle',
     menuHighlightChanges: 'Değişiklikleri Vurgula…',
@@ -1459,7 +1320,6 @@ const tMain = createI18n({
     menuLabels: 'Etiketler…',
     menuCustomizeKeyboard: 'Klavyeyi Özelleştir…',
     menuPreferences: 'Tercihler…',
-    menuAiProofread: 'AI Düzeltme Okuması',
     menuWindow: 'Pencere',
     menuHelp: 'Yardım',
     menuShortcuts: 'Klavye Kısayolları',
@@ -1516,16 +1376,6 @@ const tMain = createI18n({
     errUnreadable: 'nem olvasható',
     errFileTooLarge: 'A fájl túllépi a méretkorlátot',
     errParseFailed: 'Nem sikerült értelmezni a fájlt',
-    errImageNoText:
-      'A képmellékletek nem tartalmaznak szöveget; a kép a felhasználó üzenetével együtt lesz elküldve',
-    errNotImage: 'nem támogatott képtípus',
-    errGskNotLoggedIn:
-      'Nem vagy bejelentkezve a Gensparkba: kattints alább a „Bejelentkezés a Gensparkba” gombra, jelentkezz be, majd próbáld újra',
-    errNoApiKey: 'Nincs API-kulcs beállítva a következőhöz: {provider}',
-    errAiRegion:
-      'A modell szolgáltatója nem érhető el a jelenlegi régiódban — válassz másik modellt, vagy válts hálózatot',
-    errAiBusy: 'Az AI-szolgáltatás jelenleg elfoglalt — próbáld újra egy pillanat múlva',
-    errNoModel: 'Nincs modellnév megadva',
     menuFile: 'Fájl',
     menuNewDoc: 'Új dokumentum',
     menuNewWindow: 'Új ablak',
@@ -1564,7 +1414,6 @@ const tMain = createI18n({
     menuPageWidth: 'Oldalszélesség',
     menuWholePage: 'Teljes oldal',
     menuMultiPage: 'Több oldal',
-    menuAiSidebar: 'AI-oldalsáv',
     menuDarkMode: 'Sötét mód',
     menuFullscreen: 'Teljes képernyő',
     menuInsert: 'Beszúrás',
@@ -1628,7 +1477,6 @@ const tMain = createI18n({
     menuWordCount: 'Szavak száma…',
     menuAutoCorrect: 'Automatikus javítás beállításai…',
     menuPreferences: 'Beállítások…',
-    menuAiProofread: 'AI nyelvi ellenőrzés',
     menuWindow: 'Ablak',
     menuHelp: 'Súgó',
     menuShortcuts: 'Billentyűparancsok',
@@ -1740,18 +1588,11 @@ const tMain = createI18n({
     menuFormatObject: 'Objektum formázása…',
     menuEquationOptions: 'Egyenlet beállításai…',
     menuSelectionPane: 'Kijelöléspanel…',
-    menuSpellingAndGrammar: 'Helyesírás és nyelvhelyesség',
-    menuSpellingDialog: 'Helyesírás és nyelvhelyesség…',
-    menuEditor: 'Szerkesztő',
+    menuSpellingAndGrammar: 'Helyesírás',
+    menuSpellingDialog: 'Helyesírás…',
     menuHideSpellingErrors: 'Helyesírási hibák elrejtése',
-    menuHideGrammarErrors: 'Nyelvhelyességi hibák elrejtése',
     menuResetIgnoredWords: 'Mellőzött szavak és nyelvhelyességi hibák visszaállítása',
-    menuThesaurus: 'Szinonimaszótár…',
     menuHyphenation: 'Elválasztás…',
-    menuTranslate: 'Fordítás',
-    menuTranslateSelection: 'Kijelölés fordítása',
-    menuTranslateDocument: 'Dokumentum fordítása',
-    menuSetTranslationLanguage: 'A dokumentum fordítási nyelvének beállítása…',
     menuLanguage: 'Nyelv…',
     menuTrackChanges: 'Változások követése',
     menuHighlightChanges: 'Változások kiemelése…',
@@ -1812,16 +1653,6 @@ const tMain = createI18n({
     errUnreadable: '読み取れません',
     errFileTooLarge: 'ファイルがサイズ上限を超えています',
     errParseFailed: 'ファイルの解析に失敗しました',
-    errImageNoText:
-      '画像の添付ファイルはテキストを提供しません。画像としてユーザーメッセージと一緒に送信されるため、そのまま画像をご確認ください',
-    errNotImage: 'サポートされていない画像形式です',
-    errGskNotLoggedIn:
-      'Genspark にサインインしていません。下の「Genspark にサインイン」からサインインして再試行してください',
-    errNoApiKey: '{provider} の API キーが設定されていません',
-    errAiRegion:
-      'このモデルの提供元は現在の地域ではサービスを提供していません。別のモデルを選ぶか、ネットワークを切り替えてください',
-    errAiBusy: 'AI サービスが混み合っています。しばらくしてからもう一度お試しください',
-    errNoModel: 'モデル名が設定されていません',
     menuFile: 'ファイル',
     menuNewDoc: '新規文書',
     menuNewWindow: '新規ウィンドウ',
@@ -1898,7 +1729,6 @@ const tMain = createI18n({
     menuPageWidth: 'ページ幅',
     menuWholePage: 'ページ全体',
     menuMultiPage: '複数ページ',
-    menuAiSidebar: 'AI サイドバー',
     menuDarkMode: 'ダークモード',
     menuFullscreen: 'フルスクリーンにする',
     menuInsert: '挿入',
@@ -2031,18 +1861,11 @@ const tMain = createI18n({
     menuTableProperties: '表のプロパティ…',
     menuWordCount: '文字カウント…',
     menuAutoCorrect: 'オートコレクトのオプション…',
-    menuSpellingAndGrammar: 'スペル チェックと文章校正',
-    menuSpellingDialog: 'スペル チェックと文章校正…',
-    menuEditor: 'エディター',
+    menuSpellingAndGrammar: 'スペル チェック',
+    menuSpellingDialog: 'スペル チェック…',
     menuHideSpellingErrors: 'スペル ミスを表示しない',
-    menuHideGrammarErrors: '文章校正エラーを表示しない',
     menuResetIgnoredWords: '無視した単語と文法をリセット',
-    menuThesaurus: '類義語辞典…',
     menuHyphenation: 'ハイフネーション…',
-    menuTranslate: '翻訳',
-    menuTranslateSelection: '選択範囲の翻訳',
-    menuTranslateDocument: 'ドキュメントの翻訳',
-    menuSetTranslationLanguage: 'ドキュメントの翻訳言語の設定…',
     menuLanguage: '言語…',
     menuTrackChanges: '変更履歴の記録',
     menuHighlightChanges: '変更箇所の表示…',
@@ -2053,7 +1876,6 @@ const tMain = createI18n({
     menuLabels: 'ラベル…',
     menuCustomizeKeyboard: 'キーボードのユーザー設定…',
     menuPreferences: '環境設定…',
-    menuAiProofread: 'AI 校正',
     menuWindow: 'ウィンドウ',
     menuHelp: 'ヘルプ',
     menuShortcuts: 'キーボードショートカット',
@@ -2109,16 +1931,6 @@ const tMain = createI18n({
     errUnreadable: '읽을 수 없습니다',
     errFileTooLarge: '파일이 크기 제한을 초과했습니다',
     errParseFailed: '파일을 분석하지 못했습니다',
-    errImageNoText:
-      '이미지 첨부 파일은 텍스트를 제공하지 않으며, 이미지 형태로 사용자 메시지와 함께 전송되므로 이미지를 직접 확인하면 됩니다',
-    errNotImage: '지원되지 않는 이미지 형식입니다',
-    errGskNotLoggedIn:
-      'Genspark에 로그인되어 있지 않습니다. 아래 "Genspark 로그인"을 눌러 로그인한 뒤 다시 시도하세요',
-    errNoApiKey: '{provider}의 API 키가 설정되지 않았습니다',
-    errAiRegion:
-      '이 모델의 제공업체는 현재 지역에서 서비스를 제공하지 않습니다. 다른 모델을 선택하거나 네트워크를 변경하세요',
-    errAiBusy: 'AI 서비스가 혼잡합니다. 잠시 후 다시 시도해 주세요',
-    errNoModel: '모델 이름이 설정되지 않았습니다',
     menuFile: '파일',
     menuNewDoc: '새 문서',
     menuNewWindow: '새 창',
@@ -2195,7 +2007,6 @@ const tMain = createI18n({
     menuPageWidth: '페이지 너비',
     menuWholePage: '전체 페이지',
     menuMultiPage: '여러 페이지',
-    menuAiSidebar: 'AI 사이드바',
     menuDarkMode: '다크 모드',
     menuFullscreen: '전체 화면 시작',
     menuInsert: '삽입',
@@ -2328,18 +2139,11 @@ const tMain = createI18n({
     menuTableProperties: '표 속성…',
     menuWordCount: '단어 개수…',
     menuAutoCorrect: '자동 고침 옵션…',
-    menuSpellingAndGrammar: '맞춤법 및 문법',
-    menuSpellingDialog: '맞춤법 및 문법…',
-    menuEditor: '편집기',
+    menuSpellingAndGrammar: '맞춤법',
+    menuSpellingDialog: '맞춤법…',
     menuHideSpellingErrors: '맞춤법 오류 숨기기',
-    menuHideGrammarErrors: '문법 오류 숨기기',
     menuResetIgnoredWords: '무시한 단어 및 문법 다시 설정',
-    menuThesaurus: '동의어 사전…',
     menuHyphenation: '하이픈 넣기…',
-    menuTranslate: '번역',
-    menuTranslateSelection: '선택 영역 번역',
-    menuTranslateDocument: '문서 번역',
-    menuSetTranslationLanguage: '문서 번역 언어 설정…',
     menuLanguage: '언어…',
     menuTrackChanges: '변경 내용 추적',
     menuHighlightChanges: '변경 내용 강조…',
@@ -2350,7 +2154,6 @@ const tMain = createI18n({
     menuLabels: '레이블…',
     menuCustomizeKeyboard: '키보드 사용자 지정…',
     menuPreferences: '기본 설정…',
-    menuAiProofread: 'AI 교정',
     menuWindow: '창',
     menuHelp: '도움말',
     menuShortcuts: '키보드 바로 가기',
@@ -2407,16 +2210,6 @@ const tMain = createI18n({
     errUnreadable: 'lecture impossible',
     errFileTooLarge: 'Le fichier dépasse la taille maximale',
     errParseFailed: "Échec de l'analyse du fichier",
-    errImageNoText:
-      "Les pièces jointes image ne fournissent pas de texte ; l'image est envoyée avec le message de l'utilisateur, consultez-la directement",
-    errNotImage: "type d'image non pris en charge",
-    errGskNotLoggedIn:
-      'Non connecté à Genspark : cliquez sur « Se connecter à Genspark » ci-dessous, connectez-vous puis réessayez',
-    errNoApiKey: 'Aucune clé API configurée pour {provider}',
-    errAiRegion:
-      'Le fournisseur de ce modèle ne dessert pas votre région actuelle — choisissez un autre modèle ou changez de réseau',
-    errAiBusy: "Le service d'IA est actuellement surchargé — réessayez dans un instant",
-    errNoModel: 'Aucun nom de modèle configuré',
     menuFile: 'Fichier',
     menuNewDoc: 'Nouveau document',
     menuNewWindow: 'Nouvelle fenêtre',
@@ -2493,7 +2286,6 @@ const tMain = createI18n({
     menuPageWidth: 'Largeur de page',
     menuWholePage: 'Page entière',
     menuMultiPage: 'Plusieurs pages',
-    menuAiSidebar: 'Volet IA',
     menuDarkMode: 'Mode sombre',
     menuFullscreen: 'Activer le mode plein écran',
     menuInsert: 'Insertion',
@@ -2626,18 +2418,11 @@ const tMain = createI18n({
     menuTableProperties: 'Propriétés du tableau…',
     menuWordCount: 'Statistiques…',
     menuAutoCorrect: 'Options de correction automatique…',
-    menuSpellingAndGrammar: 'Grammaire et orthographe',
-    menuSpellingDialog: 'Grammaire et orthographe…',
-    menuEditor: 'Rédacteur',
+    menuSpellingAndGrammar: 'Orthographe',
+    menuSpellingDialog: 'Orthographe…',
     menuHideSpellingErrors: 'Masquer les fautes d’orthographe',
-    menuHideGrammarErrors: 'Masquer les fautes de grammaire',
     menuResetIgnoredWords: 'Réinitialiser les mots et la grammaire ignorés',
-    menuThesaurus: 'Dictionnaire des synonymes…',
     menuHyphenation: 'Coupure de mots…',
-    menuTranslate: 'Traduire',
-    menuTranslateSelection: 'Traduire la sélection',
-    menuTranslateDocument: 'Traduire le document',
-    menuSetTranslationLanguage: 'Définir la langue de traduction du document…',
     menuLanguage: 'Langue…',
     menuTrackChanges: 'Suivi des modifications',
     menuHighlightChanges: 'Afficher les modifications…',
@@ -2648,7 +2433,6 @@ const tMain = createI18n({
     menuLabels: 'Étiquettes…',
     menuCustomizeKeyboard: 'Personnaliser le clavier…',
     menuPreferences: 'Préférences…',
-    menuAiProofread: 'Relecture IA',
     menuWindow: 'Fenêtre',
     menuHelp: 'Aide',
     menuShortcuts: 'Raccourcis clavier',
@@ -2705,16 +2489,6 @@ const tMain = createI18n({
     errUnreadable: 'kann nicht gelesen werden',
     errFileTooLarge: 'Datei überschreitet die maximale Größe',
     errParseFailed: 'Datei konnte nicht analysiert werden',
-    errImageNoText:
-      'Bildanlagen liefern keinen Text; das Bild wird mit der Benutzernachricht gesendet und kann direkt betrachtet werden',
-    errNotImage: 'kein unterstütztes Bildformat',
-    errGskNotLoggedIn:
-      'Nicht bei Genspark angemeldet: Klicken Sie unten auf „Bei Genspark anmelden“, melden Sie sich an und versuchen Sie es erneut',
-    errNoApiKey: 'Kein API-Schlüssel für {provider} konfiguriert',
-    errAiRegion:
-      'Der Anbieter dieses Modells bedient Ihre aktuelle Region nicht — wählen Sie ein anderes Modell oder wechseln Sie das Netzwerk',
-    errAiBusy: 'Der KI-Dienst ist derzeit überlastet — bitte gleich erneut versuchen',
-    errNoModel: 'Kein Modellname konfiguriert',
     menuFile: 'Datei',
     menuNewDoc: 'Neues Dokument',
     menuNewWindow: 'Neues Fenster',
@@ -2791,7 +2565,6 @@ const tMain = createI18n({
     menuPageWidth: 'Seitenbreite',
     menuWholePage: 'Ganze Seite',
     menuMultiPage: 'Mehrere Seiten',
-    menuAiSidebar: 'KI-Seitenleiste',
     menuDarkMode: 'Dunkelmodus',
     menuFullscreen: 'Vollbild ein',
     menuInsert: 'Einfügen',
@@ -2924,18 +2697,11 @@ const tMain = createI18n({
     menuTableProperties: 'Tabelleneigenschaften…',
     menuWordCount: 'Wörter zählen…',
     menuAutoCorrect: 'AutoKorrektur-Optionen…',
-    menuSpellingAndGrammar: 'Rechtschreibung und Grammatik',
-    menuSpellingDialog: 'Rechtschreibung und Grammatik…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Rechtschreibung',
+    menuSpellingDialog: 'Rechtschreibung…',
     menuHideSpellingErrors: 'Rechtschreibfehler ausblenden',
-    menuHideGrammarErrors: 'Grammatikfehler ausblenden',
     menuResetIgnoredWords: 'Ignorierte Wörter und Grammatik zurücksetzen',
-    menuThesaurus: 'Thesaurus…',
     menuHyphenation: 'Silbentrennung…',
-    menuTranslate: 'Übersetzen',
-    menuTranslateSelection: 'Auswahl übersetzen',
-    menuTranslateDocument: 'Dokument übersetzen',
-    menuSetTranslationLanguage: 'Übersetzungssprache für Dokument festlegen…',
     menuLanguage: 'Sprache…',
     menuTrackChanges: 'Änderungen nachverfolgen',
     menuHighlightChanges: 'Änderungen hervorheben…',
@@ -2946,7 +2712,6 @@ const tMain = createI18n({
     menuLabels: 'Etiketten…',
     menuCustomizeKeyboard: 'Tastatur anpassen…',
     menuPreferences: 'Einstellungen…',
-    menuAiProofread: 'KI-Korrektur',
     menuWindow: 'Fenster',
     menuHelp: 'Hilfe',
     menuShortcuts: 'Tastenkombinationen',
@@ -3002,17 +2767,6 @@ const tMain = createI18n({
     errUnreadable: 'no se puede leer',
     errFileTooLarge: 'El archivo supera el tamaño máximo',
     errParseFailed: 'No se pudo analizar el archivo',
-    errImageNoText:
-      'Las imágenes adjuntas no proporcionan texto; la imagen se envía junto con el mensaje del usuario, puedes verla directamente',
-    errNotImage: 'no es un tipo de imagen compatible',
-    errGskNotLoggedIn:
-      'No has iniciado sesión en Genspark: pulsa «Iniciar sesión en Genspark» abajo, inicia sesión y vuelve a intentarlo',
-    errNoApiKey: 'No hay clave de API configurada para {provider}',
-    errAiRegion:
-      'El proveedor de este modelo no da servicio en tu región actual — elige otro modelo o cambia de red',
-    errAiBusy:
-      'El servicio de IA está saturado en este momento; inténtalo de nuevo en unos instantes',
-    errNoModel: 'No se ha configurado el nombre del modelo',
     menuFile: 'Archivo',
     menuNewDoc: 'Nuevo documento',
     menuNewWindow: 'Nueva ventana',
@@ -3089,7 +2843,6 @@ const tMain = createI18n({
     menuPageWidth: 'Ancho de página',
     menuWholePage: 'Página completa',
     menuMultiPage: 'Varias páginas',
-    menuAiSidebar: 'Barra lateral de IA',
     menuDarkMode: 'Modo oscuro',
     menuFullscreen: 'Usar pantalla completa',
     menuInsert: 'Insertar',
@@ -3222,18 +2975,11 @@ const tMain = createI18n({
     menuTableProperties: 'Propiedades de tabla…',
     menuWordCount: 'Contar palabras…',
     menuAutoCorrect: 'Opciones de autocorrección…',
-    menuSpellingAndGrammar: 'Ortografía y gramática',
-    menuSpellingDialog: 'Ortografía y gramática…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Ortografía',
+    menuSpellingDialog: 'Ortografía…',
     menuHideSpellingErrors: 'Ocultar errores de ortografía',
-    menuHideGrammarErrors: 'Ocultar errores gramaticales',
     menuResetIgnoredWords: 'Restablecer palabras y gramática omitidas',
-    menuThesaurus: 'Sinónimos…',
     menuHyphenation: 'Guiones…',
-    menuTranslate: 'Traducir',
-    menuTranslateSelection: 'Traducir selección',
-    menuTranslateDocument: 'Traducir documento',
-    menuSetTranslationLanguage: 'Establecer idioma de traducción del documento…',
     menuLanguage: 'Idioma…',
     menuTrackChanges: 'Control de cambios',
     menuHighlightChanges: 'Resaltar cambios…',
@@ -3244,7 +2990,6 @@ const tMain = createI18n({
     menuLabels: 'Etiquetas…',
     menuCustomizeKeyboard: 'Personalizar teclado…',
     menuPreferences: 'Preferencias…',
-    menuAiProofread: 'Corrección con IA',
     menuWindow: 'Ventana',
     menuHelp: 'Ayuda',
     menuShortcuts: 'Atajos de teclado',
@@ -3299,16 +3044,6 @@ const tMain = createI18n({
     errUnreadable: 'ไม่สามารถอ่านได้',
     errFileTooLarge: 'ไฟล์เกินขนาดสูงสุด',
     errParseFailed: 'แยกวิเคราะห์ไฟล์ไม่สำเร็จ',
-    errImageNoText:
-      'สิ่งที่แนบเป็นรูปภาพไม่มีข้อความ รูปจะถูกส่งไปพร้อมข้อความของผู้ใช้ ดูรูปได้โดยตรง',
-    errNotImage: 'ไม่ใช่ชนิดรูปภาพที่รองรับ',
-    errGskNotLoggedIn:
-      'ยังไม่ได้ลงชื่อเข้าใช้ Genspark: แตะ “ลงชื่อเข้าใช้ Genspark” ด้านล่าง แล้วลองอีกครั้ง',
-    errNoApiKey: 'ยังไม่ได้ตั้งค่า API Key ของ {provider}',
-    errAiRegion:
-      'ผู้ให้บริการของโมเดลนี้ไม่ให้บริการในภูมิภาคปัจจุบันของคุณ — โปรดเลือกโมเดลอื่นหรือเปลี่ยนเครือข่าย',
-    errAiBusy: 'บริการ AI มีผู้ใช้งานจำนวนมากในขณะนี้ โปรดลองอีกครั้งในอีกสักครู่',
-    errNoModel: 'ยังไม่ได้ตั้งค่าชื่อโมเดล',
     menuFile: 'ไฟล์',
     menuNewDoc: 'เอกสารใหม่',
     menuNewWindow: 'หน้าต่างใหม่',
@@ -3385,7 +3120,6 @@ const tMain = createI18n({
     menuPageWidth: 'ความกว้างของหน้า',
     menuWholePage: 'ทั้งหน้า',
     menuMultiPage: 'หลายหน้า',
-    menuAiSidebar: 'แถบข้าง AI',
     menuDarkMode: 'โหมดมืด',
     menuFullscreen: 'เข้าสู่โหมดเต็มหน้าจอ',
     menuInsert: 'แทรก',
@@ -3518,18 +3252,11 @@ const tMain = createI18n({
     menuTableProperties: 'คุณสมบัติตาราง…',
     menuWordCount: 'นับจำนวนคำ…',
     menuAutoCorrect: 'ตัวเลือกการแก้ไขอัตโนมัติ…',
-    menuSpellingAndGrammar: 'การสะกดและไวยากรณ์',
-    menuSpellingDialog: 'การสะกดและไวยากรณ์…',
-    menuEditor: 'ตัวแก้ไข',
+    menuSpellingAndGrammar: 'การสะกด',
+    menuSpellingDialog: 'การสะกด…',
     menuHideSpellingErrors: 'ซ่อนข้อผิดพลาดการสะกด',
-    menuHideGrammarErrors: 'ซ่อนข้อผิดพลาดไวยากรณ์',
     menuResetIgnoredWords: 'รีเซ็ตคำและไวยากรณ์ที่ละเว้น',
-    menuThesaurus: 'อรรถาภิธาน…',
     menuHyphenation: 'การใส่ยัติภังค์…',
-    menuTranslate: 'แปล',
-    menuTranslateSelection: 'แปลส่วนที่เลือก',
-    menuTranslateDocument: 'แปลเอกสาร',
-    menuSetTranslationLanguage: 'ตั้งค่าภาษาการแปลเอกสาร…',
     menuLanguage: 'ภาษา…',
     menuTrackChanges: 'ติดตามการเปลี่ยนแปลง',
     menuHighlightChanges: 'เน้นการเปลี่ยนแปลง…',
@@ -3540,7 +3267,6 @@ const tMain = createI18n({
     menuLabels: 'ป้ายผนึก…',
     menuCustomizeKeyboard: 'กำหนดคีย์บอร์ดเอง…',
     menuPreferences: 'การตั้งค่า…',
-    menuAiProofread: 'พิสูจน์อักษรด้วย AI',
     menuWindow: 'หน้าต่าง',
     menuHelp: 'วิธีใช้',
     menuShortcuts: 'แป้นพิมพ์ลัด',
@@ -3596,15 +3322,6 @@ const tMain = createI18n({
     errUnreadable: 'tidak dapat dibaca',
     errFileTooLarge: 'File melebihi batas ukuran',
     errParseFailed: 'Gagal mengurai file',
-    errImageNoText:
-      'Lampiran gambar tidak menyediakan teks; gambar dikirim bersama pesan pengguna dan dapat dilihat langsung',
-    errNotImage: 'bukan jenis gambar yang didukung',
-    errGskNotLoggedIn: 'Belum masuk ke Genspark: klik “Masuk ke Genspark” di bawah, lalu coba lagi',
-    errNoApiKey: 'API Key untuk {provider} belum dikonfigurasi',
-    errAiRegion:
-      'Penyedia model ini tidak melayani wilayah Anda saat ini — pilih model lain atau ganti jaringan',
-    errAiBusy: 'Layanan AI sedang sibuk — silakan coba lagi sebentar lagi',
-    errNoModel: 'Nama model belum dikonfigurasi',
     menuFile: 'File',
     menuNewDoc: 'Dokumen Baru',
     menuNewWindow: 'Jendela Baru',
@@ -3681,7 +3398,6 @@ const tMain = createI18n({
     menuPageWidth: 'Lebar Halaman',
     menuWholePage: 'Seluruh Halaman',
     menuMultiPage: 'Beberapa halaman',
-    menuAiSidebar: 'Bilah Samping AI',
     menuDarkMode: 'Mode Gelap',
     menuFullscreen: 'Masuk Layar Penuh',
     menuInsert: 'Sisipkan',
@@ -3814,18 +3530,11 @@ const tMain = createI18n({
     menuTableProperties: 'Properti Tabel…',
     menuWordCount: 'Hitungan Kata…',
     menuAutoCorrect: 'Opsi Koreksi Otomatis…',
-    menuSpellingAndGrammar: 'Ejaan dan Tata Bahasa',
-    menuSpellingDialog: 'Ejaan dan Tata Bahasa…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Ejaan',
+    menuSpellingDialog: 'Ejaan…',
     menuHideSpellingErrors: 'Sembunyikan Kesalahan Ejaan',
-    menuHideGrammarErrors: 'Sembunyikan Kesalahan Tata Bahasa',
     menuResetIgnoredWords: 'Atur Ulang Kata dan Tata Bahasa yang Diabaikan',
-    menuThesaurus: 'Tesaurus…',
     menuHyphenation: 'Pemenggalan Kata…',
-    menuTranslate: 'Terjemahkan',
-    menuTranslateSelection: 'Terjemahkan Pilihan',
-    menuTranslateDocument: 'Terjemahkan Dokumen',
-    menuSetTranslationLanguage: 'Atur Bahasa Terjemahan Dokumen…',
     menuLanguage: 'Bahasa…',
     menuTrackChanges: 'Lacak Perubahan',
     menuHighlightChanges: 'Sorot Perubahan…',
@@ -3836,7 +3545,6 @@ const tMain = createI18n({
     menuLabels: 'Label…',
     menuCustomizeKeyboard: 'Kustomisasi Keyboard…',
     menuPreferences: 'Preferensi…',
-    menuAiProofread: 'Koreksi AI',
     menuWindow: 'Jendela',
     menuHelp: 'Bantuan',
     menuShortcuts: 'Pintasan Papan Ketik',
@@ -3892,16 +3600,6 @@ const tMain = createI18n({
     errUnreadable: 'не удается прочитать',
     errFileTooLarge: 'Файл превышает максимальный размер',
     errParseFailed: 'Не удалось разобрать файл',
-    errImageNoText:
-      'Вложенные изображения не содержат текста; изображение отправляется вместе с сообщением пользователя, смотрите его напрямую',
-    errNotImage: 'неподдерживаемый тип изображения',
-    errGskNotLoggedIn:
-      'Вы не вошли в Genspark: нажмите «Войти в Genspark» ниже, войдите и повторите попытку',
-    errNoApiKey: 'API-ключ для {provider} не настроен',
-    errAiRegion:
-      'Поставщик этой модели не обслуживает ваш текущий регион — выберите другую модель или смените сеть',
-    errAiBusy: 'Сервис ИИ сейчас перегружен — повторите попытку чуть позже',
-    errNoModel: 'Не указано имя модели',
     menuFile: 'Файл',
     menuNewDoc: 'Создать документ',
     menuNewWindow: 'Новое окно',
@@ -3978,7 +3676,6 @@ const tMain = createI18n({
     menuPageWidth: 'По ширине страницы',
     menuWholePage: 'Страница целиком',
     menuMultiPage: 'Несколько страниц',
-    menuAiSidebar: 'Боковая панель ИИ',
     menuDarkMode: 'Темный режим',
     menuFullscreen: 'Перейти в полноэкранный режим',
     menuInsert: 'Вставка',
@@ -4113,16 +3810,9 @@ const tMain = createI18n({
     menuAutoCorrect: 'Параметры автозамены…',
     menuSpellingAndGrammar: 'Правописание',
     menuSpellingDialog: 'Правописание…',
-    menuEditor: 'Редактор',
     menuHideSpellingErrors: 'Скрыть орфографические ошибки',
-    menuHideGrammarErrors: 'Скрыть грамматические ошибки',
     menuResetIgnoredWords: 'Сбросить пропущенные слова и грамматику',
-    menuThesaurus: 'Тезаурус…',
     menuHyphenation: 'Расстановка переносов…',
-    menuTranslate: 'Перевод',
-    menuTranslateSelection: 'Перевести выделенный фрагмент',
-    menuTranslateDocument: 'Перевести документ',
-    menuSetTranslationLanguage: 'Задать язык перевода документа…',
     menuLanguage: 'Язык…',
     menuTrackChanges: 'Исправления',
     menuHighlightChanges: 'Выделить исправления…',
@@ -4133,7 +3823,6 @@ const tMain = createI18n({
     menuLabels: 'Наклейки…',
     menuCustomizeKeyboard: 'Настройка клавиатуры…',
     menuPreferences: 'Параметры…',
-    menuAiProofread: 'ИИ-корректура',
     menuWindow: 'Окно',
     menuHelp: 'Справка',
     menuShortcuts: 'Сочетания клавиш',
@@ -4189,16 +3878,6 @@ const tMain = createI18n({
     errUnreadable: 'تعذرت القراءة',
     errFileTooLarge: 'الملف يتجاوز الحد الأقصى للحجم',
     errParseFailed: 'فشل تحليل الملف',
-    errImageNoText:
-      'مرفقات الصور لا توفر نصًا؛ تُرسل الصورة مع رسالة المستخدم ويمكن الاطلاع عليها مباشرة',
-    errNotImage: 'ليس نوع صورة مدعومًا',
-    errGskNotLoggedIn:
-      'لم تسجّل الدخول إلى Genspark: انقر على «تسجيل الدخول إلى Genspark» أدناه ثم أعد المحاولة',
-    errNoApiKey: 'لم يتم تكوين مفتاح API لـ {provider}',
-    errAiRegion:
-      'مزوّد هذا النموذج لا يقدم الخدمة في منطقتك الحالية — اختر نموذجًا آخر أو غيّر الشبكة',
-    errAiBusy: 'خدمة الذكاء الاصطناعي مشغولة حاليًا — يرجى المحاولة مرة أخرى بعد قليل',
-    errNoModel: 'لم يتم تكوين اسم النموذج',
     menuFile: 'ملف',
     menuNewDoc: 'مستند جديد',
     menuNewWindow: 'نافذة جديدة',
@@ -4275,7 +3954,6 @@ const tMain = createI18n({
     menuPageWidth: 'عرض الصفحة',
     menuWholePage: 'صفحة كاملة',
     menuMultiPage: 'صفحات متعددة',
-    menuAiSidebar: 'الشريط الجانبي للذكاء الاصطناعي',
     menuDarkMode: 'الوضع الداكن',
     menuFullscreen: 'الدخول إلى ملء الشاشة',
     menuInsert: 'إدراج',
@@ -4408,18 +4086,11 @@ const tMain = createI18n({
     menuTableProperties: 'خصائص الجدول…',
     menuWordCount: 'عدد الكلمات…',
     menuAutoCorrect: 'خيارات التصحيح التلقائي…',
-    menuSpellingAndGrammar: 'التدقيق الإملائي والنحوي',
-    menuSpellingDialog: 'التدقيق الإملائي والنحوي…',
-    menuEditor: 'المحرر',
+    menuSpellingAndGrammar: 'التدقيق الإملائي',
+    menuSpellingDialog: 'التدقيق الإملائي…',
     menuHideSpellingErrors: 'إخفاء الأخطاء الإملائية',
-    menuHideGrammarErrors: 'إخفاء الأخطاء النحوية',
     menuResetIgnoredWords: 'إعادة تعيين الكلمات والقواعد التي تم تجاهلها',
-    menuThesaurus: 'قاموس المرادفات…',
     menuHyphenation: 'الواصلة…',
-    menuTranslate: 'ترجمة',
-    menuTranslateSelection: 'ترجمة التحديد',
-    menuTranslateDocument: 'ترجمة المستند',
-    menuSetTranslationLanguage: 'تعيين لغة ترجمة المستند…',
     menuLanguage: 'اللغة…',
     menuTrackChanges: 'تعقب التغييرات',
     menuHighlightChanges: 'تمييز التغييرات…',
@@ -4430,7 +4101,6 @@ const tMain = createI18n({
     menuLabels: 'تسميات…',
     menuCustomizeKeyboard: 'تخصيص لوحة المفاتيح…',
     menuPreferences: 'التفضيلات…',
-    menuAiProofread: 'تدقيق بالذكاء الاصطناعي',
     menuWindow: 'نافذة',
     menuHelp: 'تعليمات',
     menuShortcuts: 'اختصارات لوحة المفاتيح',
@@ -4486,16 +4156,6 @@ const tMain = createI18n({
     errUnreadable: 'não é possível ler',
     errFileTooLarge: 'O arquivo excede o limite de tamanho',
     errParseFailed: 'Falha ao analisar o arquivo',
-    errImageNoText:
-      'Anexos de imagem não fornecem texto; a imagem é enviada junto com a mensagem do usuário, basta vê-la diretamente',
-    errNotImage: 'não é um tipo de imagem suportado',
-    errGskNotLoggedIn:
-      'Não conectado ao Genspark: clique em “Entrar no Genspark” abaixo, entre e tente novamente',
-    errNoApiKey: 'Nenhuma chave de API configurada para {provider}',
-    errAiRegion:
-      'O fornecedor deste modelo não atende à sua região atual — escolha outro modelo ou mude de rede',
-    errAiBusy: 'O serviço de IA está sobrecarregado no momento — tente novamente em instantes',
-    errNoModel: 'Nenhum nome de modelo configurado',
     menuFile: 'Arquivo',
     menuNewDoc: 'Novo Documento',
     menuNewWindow: 'Nova Janela',
@@ -4572,7 +4232,6 @@ const tMain = createI18n({
     menuPageWidth: 'Largura da Página',
     menuWholePage: 'Página Inteira',
     menuMultiPage: 'Várias páginas',
-    menuAiSidebar: 'Barra Lateral de IA',
     menuDarkMode: 'Modo Escuro',
     menuFullscreen: 'Entrar em Tela Cheia',
     menuInsert: 'Inserir',
@@ -4705,18 +4364,11 @@ const tMain = createI18n({
     menuTableProperties: 'Propriedades da tabela…',
     menuWordCount: 'Contagem de Palavras…',
     menuAutoCorrect: 'Opções de Correção Automática…',
-    menuSpellingAndGrammar: 'Ortografia e Gramática',
-    menuSpellingDialog: 'Ortografia e Gramática…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Ortografia',
+    menuSpellingDialog: 'Ortografia…',
     menuHideSpellingErrors: 'Ocultar Erros de Ortografia',
-    menuHideGrammarErrors: 'Ocultar Erros Gramaticais',
     menuResetIgnoredWords: 'Redefinir Palavras e Gramática Ignoradas',
-    menuThesaurus: 'Dicionário de Sinônimos…',
     menuHyphenation: 'Hifenização…',
-    menuTranslate: 'Traduzir',
-    menuTranslateSelection: 'Traduzir Seleção',
-    menuTranslateDocument: 'Traduzir Documento',
-    menuSetTranslationLanguage: 'Definir Idioma de Tradução do Documento…',
     menuLanguage: 'Idioma…',
     menuTrackChanges: 'Controlar Alterações',
     menuHighlightChanges: 'Realçar Alterações…',
@@ -4727,7 +4379,6 @@ const tMain = createI18n({
     menuLabels: 'Etiquetas…',
     menuCustomizeKeyboard: 'Personalizar Teclado…',
     menuPreferences: 'Preferências…',
-    menuAiProofread: 'Revisão com IA',
     menuWindow: 'Janela',
     menuHelp: 'Ajuda',
     menuShortcuts: 'Atalhos de Teclado',
@@ -4783,16 +4434,6 @@ const tMain = createI18n({
     errUnreadable: 'impossibile leggere',
     errFileTooLarge: 'Il file supera il limite di dimensione',
     errParseFailed: 'Impossibile analizzare il file',
-    errImageNoText:
-      "Gli allegati immagine non forniscono testo; l'immagine viene inviata insieme al messaggio dell'utente, basta guardarla direttamente",
-    errNotImage: 'tipo di immagine non supportato',
-    errGskNotLoggedIn:
-      'Accesso a Genspark non effettuato: fai clic su “Accedi a Genspark” qui sotto, accedi e riprova',
-    errNoApiKey: 'Nessuna chiave API configurata per {provider}',
-    errAiRegion:
-      'Il fornitore di questo modello non serve la tua regione attuale — scegli un altro modello o cambia rete',
-    errAiBusy: 'Il servizio IA è momentaneamente sovraccarico — riprova tra poco',
-    errNoModel: 'Nessun nome di modello configurato',
     menuFile: 'File',
     menuNewDoc: 'Nuovo documento',
     menuNewWindow: 'Nuova finestra',
@@ -4869,7 +4510,6 @@ const tMain = createI18n({
     menuPageWidth: 'Larghezza pagina',
     menuWholePage: 'Pagina intera',
     menuMultiPage: 'Più pagine',
-    menuAiSidebar: 'Barra laterale IA',
     menuDarkMode: 'Modalità scura',
     menuFullscreen: 'Attiva schermo intero',
     menuInsert: 'Inserisci',
@@ -5002,18 +4642,11 @@ const tMain = createI18n({
     menuTableProperties: 'Proprietà tabella…',
     menuWordCount: 'Conteggio parole…',
     menuAutoCorrect: 'Opzioni correzione automatica…',
-    menuSpellingAndGrammar: 'Ortografia e grammatica',
-    menuSpellingDialog: 'Ortografia e grammatica…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Ortografia',
+    menuSpellingDialog: 'Ortografia…',
     menuHideSpellingErrors: 'Nascondi errori di ortografia',
-    menuHideGrammarErrors: 'Nascondi errori grammaticali',
     menuResetIgnoredWords: 'Reimposta parole e grammatica ignorate',
-    menuThesaurus: 'Thesaurus…',
     menuHyphenation: 'Sillabazione…',
-    menuTranslate: 'Traduci',
-    menuTranslateSelection: 'Traduci selezione',
-    menuTranslateDocument: 'Traduci documento',
-    menuSetTranslationLanguage: 'Imposta lingua di traduzione del documento…',
     menuLanguage: 'Lingua…',
     menuTrackChanges: 'Revisioni',
     menuHighlightChanges: 'Evidenzia revisioni…',
@@ -5024,7 +4657,6 @@ const tMain = createI18n({
     menuLabels: 'Etichette…',
     menuCustomizeKeyboard: 'Personalizza tastiera…',
     menuPreferences: 'Preferenze…',
-    menuAiProofread: 'Correzione IA',
     menuWindow: 'Finestra',
     menuHelp: 'Aiuto',
     menuShortcuts: 'Scelte rapide da tastiera',
@@ -5080,16 +4712,6 @@ const tMain = createI18n({
     errUnreadable: 'nie można odczytać',
     errFileTooLarge: 'Plik przekracza limit rozmiaru',
     errParseFailed: 'Nie udało się przeanalizować pliku',
-    errImageNoText:
-      'Załączniki graficzne nie zawierają tekstu; obraz jest wysyłany razem z wiadomością użytkownika, wystarczy na niego spojrzeć',
-    errNotImage: 'nieobsługiwany typ obrazu',
-    errGskNotLoggedIn:
-      'Nie zalogowano do Genspark: kliknij „Zaloguj się do Genspark” poniżej, zaloguj się i spróbuj ponownie',
-    errNoApiKey: 'Nie skonfigurowano klucza API dla {provider}',
-    errAiRegion:
-      'Dostawca tego modelu nie obsługuje Twojego obecnego regionu — wybierz inny model lub zmień sieć',
-    errAiBusy: 'Usługa AI jest obecnie przeciążona — spróbuj ponownie za chwilę',
-    errNoModel: 'Nie skonfigurowano nazwy modelu',
     menuFile: 'Plik',
     menuNewDoc: 'Nowy dokument',
     menuNewWindow: 'Nowe okno',
@@ -5166,7 +4788,6 @@ const tMain = createI18n({
     menuPageWidth: 'Szerokość strony',
     menuWholePage: 'Cała strona',
     menuMultiPage: 'Wiele stron',
-    menuAiSidebar: 'Pasek boczny AI',
     menuDarkMode: 'Tryb ciemny',
     menuFullscreen: 'Przejdź do pełnego ekranu',
     menuInsert: 'Wstaw',
@@ -5299,18 +4920,11 @@ const tMain = createI18n({
     menuTableProperties: 'Właściwości tabeli…',
     menuWordCount: 'Statystyka wyrazów…',
     menuAutoCorrect: 'Opcje Autokorekty…',
-    menuSpellingAndGrammar: 'Pisownia i gramatyka',
-    menuSpellingDialog: 'Pisownia i gramatyka…',
-    menuEditor: 'Redaktor',
+    menuSpellingAndGrammar: 'Pisownia',
+    menuSpellingDialog: 'Pisownia…',
     menuHideSpellingErrors: 'Ukryj błędy pisowni',
-    menuHideGrammarErrors: 'Ukryj błędy gramatyczne',
     menuResetIgnoredWords: 'Resetuj zignorowane wyrazy i gramatykę',
-    menuThesaurus: 'Tezaurus…',
     menuHyphenation: 'Dzielenie wyrazów…',
-    menuTranslate: 'Tłumacz',
-    menuTranslateSelection: 'Tłumacz zaznaczenie',
-    menuTranslateDocument: 'Tłumacz dokument',
-    menuSetTranslationLanguage: 'Ustaw język tłumaczenia dokumentu…',
     menuLanguage: 'Język…',
     menuTrackChanges: 'Śledź zmiany',
     menuHighlightChanges: 'Wyróżnij zmiany…',
@@ -5321,7 +4935,6 @@ const tMain = createI18n({
     menuLabels: 'Etykiety…',
     menuCustomizeKeyboard: 'Dostosuj klawiaturę…',
     menuPreferences: 'Preferencje…',
-    menuAiProofread: 'Korekta AI',
     menuWindow: 'Okno',
     menuHelp: 'Pomoc',
     menuShortcuts: 'Skróty klawiaturowe',
@@ -5377,16 +4990,6 @@ const tMain = createI18n({
     errUnreadable: 'nelze přečíst',
     errFileTooLarge: 'Soubor překračuje limit velikosti',
     errParseFailed: 'Soubor se nepodařilo zpracovat',
-    errImageNoText:
-      'Obrázkové přílohy neobsahují text; obrázek se odesílá spolu se zprávou uživatele',
-    errNotImage: 'nepodporovaný typ obrázku',
-    errGskNotLoggedIn:
-      'Nejste přihlášeni do Genspark: klikněte níže na „Přihlásit se do Genspark“, přihlaste se a zkuste to znovu',
-    errNoApiKey: 'Pro {provider} není nakonfigurován žádný klíč API',
-    errAiRegion:
-      'Poskytovatel tohoto modelu neposkytuje služby ve vaší aktuální oblasti — vyberte jiný model nebo změňte síť',
-    errAiBusy: 'Služba AI je právě zaneprázdněna — zkuste to prosím za chvíli znovu',
-    errNoModel: 'Není nakonfigurován název modelu',
     menuFile: 'Soubor',
     menuNewDoc: 'Nový dokument',
     menuNewWindow: 'Nové okno',
@@ -5463,7 +5066,6 @@ const tMain = createI18n({
     menuPageWidth: 'Šířka stránky',
     menuWholePage: 'Celá stránka',
     menuMultiPage: 'Více stránek',
-    menuAiSidebar: 'Boční panel AI',
     menuDarkMode: 'Tmavý režim',
     menuFullscreen: 'Přejít na celou obrazovku',
     menuInsert: 'Vložení',
@@ -5596,18 +5198,11 @@ const tMain = createI18n({
     menuTableProperties: 'Vlastnosti tabulky…',
     menuWordCount: 'Počet slov…',
     menuAutoCorrect: 'Možnosti automatických oprav…',
-    menuSpellingAndGrammar: 'Pravopis a gramatika',
-    menuSpellingDialog: 'Pravopis a gramatika…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Pravopis',
+    menuSpellingDialog: 'Pravopis…',
     menuHideSpellingErrors: 'Skrýt pravopisné chyby',
-    menuHideGrammarErrors: 'Skrýt gramatické chyby',
     menuResetIgnoredWords: 'Obnovit ignorovaná slova a gramatiku',
-    menuThesaurus: 'Tezaurus…',
     menuHyphenation: 'Dělení slov…',
-    menuTranslate: 'Přeložit',
-    menuTranslateSelection: 'Přeložit výběr',
-    menuTranslateDocument: 'Přeložit dokument',
-    menuSetTranslationLanguage: 'Nastavit jazyk překladu dokumentu…',
     menuLanguage: 'Jazyk…',
     menuTrackChanges: 'Sledování změn',
     menuHighlightChanges: 'Zvýraznit změny…',
@@ -5618,7 +5213,6 @@ const tMain = createI18n({
     menuLabels: 'Štítky…',
     menuCustomizeKeyboard: 'Vlastní klávesnice…',
     menuPreferences: 'Předvolby…',
-    menuAiProofread: 'Korektura AI',
     menuWindow: 'Okno',
     menuHelp: 'Nápověda',
     menuShortcuts: 'Klávesové zkratky',
@@ -5674,16 +5268,6 @@ const tMain = createI18n({
     errUnreadable: 'kan niet worden gelezen',
     errFileTooLarge: 'Bestand overschrijdt de maximale grootte',
     errParseFailed: 'Kan bestand niet parseren',
-    errImageNoText:
-      'Afbeeldingsbijlagen bevatten geen tekst; de afbeelding wordt samen met het gebruikersbericht verzonden en kan direct worden bekeken',
-    errNotImage: 'geen ondersteund afbeeldingstype',
-    errGskNotLoggedIn:
-      'Niet aangemeld bij Genspark: klik hieronder op “Aanmelden bij Genspark”, meld u aan en probeer het opnieuw',
-    errNoApiKey: 'Geen API-sleutel geconfigureerd voor {provider}',
-    errAiRegion:
-      'De aanbieder van dit model bedient uw huidige regio niet — kies een ander model of wissel van netwerk',
-    errAiBusy: 'De AI-service is momenteel overbelast — probeer het zo opnieuw',
-    errNoModel: 'Geen modelnaam geconfigureerd',
     menuFile: 'Bestand',
     menuNewDoc: 'Nieuw document',
     menuNewWindow: 'Nieuw venster',
@@ -5760,7 +5344,6 @@ const tMain = createI18n({
     menuPageWidth: 'Paginabreedte',
     menuWholePage: 'Hele pagina',
     menuMultiPage: "Meerdere pagina's",
-    menuAiSidebar: 'AI-zijbalk',
     menuDarkMode: 'Donkere modus',
     menuFullscreen: 'Schermvullende weergave',
     menuInsert: 'Invoegen',
@@ -5893,18 +5476,11 @@ const tMain = createI18n({
     menuTableProperties: 'Tabeleigenschappen…',
     menuWordCount: 'Woorden tellen…',
     menuAutoCorrect: 'AutoCorrectie-opties…',
-    menuSpellingAndGrammar: 'Spelling en grammatica',
-    menuSpellingDialog: 'Spelling en grammatica…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Spelling',
+    menuSpellingDialog: 'Spelling…',
     menuHideSpellingErrors: 'Spelfouten verbergen',
-    menuHideGrammarErrors: 'Grammaticafouten verbergen',
     menuResetIgnoredWords: 'Genegeerde woorden en grammatica opnieuw instellen',
-    menuThesaurus: 'Synoniemenlijst…',
     menuHyphenation: 'Woordafbreking…',
-    menuTranslate: 'Vertalen',
-    menuTranslateSelection: 'Selectie vertalen',
-    menuTranslateDocument: 'Document vertalen',
-    menuSetTranslationLanguage: 'Vertaaltaal voor document instellen…',
     menuLanguage: 'Taal…',
     menuTrackChanges: 'Wijzigingen bijhouden',
     menuHighlightChanges: 'Wijzigingen markeren…',
@@ -5915,7 +5491,6 @@ const tMain = createI18n({
     menuLabels: 'Etiketten…',
     menuCustomizeKeyboard: 'Toetsenbord aanpassen…',
     menuPreferences: 'Voorkeuren…',
-    menuAiProofread: 'AI-proeflezen',
     menuWindow: 'Venster',
     menuHelp: 'Help',
     menuShortcuts: 'Sneltoetsen',
@@ -5971,16 +5546,6 @@ const tMain = createI18n({
     errUnreadable: 'tidak dapat dibaca',
     errFileTooLarge: 'Fail melebihi had saiz',
     errParseFailed: 'Gagal menghurai fail',
-    errImageNoText:
-      'Lampiran imej tidak menyediakan teks; imej dihantar bersama mesej pengguna dan boleh dilihat terus',
-    errNotImage: 'bukan jenis imej yang disokong',
-    errGskNotLoggedIn:
-      'Belum log masuk ke Genspark: klik “Log masuk ke Genspark” di bawah, kemudian cuba lagi',
-    errNoApiKey: 'Kunci API untuk {provider} belum dikonfigurasikan',
-    errAiRegion:
-      'Penyedia model ini tidak memberi perkhidmatan di rantau semasa anda — pilih model lain atau tukar rangkaian',
-    errAiBusy: 'Perkhidmatan AI sedang sibuk — sila cuba lagi sebentar lagi',
-    errNoModel: 'Nama model belum dikonfigurasikan',
     menuFile: 'Fail',
     menuNewDoc: 'Dokumen Baharu',
     menuNewWindow: 'Tetingkap Baharu',
@@ -6057,7 +5622,6 @@ const tMain = createI18n({
     menuPageWidth: 'Lebar Halaman',
     menuWholePage: 'Seluruh Halaman',
     menuMultiPage: 'Beberapa halaman',
-    menuAiSidebar: 'Bar Sisi AI',
     menuDarkMode: 'Mod Gelap',
     menuFullscreen: 'Masuk Skrin Penuh',
     menuInsert: 'Sisip',
@@ -6190,18 +5754,11 @@ const tMain = createI18n({
     menuTableProperties: 'Sifat Jadual…',
     menuWordCount: 'Kiraan Perkataan…',
     menuAutoCorrect: 'Pilihan AutoBetul…',
-    menuSpellingAndGrammar: 'Ejaan dan Tatabahasa',
-    menuSpellingDialog: 'Ejaan dan Tatabahasa…',
-    menuEditor: 'Editor',
+    menuSpellingAndGrammar: 'Ejaan',
+    menuSpellingDialog: 'Ejaan…',
     menuHideSpellingErrors: 'Sembunyikan Ralat Ejaan',
-    menuHideGrammarErrors: 'Sembunyikan Ralat Tatabahasa',
     menuResetIgnoredWords: 'Set Semula Perkataan dan Tatabahasa yang Diabaikan',
-    menuThesaurus: 'Tesaurus…',
     menuHyphenation: 'Penyempangan…',
-    menuTranslate: 'Terjemah',
-    menuTranslateSelection: 'Terjemah Pilihan',
-    menuTranslateDocument: 'Terjemah Dokumen',
-    menuSetTranslationLanguage: 'Tetapkan Bahasa Terjemahan Dokumen…',
     menuLanguage: 'Bahasa…',
     menuTrackChanges: 'Jejak Perubahan',
     menuHighlightChanges: 'Serlahkan Perubahan…',
@@ -6212,7 +5769,6 @@ const tMain = createI18n({
     menuLabels: 'Label…',
     menuCustomizeKeyboard: 'Sesuaikan Papan Kekunci…',
     menuPreferences: 'Keutamaan…',
-    menuAiProofread: 'Pembacaan Pruf AI',
     menuWindow: 'Tetingkap',
     menuHelp: 'Bantuan',
     menuShortcuts: 'Pintasan Papan Kekunci',
@@ -6267,14 +5823,6 @@ const tMain = createI18n({
     errUnreadable: 'לא ניתן לקרוא',
     errFileTooLarge: 'הקובץ חורג ממגבלת הגודל',
     errParseFailed: 'ניתוח הקובץ נכשל',
-    errImageNoText:
-      'קבצים מצורפים מסוג תמונה אינם מספקים טקסט; התמונה נשלחת יחד עם הודעת המשתמש וניתן לצפות בה ישירות',
-    errNotImage: 'סוג תמונה שאינו נתמך',
-    errGskNotLoggedIn: 'לא מחובר ל-Genspark: לחץ על "התחבר ל-Genspark" למטה, התחבר ונסה שוב',
-    errNoApiKey: 'לא הוגדר מפתח API עבור {provider}',
-    errAiRegion: 'ספק המודל הזה אינו פועל באזור הנוכחי שלך — בחרו מודל אחר או החליפו רשת',
-    errAiBusy: 'שירות ה-AI עמוס כרגע — נסו שוב בעוד רגע',
-    errNoModel: 'לא הוגדר שם מודל',
     menuFile: 'קובץ',
     menuNewDoc: 'מסמך חדש',
     menuNewWindow: 'חלון חדש',
@@ -6351,7 +5899,6 @@ const tMain = createI18n({
     menuPageWidth: 'רוחב עמוד',
     menuWholePage: 'עמוד שלם',
     menuMultiPage: 'עמודים מרובים',
-    menuAiSidebar: 'סרגל צד AI',
     menuDarkMode: 'מצב כהה',
     menuFullscreen: 'מעבר למסך מלא',
     menuInsert: 'הוספה',
@@ -6484,18 +6031,11 @@ const tMain = createI18n({
     menuTableProperties: 'מאפייני טבלה…',
     menuWordCount: 'ספירת מילים…',
     menuAutoCorrect: 'אפשרויות תיקון אוטומטי…',
-    menuSpellingAndGrammar: 'איות ודקדוק',
-    menuSpellingDialog: 'איות ודקדוק…',
-    menuEditor: 'עורך',
+    menuSpellingAndGrammar: 'איות',
+    menuSpellingDialog: 'איות…',
     menuHideSpellingErrors: 'הסתר שגיאות איות',
-    menuHideGrammarErrors: 'הסתר שגיאות דקדוק',
     menuResetIgnoredWords: 'אפס מילים ודקדוק שהתעלמת מהם',
-    menuThesaurus: 'אוצר מילים…',
     menuHyphenation: 'מיקוף…',
-    menuTranslate: 'תרגום',
-    menuTranslateSelection: 'תרגם בחירה',
-    menuTranslateDocument: 'תרגם מסמך',
-    menuSetTranslationLanguage: 'הגדר שפת תרגום למסמך…',
     menuLanguage: 'שפה…',
     menuTrackChanges: 'מעקב אחר שינויים',
     menuHighlightChanges: 'סמן שינויים…',
@@ -6506,7 +6046,6 @@ const tMain = createI18n({
     menuLabels: 'תוויות…',
     menuCustomizeKeyboard: 'התאמה אישית של המקלדת…',
     menuPreferences: 'העדפות…',
-    menuAiProofread: 'הגהת AI',
     menuWindow: 'חלון',
     menuHelp: 'עזרה',
     menuShortcuts: 'קיצורי מקלדת',
@@ -6562,16 +6101,6 @@ const tMain = createI18n({
     errUnreadable: 'पढ़ा नहीं जा सकता',
     errFileTooLarge: 'फ़ाइल आकार सीमा से अधिक है',
     errParseFailed: 'फ़ाइल पार्स करने में विफल',
-    errImageNoText:
-      'छवि अनुलग्नक टेक्स्ट प्रदान नहीं करते; छवि उपयोगकर्ता संदेश के साथ भेजी जाती है, उसे सीधे देखें',
-    errNotImage: 'समर्थित छवि प्रकार नहीं है',
-    errGskNotLoggedIn:
-      'Genspark में साइन इन नहीं है: नीचे “Genspark में साइन इन करें” पर क्लिक करें, साइन इन करें और फिर से कोशिश करें',
-    errNoApiKey: '{provider} के लिए कोई API कुंजी कॉन्फ़िगर नहीं है',
-    errAiRegion:
-      'इस मॉडल का प्रदाता आपके वर्तमान क्षेत्र में सेवा नहीं देता — कोई दूसरा मॉडल चुनें या नेटवर्क बदलें',
-    errAiBusy: 'AI सेवा अभी व्यस्त है — कृपया थोड़ी देर बाद फिर से प्रयास करें',
-    errNoModel: 'कोई मॉडल नाम कॉन्फ़िगर नहीं है',
     menuFile: 'फ़ाइल',
     menuNewDoc: 'नया दस्तावेज़',
     menuNewWindow: 'नई विंडो',
@@ -6648,7 +6177,6 @@ const tMain = createI18n({
     menuPageWidth: 'पृष्ठ चौड़ाई',
     menuWholePage: 'पूरा पृष्ठ',
     menuMultiPage: 'एकाधिक पृष्ठ',
-    menuAiSidebar: 'AI साइडबार',
     menuDarkMode: 'डार्क मोड',
     menuFullscreen: 'पूर्ण स्क्रीन में जाएँ',
     menuInsert: 'सम्मिलित करें',
@@ -6781,18 +6309,11 @@ const tMain = createI18n({
     menuTableProperties: 'तालिका गुण…',
     menuWordCount: 'शब्द गणना…',
     menuAutoCorrect: 'स्वतः सुधार विकल्प…',
-    menuSpellingAndGrammar: 'वर्तनी और व्याकरण',
-    menuSpellingDialog: 'वर्तनी और व्याकरण…',
-    menuEditor: 'संपादक',
+    menuSpellingAndGrammar: 'वर्तनी',
+    menuSpellingDialog: 'वर्तनी…',
     menuHideSpellingErrors: 'वर्तनी त्रुटियाँ छिपाएँ',
-    menuHideGrammarErrors: 'व्याकरण त्रुटियाँ छिपाएँ',
     menuResetIgnoredWords: 'उपेक्षित शब्द और व्याकरण रीसेट करें',
-    menuThesaurus: 'समानार्थी शब्दकोश…',
     menuHyphenation: 'हाइफ़नेशन…',
-    menuTranslate: 'अनुवाद',
-    menuTranslateSelection: 'चयन का अनुवाद करें',
-    menuTranslateDocument: 'दस्तावेज़ का अनुवाद करें',
-    menuSetTranslationLanguage: 'दस्तावेज़ अनुवाद भाषा सेट करें…',
     menuLanguage: 'भाषा…',
     menuTrackChanges: 'परिवर्तन ट्रैक करें',
     menuHighlightChanges: 'परिवर्तन हाइलाइट करें…',
@@ -6803,7 +6324,6 @@ const tMain = createI18n({
     menuLabels: 'लेबल…',
     menuCustomizeKeyboard: 'कीबोर्ड अनुकूलित करें…',
     menuPreferences: 'प्राथमिकताएँ…',
-    menuAiProofread: 'AI प्रूफ़रीडिंग',
     menuWindow: 'विंडो',
     menuHelp: 'सहायता',
     menuShortcuts: 'कीबोर्ड शॉर्टकट',
@@ -6857,13 +6377,6 @@ const tMain = createI18n({
     errUnreadable: '無法讀取',
     errFileTooLarge: '檔案超過大小上限',
     errParseFailed: '檔案解析失敗',
-    errImageNoText: '圖片附件不提供文字,已作為影像隨使用者訊息傳送,直接看圖即可',
-    errNotImage: '不是支援的圖片類型',
-    errGskNotLoggedIn: '未登入 Genspark:請點擊下方「登入 Genspark」完成登入後重試',
-    errNoApiKey: '未設定 {provider} 的 API Key',
-    errAiRegion: '該模型的廠商不向目前地區提供服務，請換一個模型或切換網路',
-    errAiBusy: 'AI 服務目前繁忙，請稍後重試',
-    errNoModel: '未設定模型名稱',
     menuFile: '檔案',
     menuNewDoc: '新增文件',
     menuNewWindow: '新增視窗',
@@ -6940,7 +6453,6 @@ const tMain = createI18n({
     menuPageWidth: '頁面寬度',
     menuWholePage: '整頁',
     menuMultiPage: '多頁',
-    menuAiSidebar: 'AI 側邊欄',
     menuDarkMode: '深色模式',
     menuFullscreen: '進入全螢幕',
     menuInsert: '插入',
@@ -7073,18 +6585,11 @@ const tMain = createI18n({
     menuTableProperties: '表格屬性…',
     menuWordCount: '字數統計…',
     menuAutoCorrect: '自動校正選項…',
-    menuSpellingAndGrammar: '拼字及文法檢查',
-    menuSpellingDialog: '拼字及文法檢查…',
-    menuEditor: '編輯器',
+    menuSpellingAndGrammar: '拼字檢查',
+    menuSpellingDialog: '拼字檢查…',
     menuHideSpellingErrors: '隱藏拼字錯誤',
-    menuHideGrammarErrors: '隱藏文法錯誤',
     menuResetIgnoredWords: '重設略過的字詞及文法',
-    menuThesaurus: '同義字…',
     menuHyphenation: '斷字…',
-    menuTranslate: '翻譯',
-    menuTranslateSelection: '翻譯選取範圍',
-    menuTranslateDocument: '翻譯文件',
-    menuSetTranslationLanguage: '設定文件翻譯語言…',
     menuLanguage: '語言…',
     menuTrackChanges: '追蹤修訂',
     menuHighlightChanges: '醒目提示修訂…',
@@ -7095,7 +6600,6 @@ const tMain = createI18n({
     menuLabels: '標籤…',
     menuCustomizeKeyboard: '自訂鍵盤…',
     menuPreferences: '偏好設定…',
-    menuAiProofread: 'AI 校對',
     menuWindow: '視窗',
     menuHelp: '說明',
     menuShortcuts: '鍵盤快速鍵',
@@ -7144,14 +6648,6 @@ const pendingNewBlankIds = new Set<number>()
 /** mark a docs webContents as "open blank on first consume" (called by the shell for home:new-doc) */
 export function markDocsNewBlank(wcId: number): void {
   pendingNewBlankIds.add(wcId)
-}
-
-/** AI-authored content waiting for its create_document tab, keyed by webContents id */
-const pendingAiDocContents = new Map<number, AiDocContent>()
-
-/** queue AI content for a fresh blank docs tab (called by the shell right after creating the view) */
-export function queueDocsAiContent(wcId: number, content: AiDocContent): void {
-  pendingAiDocContents.set(wcId, content)
 }
 
 /** a document made in another tab (a comparison result) waiting for the tab that shows it */
@@ -7493,22 +6989,8 @@ const openDocByWc = new Map<number, string>()
 // password, not any path the renderer names
 const pendingDecryptByWc = new Map<number, string>()
 
-/** Attachment reads verify against what this view's user put in front of the
- *  app: dialog picks, OS drops and clipboard file pastes land in the shared
- *  grant ledger (shell records them), and files sitting beside the open
- *  document are its own neighbors. Everything else is refused — without this
- *  the extension whitelist was the only bar between a compromised renderer
- *  and arbitrary file reads. */
-function canReadAttachment(wcId: number, filePath: string): boolean {
-  return sharedPathGrants().has(wcId, filePath) || isBesideDocument(openDocByWc.get(wcId), filePath)
-}
-
 function rememberOpenDoc(wcId: number, filePath: string): void {
   openDocByWc.set(wcId, filePath)
-}
-
-function docsMediaRoots(wcId: number): string[] {
-  return documentMediaRoots(openDocByWc.get(wcId), join(app.getPath('temp'), 'genoffice-pasted'))
 }
 
 function allowDocWrite(wcId: number, filePath: string): void {
@@ -7958,540 +7440,13 @@ const LINK_PICTURE_MIME: Record<string, LinkPictureMime> = {
   tiff: 'image/tiff',
 }
 
-// ---- chat attachments: local files parsed for the agent ----
-
-const ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024
-/** plain-text extensions read as UTF-8 */
-const TEXT_EXTS = new Set([
-  'txt',
-  'md',
-  'markdown',
-  'csv',
-  'tsv',
-  'json',
-  'yaml',
-  'yml',
-  'xml',
-  'html',
-  'htm',
-  'log',
-  'js',
-  'ts',
-  'tsx',
-  'jsx',
-  'py',
-  'java',
-  'c',
-  'h',
-  'cpp',
-  'go',
-  'rs',
-  'rb',
-  'sh',
-  'sql',
-  'css',
-])
-/** office/pdf formats get text extracted via @genoffice/file-parse; images skip extraction and go multimodal (files:read-image) */
-const ATTACHMENT_EXTS = new Set([
-  ...TEXT_EXTS,
-  'doc',
-  'docx',
-  'pdf',
-  'pptx',
-  'ppt',
-  'xlsx',
-  'xlsm',
-  'xls',
-  ...ATTACHMENT_IMAGE_EXTS,
-])
-
-const ATTACHMENT_IMAGE_MIME: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-}
-/** multimodal size cap per image attachment (keeps the context from blowing up) */
-const ATTACHMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024
-
-/** extracted text cache keyed by path; invalidated by mtime+size */
-const attachmentTextCache = new Map<string, { stamp: string; text: string }>()
-
-function statAttachment(filePath: string): { meta?: AttachmentMeta; error?: string } {
-  const name = basename(filePath)
-  const ext = name.split('.').pop()?.toLowerCase() ?? ''
-  if (!ATTACHMENT_EXTS.has(ext)) return { error: `${name}: ${tm('errUnsupportedExt', { ext })}` }
-  try {
-    const stat = statSync(filePath)
-    if (!stat.isFile()) return { error: `${name}: ${tm('errNotFile')}` }
-    if (stat.size > ATTACHMENT_MAX_BYTES) {
-      return {
-        error: `${name}: ${tm('errTooLarge', { mb: Math.round(ATTACHMENT_MAX_BYTES / 1024 / 1024) })}`,
-      }
-    }
-    if (ATTACHMENT_IMAGE_EXTS.has(ext) && stat.size > ATTACHMENT_IMAGE_MAX_BYTES) {
-      return { error: `${name}: ${tm('errImageTooLarge')}` }
-    }
-    return { meta: { path: filePath, name, ext, sizeBytes: stat.size } }
-  } catch {
-    return { error: `${name}: ${tm('errUnreadable')}` }
-  }
-}
-
-function collectAttachments(paths: string[]): AttachmentAddResult {
-  const accepted: AttachmentMeta[] = []
-  const rejected: string[] = []
-  for (const p of paths) {
-    const { meta, error } = statAttachment(p)
-    if (meta) accepted.push(meta)
-    else if (error) rejected.push(error)
-  }
-  return { accepted, rejected }
-}
-
-/** save clipboard-pasted image bytes to a temp file (screenshots/bitmaps with no local path); returns null for non-images or empty data */
-let pastedImageSeq = 0
-let pastedDirPruned = false
-
-/** drop pasted-image temp files older than 7 days (once per app run) */
-function prunePastedImages(dir: string): void {
-  if (pastedDirPruned) return
-  pastedDirPruned = true
-  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000
-  try {
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name)
-      try {
-        if (statSync(p).mtimeMs < cutoff) unlinkSync(p)
-      } catch {
-        // ignore: another tab may have removed it already
-      }
-    }
-  } catch {
-    // ignore: directory may not exist yet
-  }
-}
-function savePastedImage(data: unknown, ext: unknown): string | null {
-  const cleanExt = typeof ext === 'string' ? ext.toLowerCase() : ''
-  if (!ATTACHMENT_IMAGE_EXTS.has(cleanExt)) return null
-  const bytes = ipcBytes(data)
-  if (!bytes || bytes.byteLength === 0) return null
-  const dir = join(app.getPath('temp'), 'genoffice-pasted')
-  mkdirSync(dir, { recursive: true })
-  prunePastedImages(dir)
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
-  const filePath = join(dir, `pasted-${stamp}-${++pastedImageSeq}.${cleanExt}`)
-  writeFileSync(filePath, bytes)
-  return filePath
-}
-
-/** parse an attachment to text via @genoffice/file-parse (docx/pdf/pptx/xlsx/plain text) */
-async function extractAttachmentText(filePath: string): Promise<string> {
-  const stat = statSync(filePath)
-  const stamp = `${stat.mtimeMs}:${stat.size}`
-  const cached = attachmentTextCache.get(filePath)
-  if (cached && cached.stamp === stamp) return cached.text
-  if (stat.size > ATTACHMENT_MAX_BYTES) throw new Error(tm('errFileTooLarge'))
-  const parsed = await parseFileToText(filePath)
-  if (!parsed.ok || parsed.kind !== 'text' || parsed.text == null) {
-    throw new Error(parsed.error ?? tm('errParseFailed'))
-  }
-  attachmentTextCache.set(filePath, { stamp, text: parsed.text })
-  // keep the cache bounded (a handful of recent files is plenty)
-  if (attachmentTextCache.size > 8) {
-    const oldest = attachmentTextCache.keys().next().value
-    if (oldest) attachmentTextCache.delete(oldest)
-  }
-  return parsed.text
-}
-
 // ---- print / export PDF ----
 
 const TWIPS_PER_INCH = 1440
 
-// ---- AI settings + chat proxy (main process avoids renderer CORS) ----
-// provider metadata, settings defaults/migration, and per-provider streaming/chat
-// implementations live in @genoffice/ai-provider, shared with apps/sheets.
-
-const SETTINGS_PATH = () => userDataPath('ai-settings.json')
-
-const activeAiStreams = new Map<string, AbortController>()
-
-/** every renderer (tabs, home) re-reads ai-settings.json — the composer chip and
- *  the settings page edit the same file from different windows */
-function broadcastAiSettingsChanged(): void {
-  for (const wc of webContents.getAllWebContents())
-    if (!wc.isDestroyed()) wc.send('ai:settings-changed')
-}
-
-/**
- * AI settings + chat/stream proxy handlers. Split out so the shell can
- * register them exactly once for all window types (docs, sheets, home) —
- * sheets' standalone AI handlers use the same channel names.
- */
-export function registerAiIpc(): void {
-  app.once('before-quit', shutdownCodexAppServers)
-  ipcMain.handle('ai:get-settings', async (): Promise<AiSettings> => {
-    const stored = readJson<Partial<AiSettings> & LegacyAiSettings>(SETTINGS_PATH(), {})
-    // pre-lock legacy file: genspark selected with cloud tools opted out. The
-    // settings UI locks the tools switch on with genspark and apps read this
-    // file live, so heal the stored flag once. Judged on the *stored* provider
-    // — never the activeProvider fallback below, which must not leak into the
-    // file and clobber a saved (half-configured) BYOK selection.
-    if ((stored.provider ?? 'genspark') === 'genspark' && stored.gskToolsEnabled === false) {
-      stored.gskToolsEnabled = true
-      writeJsonAtomic(SETTINGS_PATH(), stored, 0o600)
-    }
-    // heal the file mode of a settings file saved by an older build: BYOK keys
-    // are credentials and must not stay readable by other local accounts
-    restrictFileToOwner(SETTINGS_PATH())
-    const settings = resolveAiSettings(stored, defaultAiSettings())
-    // a stored BYOK provider is honored when usable; half-filled configs fall back to genspark
-    settings.provider = activeProvider(settings)
-    return settings
-  })
-
-  // Genspark account (gsk login state): auth source for AI features; the frontend uses it to prompt login when logged out
-  ipcMain.handle(
-    'ai:gsk-status',
-    async (_event, withEmail?: boolean): Promise<GenSparkAccountStatus> => {
-      if (!hasGskAuth()) return { loggedIn: false }
-      if (!withEmail) return { loggedIn: true }
-      const info = await gskLoginInfo()
-      return info?.email ? { loggedIn: true, email: info.email } : { loggedIn: true }
-    },
-  )
-
-  // a 401 on the gsk key opens the device-code login once (genoffice-auth recovery)
-  setGenofficeLoginOpener((url) => void shell.openExternal(url))
-
-  ipcMain.handle('ai:gsk-login', () => {
-    ensureGenofficeLogin((url) => void shell.openExternal(url))
-  })
-
-  ipcMain.handle('ai:set-settings', (_event, settings: AiSettings) => {
-    // SECURITY.md: payloads are schema-checked in the main process. The settings
-    // file feeds cliPath into spawn() and baseUrl receives the gsk bearer token,
-    // so the renderer's copy is sanitized before it touches disk.
-    const sanitized = sanitizeAiSettings(settings)
-    if (!sanitized) {
-      console.warn('[ai] rejected invalid ai:set-settings payload')
-      return
-    }
-    writeJsonAtomic(SETTINGS_PATH(), sanitized, 0o600)
-    broadcastAiSettingsChanged()
-  })
-
-  ipcMain.handle('ai:codex-models', async (_event, cliPath: unknown) => {
-    // the probe spawns the path directly, so it gets the same metacharacter and
-    // existence check as the stored setting (anything else: auto-detect)
-    return listCodexModels(sanitizeCliPath(cliPath))
-  })
-
-  ipcMain.handle('ai:custom-models', (_event, input: unknown) => listCustomModelsForIpc(input))
-
-  ipcMain.handle('ai:stream', async (event, request: AiStreamRequest) => {
-    // per-request settings get the same schema check as the persisted ones: a
-    // compromised renderer could otherwise hand cliPath/baseUrl straight to
-    // the provider layer without ever touching the settings file
-    const settings = sanitizeAiSettings(request.settings)
-    if (!settings) {
-      event.sender.send('ai:stream-chunk', {
-        requestId: request.requestId,
-        type: 'error',
-        error: 'invalid AI settings payload',
-      } satisfies AiStreamChunk)
-      return
-    }
-    const { requestId, system, messages } = request
-    const tools = request.tools ?? []
-    const maxTokens = request.maxTokens ?? maxOutputTokensOf(settings)
-    const provider = settings.provider
-    let config = settings.providers?.[provider]
-    // the genspark key never enters the settings file; requests take it from the gsk login state
-    // set only when the gsk key was injected: a 401 then means that key expired
-    let gskKey = ''
-    if (provider === 'genspark' && config && !config.apiKey) {
-      gskKey = gskApiKey()
-      config = { ...config, apiKey: gskKey }
-    }
-    // a custom endpoint may name an environment variable instead of storing a key
-    config = config ? resolveProfileCredential(config) : config
-    const send = (chunk: AiStreamChunk) => {
-      if (!event.sender.isDestroyed()) event.sender.send('ai:stream-chunk', chunk)
-    }
-    if (!config || (provider !== 'codex' && !config.apiKey)) {
-      send({
-        requestId,
-        type: 'error',
-        error: provider === 'genspark' ? tm('errGskNotLoggedIn') : tm('errNoApiKey', { provider }),
-      })
-      return
-    }
-    if (provider !== 'codex' && !config.model) {
-      send({ requestId, type: 'error', error: tm('errNoModel') })
-      return
-    }
-    const controller = new AbortController()
-    activeAiStreams.set(requestId, controller)
-    const unwatchSender = abortOnDestroyed(event.sender, controller)
-    // wire-activity keepalive: lets the renderer's silence watchdog tell a slow turn from a dead one
-    let lastPing = 0
-    const ping = () => {
-      const now = Date.now()
-      if (now - lastPing < 5_000) return
-      lastPing = now
-      send({ requestId, type: 'ping' })
-    }
-    const trace = startAiTrace({
-      requestId,
-      sessionId: request.sessionId,
-      source: event.sender.getURL(),
-      provider,
-      model: config.model,
-      maxTokens,
-      system,
-      messages,
-      tools,
-    })
-    try {
-      let stopReason: string | undefined
-      await streamForProvider(provider, config, system, messages, tools, maxTokens, {
-        ...(request.sessionId ? { sessionId: request.sessionId } : {}),
-        signal: controller.signal,
-        onDelta: (text) => {
-          trace?.onDelta(text)
-          send({ requestId, type: 'delta', text })
-        },
-        onReasoningDelta: (text) => {
-          trace?.onReasoningDelta(text)
-          send({ requestId, type: 'reasoning', text })
-        },
-        onToolCall: (toolCall) => {
-          trace?.onToolCall(toolCall)
-          send({ requestId, type: 'tool-call', toolCall })
-        },
-        onActivity: ping,
-        onStopReason: (reason) => {
-          stopReason = reason
-          trace?.onStopReason(reason)
-        },
-        onUsage: (usage) => {
-          trace?.onUsage(usage)
-          send({ requestId, type: 'usage', usage })
-        },
-      })
-      trace?.finish()
-      send({ requestId, type: 'done', stopReason })
-    } catch (err) {
-      trace?.finish(
-        controller.signal.aborted ? 'aborted' : err instanceof Error ? err.message : String(err),
-      )
-      if (controller.signal.aborted) {
-        send({ requestId, type: 'done' })
-      } else {
-        // an expired/revoked key drops to signed-out so the inline sign-in button shows
-        noteGskCallFailure(gskKey, err)
-        send({
-          requestId,
-          type: 'error',
-          error: err instanceof Error ? err.message : String(err),
-          ...(err instanceof AiTimeoutError
-            ? { errorCode: 'timeout' as const }
-            : err instanceof AiCreditsError
-              ? { errorCode: 'credits' as const }
-              : isAiNetworkError(err)
-                ? { errorCode: 'network' as const }
-                : isAiOverloadedError(err)
-                  ? { errorCode: 'overloaded' as const }
-                  : isAiRegionBlockedError(err)
-                    ? { errorCode: 'region' as const }
-                    : {}),
-        })
-      }
-    } finally {
-      unwatchSender()
-      activeAiStreams.delete(requestId)
-    }
-  })
-
-  ipcMain.handle('ai:stream-cancel', (_event, requestId: string) => {
-    activeAiStreams.get(requestId)?.abort()
-  })
-
-  // shared search tools (content + images): Serper with DuckDuckGo fallback (same source as slides/sheets)
-  ipcMain.handle('ai:web-search', async (_event, query: string, maxResults?: number) => {
-    try {
-      return await webSearchTool(
-        SETTINGS_PATH(),
-        String(query),
-        typeof maxResults === 'number' ? maxResults : 6,
-      )
-    } catch (err) {
-      return { results: [], method: 'error', error: String(err) }
-    }
-  })
-  ipcMain.handle('ai:image-search', async (_event, query: string, maxResults?: number) => {
-    try {
-      return await imageSearchTool(
-        SETTINGS_PATH(),
-        String(query),
-        typeof maxResults === 'number' ? maxResults : 8,
-      )
-    } catch (err) {
-      return { images: [], method: 'error', error: String(err) }
-    }
-  })
-
-  // media understanding (pictures in the document, attachments, local files): BYOK media
-  // provider when one is configured, otherwise the Genspark CLI behind its login gate.
-  // docs-prefixed: slides registers its own ai:analyze-media in the same shell process.
-  ipcMain.handle(
-    'docs:analyze-media',
-    async (event, op: { mediaUrls: string[]; requirements: string }) => {
-      const mediaUrls = (op.mediaUrls ?? []).map(String).filter(Boolean)
-      // a picture opened lazily from a large docx is only addressable by its main-process
-      // store; hand its bytes over as a data URL so the loader can read them like any other
-      const resolved: string[] = []
-      for (const url of mediaUrls) {
-        const lazy = await readLazyMedia(url).catch(() => null)
-        resolved.push(lazy ? `data:${lazy.mime};base64,${lazy.body.toString('base64')}` : url)
-      }
-      return analyzeMediaTool(
-        SETTINGS_PATH(),
-        {
-          mediaUrls: resolved,
-          requirements: String(op.requirements ?? ''),
-        },
-        { mediaRoots: docsMediaRoots(event.sender.id) },
-      )
-    },
-  )
-
-  // download image from URL → base64+mime (download in the main process avoids CORS; the renderer builds the image node and measures size itself)
-  ipcMain.handle(
-    'ai:fetch-image',
-    async (_event, url: string): Promise<{ base64: string; mime: string } | null> => {
-      try {
-        // the URL originates from AI tool calls (prompt-injectable via web search
-        // results), so refuse non-http schemes and private/link-local targets;
-        // redirects are followed manually so every hop is validated too.
-        // fetchRemoteImage adds CDN-friendly headers and transient-error retries.
-        const resp = await fetchRemoteImage(String(url))
-        if (!resp || !resp.ok) return null
-        const buf = Buffer.from(await readBodyCapped(resp, MAX_REMOTE_IMAGE_BYTES))
-        const ct = resp.headers.get('content-type') ?? ''
-        const mime = ct.includes('png')
-          ? 'image/png'
-          : ct.includes('gif')
-            ? 'image/gif'
-            : 'image/jpeg'
-        return { base64: buf.toString('base64'), mime }
-      } catch {
-        return null
-      }
-    },
-  )
-
-  // docs-owned (like pdf:generate-image): slides' ai:generate-image is only
-  // registered once a slides view exists, so docs needs its own channel
-  ipcMain.handle(
-    'docs:ai-generate-image',
-    (event, op: { prompt?: unknown; aspectRatio?: unknown }) =>
-      generateImageTool(
-        SETTINGS_PATH(),
-        {
-          prompt: String(op?.prompt ?? ''),
-          aspectRatio: op?.aspectRatio ? String(op.aspectRatio) : undefined,
-        },
-        { mediaRoots: docsMediaRoots(event.sender.id) },
-      ),
-  )
-
-  ipcMain.handle('ai:search-test', (_event, input: unknown) => {
-    const { provider, apiKey } = (input ?? {}) as { provider?: AiSearchProviderId; apiKey?: string }
-    if (!provider || provider === 'genspark') {
-      return hasGskAuth() ? { ok: true } : { ok: false, error: tm('errGskNotLoggedIn') }
-    }
-    return testSearchProvider(provider, String(apiKey ?? ''))
-  })
-
-  // settings-UI connection test for the media provider (genspark = the gsk login state)
-  ipcMain.handle('ai:media-test', (_event, input: unknown) => {
-    const { provider, config } = (input ?? {}) as {
-      provider?: AiMediaProviderId
-      config?: AiMediaProviderConfig
-    }
-    if (!provider || provider === 'genspark') {
-      return hasGskAuth() ? { ok: true } : { ok: false, error: tm('errGskNotLoggedIn') }
-    }
-    if (!config) return { ok: false, error: 'No media provider configuration' }
-    return testMediaProvider(provider, config)
-  })
-
-  ipcMain.handle('ai:chat', async (_event, request: AiChatRequest) => {
-    // same schema check as ai:stream: one-shot requests would otherwise act on
-    // the renderer's settings copy verbatim
-    const settings = sanitizeAiSettings(request.settings)
-    if (!settings) return { ok: false, error: 'invalid AI settings payload' }
-    const { system, user } = request
-    const provider = settings.provider
-    let config = settings.providers?.[provider]
-    // set only when the gsk key was injected: a 401 then means that key expired
-    let gskKey = ''
-    if (provider === 'genspark' && config && !config.apiKey) {
-      gskKey = gskApiKey()
-      config = { ...config, apiKey: gskKey }
-    }
-    // a custom endpoint may name an environment variable instead of storing a key
-    config = config ? resolveProfileCredential(config) : config
-    if (!config || (provider !== 'codex' && !config.apiKey)) {
-      return {
-        ok: false,
-        error: provider === 'genspark' ? tm('errGskNotLoggedIn') : tm('errNoApiKey', { provider }),
-      }
-    }
-    if (provider !== 'codex' && !config.model) return { ok: false, error: tm('errNoModel') }
-    try {
-      const result = await chatForProvider(provider, config, system, user)
-      // the one-shot path reports HTTP failures as ok:false with the raw body —
-      // replace capacity/rate-limit dumps with the localized "busy" message
-      if (!result.ok && isAiOverloadedError(result.error)) {
-        return { ok: false, error: tm('errAiBusy') }
-      }
-      if (!result.ok && isAiRegionBlockedError(result.error)) {
-        return { ok: false, error: tm('errAiRegion') }
-      }
-      if (!result.ok) noteGskCallFailure(gskKey, result.error)
-      return result
-    } catch (err) {
-      noteGskCallFailure(gskKey, err)
-      return {
-        ok: false,
-        error: isAiOverloadedError(err)
-          ? tm('errAiBusy')
-          : isAiRegionBlockedError(err)
-            ? tm('errAiRegion')
-            : String(err),
-      }
-    }
-  })
-}
-
-// ── project-store IPC (shared across docs / slides / sheets) ──────────────
-
-let projectStore: ProjectStore | null = null
-let projectIpcRegistered = false
-
-function getProjectStore(): ProjectStore {
-  if (!projectStore) projectStore = new ProjectStore(app.getPath('userData'))
-  return projectStore
-}
-
 /**
  * Fired when a save lands on a new path (save-as / first silent save). The shell
- * uses it to sync the tab title/path, record recents and apply a pending project —
+ * uses it to sync the tab title/path and record recents —
  * same contract as the sheets/slides opened hooks. Never called standalone.
  * Returns the final path when the shell filed the new file into a Home folder.
  */
@@ -8521,163 +7476,6 @@ export function setDocsFileOpenedHook(hook: (wcId: number, filePath: string) => 
   fileOpenedHook = hook
 }
 
-/**
- * Reverse lookup from a sheets sessionId to its file path. In shell mode the
- * project:* handlers are registered by this file, but only sheets-main knows the
- * sessionId mapping; the shell injects it at startup (standalone docs doesn't need it).
- */
-let sessionPathResolver: ((senderId: number, sessionId: string) => string | null) | null = null
-
-export function setSessionPathResolver(
-  fn: (senderId: number, sessionId: string) => string | null,
-): void {
-  sessionPathResolver = fn
-}
-
-/** After a file is renamed/moved on disk, sync project-store (fileMap/chatIdByPath re-key accordingly; history follows the file). */
-export function projectFilePaths(): string[] {
-  try {
-    return getProjectStore().knownFilePaths()
-  } catch {
-    return []
-  }
-}
-
-export function projectFileRenamed(oldPath: string, newPath: string): void {
-  try {
-    getProjectStore().fileRenamed(oldPath, newPath)
-  } catch (err) {
-    console.warn('[project-store] fileRenamed failed:', err)
-  }
-}
-
-/**
- * Register the project:* IPC handlers (all three apps share the same channel names).
- * Idempotency guard: registered only once in shell mode.
- */
-export function registerProjectIpc(): void {
-  if (projectIpcRegistered) return
-  projectIpcRegistered = true
-
-  /** Resolve projectId + chatId from a file path (sheets without a path resolves via sessionId) */
-  ipcMain.handle(
-    'project:resolveChat',
-    (event, args: { filePath: string | null; tempChatId?: string; sessionId?: string }) => {
-      const store = getProjectStore()
-      store.ensureDefaultProject()
-      let resolvedPath = args.filePath
-      if (!resolvedPath && args.sessionId && sessionPathResolver) {
-        resolvedPath = sessionPathResolver(event.sender.id, args.sessionId)
-      }
-      if (!resolvedPath || isHiddenExportPath(resolvedPath)) {
-        return {
-          projectId: 'default',
-          chatId: args.tempChatId ?? `unsaved-${Date.now()}`,
-        }
-      }
-      return store.resolveChatForFile(resolvedPath)
-    },
-  )
-
-  /** Append a message */
-  ipcMain.handle(
-    'project:appendChat',
-    (
-      _event,
-      args: {
-        projectId: string
-        chatId: string
-        role: 'user' | 'assistant'
-        text: string
-        tools?: Array<{
-          name: string
-          summary: string
-          isError?: boolean
-          input?: string
-          output?: string
-        }>
-        attachments?: Array<{ name: string; path?: string; ext?: string; sizeBytes?: number }>
-        scope?: { label: string; text?: string }
-      },
-    ) => {
-      if (args.role !== 'user' && args.role !== 'assistant') {
-        throw new Error(`Invalid chat role: ${String(args.role)}`)
-      }
-      if (typeof args.text !== 'string' || args.text.length > 200_000) {
-        throw new Error('Invalid chat text: must be a string up to 200000 chars')
-      }
-      if (args.tools && !Array.isArray(args.tools)) throw new Error('Invalid chat tools')
-      if (args.attachments && !Array.isArray(args.attachments)) {
-        throw new Error('Invalid chat attachments')
-      }
-      const store = getProjectStore()
-      const msg: Parameters<ProjectStore['appendChatMessage']>[2] = {
-        role: args.role,
-        text: args.text,
-      }
-      if (args.tools) msg.tools = args.tools
-      if (args.attachments) msg.attachments = args.attachments
-      if (args.scope) msg.scope = args.scope
-
-      store.appendChatMessage(args.projectId, args.chatId, msg)
-    },
-  )
-
-  /** Read history */
-  ipcMain.handle(
-    'project:loadChat',
-    (
-      _event,
-      args: {
-        projectId: string
-        chatId: string
-        limit?: number
-      },
-    ) => {
-      const store = getProjectStore()
-      return store.loadChat(args.projectId, args.chatId, args.limit ?? 200)
-    },
-  )
-
-  /** Lists the conversations in a project, newest first. */
-  ipcMain.handle('project:listChats', (_event, args: { projectId: string }) => {
-    const store = getProjectStore()
-    return store.listChats(args.projectId)
-  })
-
-  /** Deletes one conversation. A file-less chat is the home screen's ask panel. */
-  ipcMain.handle('project:deleteChat', (_event, args: { projectId: string; chatId: string }) => {
-    const store = getProjectStore()
-    store.deleteChat(args.projectId, args.chatId)
-  })
-
-  /** rebind chat (called after a file first hits disk): newFilePath/sessionId take priority; the main process computes chatId and records fileMap */
-  ipcMain.handle(
-    'project:rebindChat',
-    (
-      event,
-      args: {
-        projectId: string
-        tempChatId: string
-        newChatId?: string
-        newFilePath?: string
-        sessionId?: string
-      },
-    ) => {
-      const store = getProjectStore()
-      let path = args.newFilePath ?? null
-      if (!path && args.sessionId && sessionPathResolver) {
-        path = sessionPathResolver(event.sender.id, args.sessionId)
-      }
-      if (path) {
-        return store.rebindChatToFile(args.projectId, args.tempChatId, path)
-      }
-      if (args.newChatId) store.rebindChat(args.projectId, args.tempChatId, args.newChatId)
-      return { projectId: args.projectId, chatId: args.newChatId ?? args.tempChatId }
-    },
-  )
-}
-
 /** A4 at 96dpi, as the HTML app exports */
 const ALT_CHUNK_VIEWPORT = { width: 794, height: 1123, deviceScaleFactor: 2 }
 const ALT_CHUNK_HTML_MAX_CHARS = 64 * 1024 * 1024
@@ -8693,13 +7491,10 @@ const reissuedDoc = (
   plain: Buffer,
 ): { dataUrl?: string } => (encrypted && hashes.size > 0 ? { dataUrl: handOffBytes(plain) } : {})
 
-/** document/attachment/window IPC (everything except the AI proxy above) */
+/** document/attachment/window IPC */
 export function registerDocsIpc(): void {
   registerZoteroIpc()
   void app.whenReady().then(registerLazyMediaProtocol)
-  // Node fetch (undici) direct connections get reset under VPN/tun setups; retry over Chromium's stack
-  setRescueFetch((url, init) => net.fetch(url, init))
-  setAiUserAgent(`GenOffice/${app.getVersion()}`)
 
   // shared with the other editor modules — last (identical) registration wins
   ipcMain.removeHandler('app:get-language')
@@ -8903,12 +7698,26 @@ export function registerDocsIpc(): void {
     return false
   })
 
-  /** one-shot AI content queued by create_document for this tab; null when none */
-  ipcMain.handle('docs:consume-ai-doc-content', (event): AiDocContent | null => {
-    const content = pendingAiDocContents.get(event.sender.id) ?? null
-    pendingAiDocContents.delete(event.sender.id)
-    return content
-  })
+  // Download image from URL to base64+mime in the main process (avoids CORS and SSRF via fetchRemoteImage).
+  ipcMain.handle(
+    'docs:fetch-image',
+    async (_event, url: string): Promise<{ base64: string; mime: string } | null> => {
+      try {
+        const resp = await fetchRemoteImage(String(url))
+        if (!resp || !resp.ok) return null
+        const buf = Buffer.from(await readBodyCapped(resp, MAX_REMOTE_IMAGE_BYTES))
+        const ct = resp.headers.get('content-type') ?? ''
+        const mime = ct.includes('png')
+          ? 'image/png'
+          : ct.includes('gif')
+            ? 'image/gif'
+            : 'image/jpeg'
+        return { base64: buf.toString('base64'), mime }
+      } catch {
+        return null
+      }
+    },
+  )
 
   // ---- headless export mode (--headless-export) ----
 
@@ -9225,12 +8034,6 @@ export function registerDocsIpc(): void {
       return { ok: false, error: String(err) }
     }
   })
-
-  ipcMain.handle(
-    'docs:create-document',
-    (_event, request: CreateDocumentRequest): Promise<CreateDocumentResult> =>
-      createAiDocument(request),
-  )
 
   // MCP-driven output: write the live document to an explicit absolute path with
   // no dialog. Mirrors docs:save-new's bookkeeping (write allowlist, disk state,
@@ -9582,92 +8385,6 @@ export function registerDocsIpc(): void {
       return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }
   })
-
-  ipcMain.handle('files:pick', async (event): Promise<AttachmentAddResult | null> => {
-    const result = await openDialog(event, {
-      title: tm('dlgAddAttachment'),
-      filters: [
-        { name: tm('filterSupported'), extensions: [...ATTACHMENT_EXTS] },
-        { name: tm('filterAll'), extensions: ['*'] },
-      ],
-      properties: ['openFile', 'multiSelections'],
-    })
-    if (result.canceled || result.filePaths.length === 0) return null
-    sharedPathGrants().grant(event.sender.id, result.filePaths)
-    return collectAttachments(result.filePaths)
-  })
-
-  ipcMain.handle('files:add', (_event, paths: string[]) => {
-    // panel drops and clipboard file pastes are recorded by the preload
-    // bridge before this runs, so the ledger already holds every path a
-    // real drop carried; minting a grant for renderer-named paths here
-    // would let a compromised renderer read whatever it names
-    return collectAttachments(paths)
-  })
-
-  ipcMain.handle(
-    'files:read',
-    async (
-      event,
-      filePath: string,
-      offset: number,
-      maxChars: number,
-    ): Promise<AttachmentReadResult> => {
-      if (!canReadAttachment(event.sender.id, filePath))
-        return { ok: false, error: 'docs: path not granted to this view' }
-      const name = basename(filePath)
-      const ext = name.split('.').pop()?.toLowerCase() ?? ''
-      if (!ATTACHMENT_EXTS.has(ext)) return { ok: false, error: tm('errUnsupportedExt', { ext }) }
-      if (ATTACHMENT_IMAGE_EXTS.has(ext)) {
-        return { ok: false, error: tm('errImageNoText') }
-      }
-      try {
-        const text = await extractAttachmentText(filePath)
-        const start = Math.max(0, Math.floor(offset) || 0)
-        const size = Math.min(Math.max(1, Math.floor(maxChars) || 1), 48_000)
-        return {
-          ok: true,
-          name,
-          totalChars: text.length,
-          offset: start,
-          text: text.slice(start, start + size),
-        }
-      } catch (e) {
-        return { ok: false, error: e instanceof Error ? e.message : String(e) }
-      }
-    },
-  )
-
-  // image attachments read raw bytes → base64; AiPanel puts them into the user message's images for multimodal
-  ipcMain.handle('files:read-image', (event, filePath: string): AttachmentImageResult => {
-    if (!canReadAttachment(event.sender.id, filePath))
-      return { ok: false, error: 'docs: path not granted to this view' }
-    const name = basename(filePath)
-    const ext = name.split('.').pop()?.toLowerCase() ?? ''
-    const mime = ATTACHMENT_IMAGE_MIME[ext]
-    if (!mime) return { ok: false, error: `${name}: ${tm('errNotImage')}` }
-    try {
-      const stat = statSync(filePath)
-      if (stat.size > ATTACHMENT_IMAGE_MAX_BYTES) {
-        return { ok: false, error: `${name}: ${tm('errImageTooLarge')}` }
-      }
-      return { ok: true, base64: readFileSync(filePath).toString('base64'), mime }
-    } catch {
-      return { ok: false, error: `${name}: ${tm('errUnreadable')}` }
-    }
-  })
-
-  // clipboard-pasted images (screenshots and other bitmaps with no local path): saved to a temp file then use the regular attachment path
-  ipcMain.handle(
-    'files:add-pasted-image',
-    (event, data: unknown, ext: unknown): AttachmentAddResult => {
-      const filePath = savePastedImage(data, ext)
-      if (filePath) sharedPathGrants().grant(event.sender.id, [filePath])
-      return filePath
-        ? collectAttachments([filePath])
-        : { accepted: [], rejected: [tm('errNotImage')] }
-    },
-  )
 
   // r136: copying an embedded picture must yield a real bitmap for external
   // apps (Gmail pasted blank) plus plain <img> html for cross-document paste
@@ -10385,8 +9102,6 @@ export function registerDocsIpc(): void {
  * and falls back to real multi-BrowserWindow behavior. */
 interface DocsShellHooks {
   openTab(openPath?: string, options?: { newBlank?: boolean }): void
-  /** open a blank docs tab that consumes the queued AI content on boot (create_document) */
-  openAiDocTab?(content: AiDocContent): void
   /** open a docs tab that shows a made document untitled */
   openResultDocTab?(doc: ResultDoc): void
   listTabs(): DocsTabInfo[]
@@ -10448,66 +9163,6 @@ function openGeneratedFile(path: string): void {
   shell.showItemInFolder(path)
 }
 
-/** Pick a safe file-name stem for an AI-created document. */
-export function sanitizeAiDocFileBase(title: string): string {
-  // Control characters are intentionally rejected from generated file names.
-  const cleaned = String(title ?? '')
-    // eslint-disable-next-line no-control-regex
-    .replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_')
-    .trim()
-    .slice(0, 80)
-    .trim()
-  return cleaned && cleaned !== '.' && cleaned !== '..' ? cleaned : 'Untitled'
-}
-
-/**
- * AI create_document: build a new standalone file in the default folder and
- * open it in a new tab. docx routes through a fresh blank docs tab that
- * inserts the queued content on boot and saves itself (the full-fidelity
- * HTML → docx conversion lives in the docs renderer); pdf and md are written
- * directly here. Also called by other apps' mains via shell-wired hooks.
- */
-export async function createAiDocument(
-  request: CreateDocumentRequest,
-): Promise<CreateDocumentResult> {
-  const type = request?.type
-  const title = sanitizeAiDocFileBase(request?.title)
-  const content = String(request?.content ?? '')
-  if (!content.trim()) return { ok: false, error: 'content must not be empty' }
-  try {
-    if (type === 'docx') {
-      const payload: AiDocContent = { title, html: content }
-      if (shellHooks?.openAiDocTab) shellHooks.openAiDocTab(payload)
-      else {
-        const win = createDocsWindow(undefined)
-        markDocsNewBlank(win.webContents.id)
-        queueDocsAiContent(win.webContents.id, payload)
-      }
-      return { ok: true }
-    }
-    if (type === 'pdf') {
-      const bytes = await printHtmlToPdf(
-        buildPrintableHtml(title, content),
-        () =>
-          new BrowserWindow({ show: false, webPreferences: { sandbox: true, javascript: false } }),
-      )
-      const filePath = uniquePathIn(defaultSaveDir(), `${title}.pdf`)
-      await writeFile(filePath, bytes)
-      openGeneratedFile(filePath)
-      return { ok: true, path: filePath }
-    }
-    if (type === 'md' || type === 'html') {
-      const filePath = uniquePathIn(defaultSaveDir(), `${title}.${type}`)
-      await writeFile(filePath, content, 'utf8')
-      openGeneratedFile(filePath)
-      return { ok: true, path: filePath }
-    }
-    return { ok: false, error: `unsupported document type: ${String(type)}` }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) }
-  }
-}
-
 // ---- application menu ----
 
 function sendCommand(command: MenuCommand, payload?: string): void {
@@ -10515,12 +9170,11 @@ function sendCommand(command: MenuCommand, payload?: string): void {
 }
 
 /**
- * Per-tab View-menu toggle state (AI Sidebar / Dark Mode), reported by each
+ * Per-tab View-menu toggle state (Dark Mode), reported by each
  * renderer whenever it changes. The template can't hardcode `checked` — the
  * state lives in the renderer and differs per tab — so builds read the active
  * tab's last report, and reports from the active tab patch the built menu in
  * place (buildDocsMenu also re-runs on every tab focus switch).
- * Defaults mirror the renderer's initial state: sidebar shown, light canvas.
  */
 const commandStateByWebContents = new Map<number, CommandMenuState>()
 
@@ -10528,7 +9182,7 @@ function activeCommandState(): CommandMenuState {
   const id = activeDocsWebContents()?.id
   return (
     (id !== undefined ? commandStateByWebContents.get(id) : undefined) ?? {
-      checked: ['toggle-ai'],
+      checked: [],
       disabled: [],
     }
   )
@@ -10754,13 +9408,6 @@ export function buildDocsMenu(): void {
             click: () => shellHooks?.closeActiveTab(),
           }
         : { role: 'close', label: tm('menuClose') },
-    ],
-    'name-with-ai': [
-      {
-        ...stateOf('name-with-ai'),
-        label: labels.nameWithAi,
-        click: () => sendCommand('name-with-ai'),
-      },
     ],
     'zoom-presets': [500, 200, 150, 125, 100, 75, 50, 25, 10].map((pct) => ({
       ...stateOf('zoom-set'),
@@ -11199,7 +9846,7 @@ export function startDocsStandalone(): void {
   registerRendererScheme()
   installNavigationGuard(app)
   installContextMenu(app, () => contextMenuLabels(getUiLang()))
-  // dev runs must not share the packaged app's userData (recent files, AI settings)
+  // dev runs must not share the packaged app's userData (recent files, settings)
   // or its single-instance lock — otherwise `npm run dev` silently quits whenever
   // the installed GenOffice Docs is open and forwards its argv there instead.
   // AI_OFFICE_USER_DATA: E2E/screenshot runs isolate userData (and the
@@ -11241,8 +9888,6 @@ export function startDocsStandalone(): void {
     mainWindow?.focus()
   })
 
-  registerAiIpc()
-  registerProjectIpc()
   registerDocsIpc()
 
   app.whenReady().then(() => {

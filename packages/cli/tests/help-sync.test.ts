@@ -4,31 +4,14 @@ import { describe, expect, it } from 'vitest'
 import { defaultRegistry, runCli } from '../src/cli'
 import { commandHelp } from '../src/registry'
 
-// Help/registry/README/skill sync: every command and option in the registry must
-// surface in `genoffice help`, in the CLI README examples and in the genoffice
-// agent skill, so adding a flag without documenting it fails loudly instead of
-// drifting. Fast and deterministic: in-process runCli plus file reads only.
+// Help/registry/README sync: every command and option in the registry must
+// surface in `genoffice help` and in the CLI README examples, so adding a flag
+// without documenting it fails loudly instead of drifting. Fast and
+// deterministic: in-process runCli plus file reads only.
 
-const REPO = resolve(__dirname, '../../..')
 const README_PATH = resolve(__dirname, '..', 'README.md')
-const SKILL_CANDIDATES = [
-  resolve(REPO, 'skills/genoffice/SKILL.md'),
-  resolve(__dirname, '..', 'skills/genoffice/SKILL.md'),
-]
-
-function readFirst(paths: string[], label: string): { path: string; text: string } {
-  for (const path of paths) {
-    try {
-      return { path, text: readFileSync(path, 'utf-8') }
-    } catch {
-      // try the next candidate location
-    }
-  }
-  throw new Error(`${label} not found (tried ${paths.join(', ')})`)
-}
 
 const readme = readFileSync(README_PATH, 'utf-8')
-const skillFile = readFirst(SKILL_CANDIDATES, 'genoffice SKILL.md')
 
 function fencesOf(markdown: string): string {
   return [...markdown.matchAll(/```[\s\S]*?```/g)].map((m) => m[0]).join('\n')
@@ -55,20 +38,10 @@ async function helpFor(argv: string[]): Promise<string> {
 }
 
 /**
- * Host-only commands the agent skill legitimately omits: `install-cli` puts the
- * launcher on the PATH, not a document workflow an agent reads the skill for.
- * It must stay in `genoffice help` and the CLI README. Enforced in both
- * directions below, so extending the skill (or dropping a command) fails loudly
- * instead of silently changing coverage.
- */
-const SKILL_COMMAND_OMISSIONS = new Map([['install-cli', 'host setup, not a document workflow']])
-
-/**
  * Flags the README example fences legitimately omit: the fences show one common
  * invocation per command while `genoffice help <command>` is the complete
- * reference. Enforced exactly like the skill omissions: a new flag must gain a
- * fence example or be added here deliberately, and removing a flag without
- * updating this set fails.
+ * reference. A new flag must gain a fence example or be added here
+ * deliberately, and removing a flag without updating this set fails.
  */
 const README_FENCE_OPTION_OMISSIONS = new Set([
   'password',
@@ -87,25 +60,14 @@ const README_FENCE_OPTION_OMISSIONS = new Set([
   'track',
   'index',
   'fingerprint',
-  'size',
-  'ref',
-  'model',
   'block',
 ])
 
-/**
- * `--list` is an alias for the `skill list` subcommand form, which is what the
- * README fences and the skill document. Accept the verb form as coverage.
- */
-const OPTION_VERB_FORMS = new Map([['list', /\bskill\s+list\b/]])
-
 function covered(text: string, option: string): boolean {
-  if (optionPattern(option).test(text)) return true
-  const verb = OPTION_VERB_FORMS.get(option)
-  return verb !== undefined && verb.test(text)
+  return optionPattern(option).test(text)
 }
 
-describe('cli help/registry/readme/skill sync', () => {
+describe('cli help/registry/readme sync', () => {
   it('registers each command once with a usage line naming it', () => {
     const defs = defaultRegistry().list()
     const names = defs.map((d) => d.name)
@@ -164,27 +126,8 @@ describe('cli help/registry/readme/skill sync', () => {
     ).toEqual([])
   })
 
-  it('covers every command in the genoffice skill except documented host-only ones', () => {
-    const body = norm(skillFile.text)
-    const names = defaultRegistry()
-      .list()
-      .map((d) => d.name)
-    const missing = names.filter((n) => !body.includes(norm(`genoffice ${n}`)))
-    const unexpected = missing.filter((n) => !SKILL_COMMAND_OMISSIONS.has(n))
-    const stale = [...SKILL_COMMAND_OMISSIONS.keys()].filter((n) => !missing.includes(n))
-    expect(
-      unexpected,
-      `${skillFile.path} documents no such command: ${unexpected.join(', ')}. Add a command-table row or extend SKILL_COMMAND_OMISSIONS deliberately.`,
-    ).toEqual([])
-    expect(
-      stale,
-      `stale SKILL_COMMAND_OMISSIONS (now documented in ${skillFile.path}): ${stale.join(', ')}. Remove them from the map.`,
-    ).toEqual([])
-  })
-
-  it('covers every registry option in the README fences and the skill', () => {
+  it('covers every registry option in the README fences', () => {
     const fence = norm(readmeFences)
-    const skillBody = norm(skillFile.text)
     const owners = new Map<string, string[]>()
     for (const def of defaultRegistry().list()) {
       for (const opt of def.options ?? []) {
@@ -198,7 +141,6 @@ describe('cli help/registry/readme/skill sync', () => {
     const fenceMissing = [...owners.keys()].filter((o) => !covered(fence, o))
     const fenceUnexpected = fenceMissing.filter((o) => !README_FENCE_OPTION_OMISSIONS.has(o))
     const fenceStale = [...README_FENCE_OPTION_OMISSIONS].filter((o) => !fenceMissing.includes(o))
-    const skillMissing = [...owners.keys()].filter((o) => !covered(skillBody, o))
     expect(
       fenceUnexpected,
       `packages/cli/README.md code fences show no such flag: ${describe(fenceUnexpected)}. Add an example or extend README_FENCE_OPTION_OMISSIONS deliberately.`,
@@ -206,10 +148,6 @@ describe('cli help/registry/readme/skill sync', () => {
     expect(
       fenceStale,
       `stale README_FENCE_OPTION_OMISSIONS (now shown in a fence): ${describe(fenceStale)}. Remove them from the set.`,
-    ).toEqual([])
-    expect(
-      skillMissing,
-      `${skillFile.path} documents no such flag: ${describe(skillMissing)}. Add it to the command table or prose.`,
     ).toEqual([])
   })
 })

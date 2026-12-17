@@ -17,7 +17,7 @@ Het venster bestaat uit drie delen:
 
 Een van de volgende:
 
-- Klik op een snelmakenkaart in het onderdeel [Snel starten](help://getting-started) van **Start** (AI Docs, AI Sheets, AI Slides, ...).
+- Klik op een snelmakenkaart in het onderdeel [Snel starten](help://getting-started) van **Start** (Docs, Sheets, Slides, ...).
 - Menu **Bestand ▸ Nieuw**: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML of PDF.
 - Sleep een bestand naar het venster, of dubbelklik erop in je bestandsverkenner (als GenOffice de standaardapp is).
 
@@ -88,5 +88,4 @@ Daarmee blijft ⌥⌘D vrij voor GenOffice om op macOS te gebruiken, als een toe
 
 - Waar je bestanden staan: [Het startscherm](help://home-screen).
 - Veel geopende bestanden beheren: [Tabbladen en vensterbeheer](help://tabs-and-windows).
-- Het werk door de AI laten doen: [Het AI-assistentpaneel](help://ai-panel).
 - Taal, thema, standaardapps: [Instellingen, taal, thema en MCP-integraties](help://settings-integrations).

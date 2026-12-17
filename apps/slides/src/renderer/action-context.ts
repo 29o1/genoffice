@@ -146,25 +146,6 @@ export interface LinkDialogState {
   run?: boolean
 }
 
-/**
- * Withholding a span from the model. Opened by the context-menu item in its two
- * gestures: a picture/video/audio shape (`sourceId` set, applied through the
- * `setRedaction` op) or a text selection (`run`, applied by marking the editor DOM
- * so the overlay's own commit carries it).
- */
-export interface RedactDialogState {
-  /** Element to mark (element mode); null in run mode */
-  sourceId: string | null
-  /** Run-level mark on the saved text-edit selection */
-  run: boolean
-  /** Starting label: the shape's name, or the text the selection covers */
-  seed: string
-}
-
-/**
- * Former members of an ungrouped group; Regroup re-creates it from whichever still exist.
- * Keyed by the slide part path, not the index: element ids are only unique within a slide.
- */
 export interface UngroupedSet {
   slidePath: string
   sourceIds: string[]
@@ -326,16 +307,12 @@ export interface ActionCtx {
   setActionDialog: Set<ActionDialogState | null>
   linkDialog: LinkDialogState | null
   setLinkDialog: Set<LinkDialogState | null>
-  redactDialog: RedactDialogState | null
-  setRedactDialog: Set<RedactDialogState | null>
   setHfDialog: Set<HfDialogState | null>
   setEqDialogOpen: Set<boolean>
   setChartDataDialogInit: Set<ChartDataDialogInit | null>
   setChartDataDialogOpen: Set<boolean>
   setFindOpen: Set<boolean>
   setPrintDlgOpen: Set<boolean>
-  /** Open the AI annotation popover on the current selection (no-op when nothing is selected) */
-  openAskPopover: () => void
   zoom: number
   setZoom: Set<number>
   masterItems: MasterPartItem[] | null
@@ -371,8 +348,6 @@ export interface ActionCtx {
 
   // App-retained helpers (stable or latest-bound in App)
   applySlide: (slideIndex: number, updated: RenderSlide) => void
-  /** Replace the whole deck from a rebuilt result (an op transaction may touch any slide) */
-  applyDeck: (all: RenderSlide[], goTo?: number) => void
   flushNotes: () => Promise<void>
   /** a member of the entered group comes with that group's id and the groups above the member */
   findNodeCtx: (

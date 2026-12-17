@@ -19,7 +19,7 @@ Sheets, Excel benzeri düzenleyicidir; hesaplama ayrı bir Rust motoru sürecind
 - **Sayfa Düzeni**: tema renkleri ve yazı tipleri, kılavuz çizgilerini/başlıkları yazdırma anahtarları, sayfa sonu önizlemesi.
 - **Formüller**: Otomatik Toplam ve işlev ekleme, ad tanımlama (seçimden de), etkileyenleri/etkilenenleri izleme, Gözcü Penceresi, sayfayı/çalışma kitabını yeniden hesaplama.
 - **Veri**: sırala ve filtrele (gelişmiş filtre, filtreyi temizle dahil), metni sütunlara dönüştür, çalışma kitaplarını birleştir, tümünü yenile.
-- **Gözden Geçir**: yorumlara göz atma (göster, önceki/sonraki), çeviri ve bir **Koruma** grubu — **Sayfayı Koru**, **Çalışma Kitabını Koru** ve **Düzenlenebilir Aralıklar**.
+- **Gözden Geçir**: yorumlara göz atma (göster, önceki/sonraki) ve bir **Koruma** grubu — **Sayfayı Koru**, **Çalışma Kitabını Koru** ve **Düzenlenebilir Aralıklar**.
   - Koruma .xlsx dosyasına yazılır ve bu uygulamanın uyguladığı korumada parola yoktur; bu yüzden aynı düğme **Korumayı Kaldır …** olur ve geri alır. Başka bir programdan gelen ve parola _taşıyan_ koruma buradan kaldırılamaz.
   - İki koruma düğmesi hemen uygulanır — iptal edilecek bir iletişim kutusu yoktur, yalnızca kaydederken yazılacağını belirten bir durum çubuğu notu vardır.
   - **Düzenlenebilir Aralıklar**, sayfanın geri kalanı kilitliyken düzenlenebilir kalacak hücreleri işaretler.
@@ -88,13 +88,6 @@ Formüller sekmesi, düğme düğme:
 - **Alttaki durum şeridinde**: durum çubuğunun hangi istatistikleri göstereceğini seçin (ortalama / sayı / toplam, ...); seçim kalıcıdır.
 - **Alttaki bir sayfa sekmesinde**: sayfa ekleme / yeniden adlandırma / silme / renklendirme / gizleme (Univer'in sekme menüsü).
 - Üst sekme şeridinin bağlam menüsü [Sekmeler ve pencere yönetimi](help://tabs-and-windows) bölümünde anlatılmıştır.
-
-## AI
-
-- Yan AI paneli: bir aralık seçin ve düz dille yönerge verin (yeniden biçimlendir, veri üret, formül yaz).
-- 📎 düğmesiyle isteme dosya ekleyin ya da panele sürükleyin; soruyla birlikte giderler ve görseller küçük resim olarak geri gelir.
-- Bir yanıt bir hücreye başvurabilir — başvuruya tıklayın, kılavuz oraya atlar.
-- AI düzenlemeleri panelden geri alınabilir.
 
 ## Kaydetme ve dışa aktarma
 

@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
+import { delimiterFlanking } from './cjkEmphasis'
 
 /**
  * `@tiptap/markdown` merges everything between an inline opening tag and its
@@ -13,17 +14,9 @@ export interface InlineToken {
   raw?: string
   text?: string
   tokens?: InlineToken[]
-  /** set on the synthetic redaction token the inline patch produces */
-  attrs?: { label?: unknown }
 }
 
 type InlineParser = { parseInlineTokens(tokens: InlineToken[]): JSONContent[] }
-
-/** inline tags the schema maps to marks or nodes; everything else is inert */
-/** the span a withheld span is persisted as; see editor/Redaction.ts */
-const REDACTION_OPEN_RE = /<span\b[^>]*\bdata-redaction\b[^>]*>/i
-const REDACTION_LABEL_RE = /\bdata-label\s*=\s*(?:"([^"]*)"|'([^']*)')/i
-const SPAN_CLOSE_RE = /^<\/span\b/i
 
 const FORMATTING_TAGS = new Set([
   'a',
@@ -47,7 +40,9 @@ function isInertTag(raw: string): boolean {
 }
 
 const ENTITY_RE = /&(?:#(\d{1,8})|#[xX]([0-9a-fA-F]{1,8})|([a-zA-Z][a-zA-Z0-9]{1,31}));/g
+const NAMED_CACHE_LIMIT = 2000
 const namedCache = new Map<string, string>()
+let entityParser: DOMParser | null = null
 
 function fromCodePoint(code: number): string {
   if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return '�'
@@ -60,10 +55,12 @@ function decodeNamed(entity: string): string {
   if (text === undefined) {
     text = entity
     if (typeof DOMParser !== 'undefined') {
-      const body = new DOMParser().parseFromString(entity, 'text/html').body
+      entityParser ??= new DOMParser()
+      const body = entityParser.parseFromString(entity, 'text/html').body
       text = body?.textContent ?? entity
     }
     namedCache.set(entity, text)
+    while (namedCache.size > NAMED_CACHE_LIMIT) namedCache.delete(namedCache.keys().next().value!)
   }
   return text
 }
@@ -79,39 +76,6 @@ export function decodeEntities(text: string): string {
 
 /** the upstream pass still decodes these four; keep a decoded `&` in front of them literal */
 const UPSTREAM_DECODED_RE = /&(?=(?:lt|gt|quot|amp);)/g
-
-/**
- * Re-tag the span a withheld span is persisted as, so the parser hands it to
- * the redaction mark's own parseMarkdown instead of treating a <span> as an
- * inert tag and keeping only the words.
- *
- * It has to happen on the token stream: the manager only registers
- * markdownTokenizers from `baseExtensions`, which excludes marks by
- * construction, so a mark cannot hook the lexer from here. Rewriting the
- * tokens is the seam the existing inline patch already uses, and the opening
- * and closing tags are dropped so nothing downstream sees an unbalanced span.
- */
-function redactSpans(tokens: InlineToken[]): InlineToken[] {
-  const out: InlineToken[] = []
-  let label: string | null = null
-  for (const token of tokens) {
-    const raw = token.type === 'html' ? (token.raw ?? token.text ?? '') : ''
-    const open = REDACTION_OPEN_RE.exec(raw)
-    if (open) {
-      const found = REDACTION_LABEL_RE.exec(open[0])
-      label = (found?.[1] ?? found?.[2] ?? 'private').trim() || 'private'
-      out.push({ type: 'redaction', text: '', attrs: { label }, tokens: [] })
-      continue
-    }
-    if (label !== null && SPAN_CLOSE_RE.test(raw)) {
-      out.push({ type: 'redaction-close', text: '' })
-      label = null
-      continue
-    }
-    out.push(token)
-  }
-  return out
-}
 
 function prepareTokens(tokens: InlineToken[]): InlineToken[] {
   const out: InlineToken[] = []
@@ -150,8 +114,7 @@ function dropNewlineAfterHardBreak(nodes: JSONContent[]): JSONContent[] {
  *    code spans and nested token arrays are left alone the same way the
  *    entity pass treats them;
  *  - a run spanning sibling tokens (`==**bold**==`: marked cuts the `**`
- *    into its own token), scanned open→close across the stream like the
- *    redaction span pass does for its `<span>` markers.
+ *    into its own token), scanned open→close across the stream.
  *
  * The pass runs after the entity pass: the parent's text is already decoded,
  * and re-running it on the inner tokens would decode twice.
@@ -245,45 +208,223 @@ function highlightTokenStreams(input: InlineToken[]): InlineToken[] {
   return out
 }
 
-export function patchInlineParsing(manager: unknown): void {
-  const parser = manager as InlineParser
-  const upstream = parser.parseInlineTokens.bind(parser)
-  // the span's opening tag becomes a redaction token, its content is gathered
-  // into that token, and the closing tag ends it — after which the manager
-  // routes the token to the mark's parseMarkdown and applies the mark
-  parser.parseInlineTokens = (tokens) => {
-    // both passes: the span rewrite below, and the entity/inert-tag cleanup
-    // that was already here — the order matters, since redactSpans turns an
-    // inert <span> into a token prepareTokens would otherwise have dropped
-    const spans = markSpanTokens(redactSpans(tokens))
-    const prepared = highlightSameTokenRuns(prepareTokens(spans))
-    return dropNewlineAfterHardBreak(upstream(highlightTokenStreams(prepared)))
+// ── CJK-aware emphasis ──
+//
+// CommonMark refuses to open/close `*`/`_` runs next to CJK/fullwidth
+// punctuation, and refuses intraword `_` runs. Marked then leaves the literal
+// delimiters in a text token. This pass re-reads delimiter runs from text
+// tokens only (escape tokens stay untouched, so `\\*` remains literal) and
+// emits real strong/em tokens for the upstream parser to turn into marks.
+
+interface EmphasisRun {
+  kind: 'run'
+  raw: string
+  char: '*' | '_'
+  len: number
+  canOpen: boolean
+  canClose: boolean
+}
+
+interface EmphasisText {
+  kind: 'text'
+  text: string
+}
+
+interface EmphasisTokenItem {
+  kind: 'token'
+  token: InlineToken
+}
+
+type EmphasisItem = EmphasisRun | EmphasisText | EmphasisTokenItem
+
+const MARK_TOKEN_TYPES = new Set(['strong', 'em'])
+
+function hasMarkToken(tokens: InlineToken[], marks: ReadonlySet<string>): boolean {
+  return tokens.some(
+    (token) => marks.has(token.type) || (token.tokens ? hasMarkToken(token.tokens, marks) : false),
+  )
+}
+
+function plainTextOfTokens(tokens: InlineToken[]): string {
+  return tokens
+    .map((token) => {
+      if (token.text !== undefined) return token.text
+      if (token.tokens) return plainTextOfTokens(token.tokens)
+      return token.raw ?? ''
+    })
+    .join('')
+}
+
+function wrapEmphasis(
+  char: '*' | '_',
+  len: number,
+  inner: InlineToken[],
+  openRaw: string,
+  closeRaw: string,
+): InlineToken | null {
+  if (len !== 1 && len !== 2 && len !== 3) return null
+  const rawInner = inner.map((token) => token.raw ?? token.text ?? '').join('')
+  const text = plainTextOfTokens(inner)
+  if (len === 1) {
+    if (hasMarkToken(inner, new Set(['em']))) return null
+    return { type: 'em', raw: `${openRaw}${rawInner}${closeRaw}`, text, tokens: inner }
+  }
+  if (len === 2) {
+    if (hasMarkToken(inner, new Set(['strong']))) return null
+    return { type: 'strong', raw: `${openRaw}${rawInner}${closeRaw}`, text, tokens: inner }
+  }
+  if (hasMarkToken(inner, MARK_TOKEN_TYPES)) return null
+  const strong: InlineToken = {
+    type: 'strong',
+    raw: `**${rawInner}**`,
+    text,
+    tokens: inner,
+  }
+  return {
+    type: 'em',
+    raw: `${openRaw}${rawInner}${closeRaw}`,
+    text,
+    tokens: [strong],
   }
 }
 
-/** wrap the text between a redaction token and its close into that token */
-function markSpanTokens(tokens: InlineToken[]): InlineToken[] {
-  const out: InlineToken[] = []
-  let open: InlineToken | null = null
-  for (const token of tokens) {
-    if (token.type === 'redaction') {
-      open = token
-      out.push(token)
+function textToEmphasisItems(text: string): EmphasisItem[] {
+  const items: EmphasisItem[] = []
+  let cursor = 0
+  for (let i = 0; i < text.length;) {
+    const ch = text[i]!
+    if (ch !== '*' && ch !== '_') {
+      i += 1
       continue
     }
-    if (token.type === 'redaction-close') {
-      open = null
-      continue
-    }
-    if (open) {
-      const inner = open.tokens ?? []
-      open.tokens = [
-        ...inner,
-        { type: 'text', raw: token.raw ?? token.text ?? '', text: token.text ?? token.raw ?? '' },
-      ]
-      continue
-    }
-    out.push(token)
+    let end = i + 1
+    while (end < text.length && text[end] === ch) end += 1
+    if (i > cursor) items.push({ kind: 'text', text: text.slice(cursor, i) })
+    const raw = text.slice(i, end)
+    const prev = i > 0 ? text[i - 1]! : null
+    const next = end < text.length ? text[end]! : null
+    const { canOpen, canClose } = delimiterFlanking(prev, next, ch as '*' | '_')
+    items.push({ kind: 'run', raw, char: ch as '*' | '_', len: raw.length, canOpen, canClose })
+    cursor = end
+    i = end
   }
-  return out
+  if (cursor < text.length) items.push({ kind: 'text', text: text.slice(cursor) })
+  return items
+}
+
+function flattenableText(token: InlineToken): string | null {
+  if (token.type === 'text' && !token.tokens && token.text !== undefined) return token.text
+  if (
+    (token.type === 'strong' || token.type === 'em') &&
+    typeof token.raw === 'string' &&
+    token.tokens?.length === 1
+  ) {
+    const child = token.tokens[0]!
+    if (child.type === 'text' && !child.tokens && child.text !== undefined) return token.raw
+  }
+  return null
+}
+
+function cjkEmphasisPass(tokens: InlineToken[]): InlineToken[] {
+  // A wiki link's raw literal is passed back through inline parsing as one
+  // text token; its `*`/`_` characters are part of the link target, not emphasis.
+  if (
+    tokens.length === 1 &&
+    tokens[0]!.type === 'text' &&
+    !tokens[0]!.tokens &&
+    /^!?\[\[[\s\S]*\]\]$/.test(tokens[0]!.text ?? '')
+  ) {
+    return tokens
+  }
+  const items: EmphasisItem[] = []
+  let pendingText = ''
+  const flushText = () => {
+    if (!pendingText) return
+    items.push(...textToEmphasisItems(pendingText))
+    pendingText = ''
+  }
+  for (const token of tokens) {
+    const flat = flattenableText(token)
+    if (flat !== null) {
+      pendingText += flat
+      continue
+    }
+    flushText()
+    items.push({ kind: 'token', token })
+  }
+  flushText()
+  const root: InlineToken[] = []
+  const stack: Array<{ opener: EmphasisRun; tokens: InlineToken[] }> = []
+  const current = (): InlineToken[] => (stack.length > 0 ? stack[stack.length - 1]!.tokens : root)
+  for (const item of items) {
+    if (item.kind === 'text') {
+      if (item.text) current().push({ type: 'text', text: item.text })
+      continue
+    }
+    if (item.kind === 'token') {
+      current().push(item.token)
+      continue
+    }
+    const top = stack[stack.length - 1]
+    if (item.canClose && top && top.opener.char === item.char && top.opener.len === item.len) {
+      const frame = stack.pop()!
+      const wrapped = wrapEmphasis(item.char, item.len, frame.tokens, frame.opener.raw, item.raw)
+      if (wrapped) {
+        current().push(wrapped)
+      } else {
+        // keep the delimiters literal when wrapping would duplicate a mark
+        const parent = current()
+        parent.push({ type: 'text', text: frame.opener.raw })
+        parent.push(...frame.tokens)
+        parent.push({ type: 'text', text: item.raw })
+      }
+      continue
+    }
+    if (item.canOpen) {
+      stack.push({ opener: item, tokens: [] })
+      continue
+    }
+    current().push({ type: 'text', text: item.raw })
+  }
+  while (stack.length > 0) {
+    const frame = stack.pop()!
+    const parent = current()
+    parent.push({ type: 'text', text: frame.opener.raw })
+    parent.push(...frame.tokens)
+  }
+  return root
+}
+
+function dedupeMarks(nodes: JSONContent[]): JSONContent[] {
+  return nodes.map((node) => {
+    let next = node
+    if (Array.isArray(node.marks) && node.marks.length > 1) {
+      const seen = new Set<string>()
+      const marks = node.marks.filter((mark) => {
+        const type = typeof mark === 'string' ? mark : String(mark.type)
+        const attrs = typeof mark === 'string' ? null : (mark.attrs ?? null)
+        const key = `${type}:${JSON.stringify(attrs)}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      if (marks.length !== node.marks.length) next = { ...node, marks }
+    }
+    if (node.content) {
+      const content = dedupeMarks(node.content)
+      if (content !== node.content) next = { ...next, content }
+    }
+    return next
+  })
+}
+
+export function patchInlineParsing(manager: unknown): void {
+  const parser = manager as InlineParser
+  const upstream = parser.parseInlineTokens.bind(parser)
+  parser.parseInlineTokens = (tokens) => {
+    const prepared = highlightSameTokenRuns(prepareTokens(tokens))
+    const highlighted = highlightTokenStreams(prepared)
+    const emphasized = cjkEmphasisPass(highlighted)
+    return dropNewlineAfterHardBreak(dedupeMarks(upstream(emphasized)))
+  }
 }

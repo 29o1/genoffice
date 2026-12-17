@@ -2,32 +2,6 @@ import { ribbonCommonZh } from '@genoffice/i18n'
 /** ribbon strings, zh: defines the key set every other locale shard must match. */
 export const zh = {
   ...ribbonCommonZh,
-  ribbonLangEnglish: '英语',
-  ribbonLangSimplifiedChinese: '简体中文',
-  ribbonLangTraditionalChinese: '繁体中文',
-  ribbonLangJapanese: '日语',
-  ribbonLangKorean: '韩语',
-  ribbonLangFrench: '法语',
-  ribbonLangGerman: '德语',
-  ribbonLangSpanish: '西班牙语',
-  ribbonLangThai: '泰文',
-  ribbonLangIndonesian: '印尼文',
-  ribbonLangRussian: '俄文',
-  ribbonLangArabic: '阿拉伯文',
-  ribbonLangPortuguese: '葡萄牙文',
-  ribbonLangItalian: '意大利文',
-  ribbonLangPolish: '波兰文',
-  ribbonLangCzech: '捷克文',
-  ribbonLangDutch: '荷兰文',
-  ribbonLangMalay: '马来文',
-  ribbonLangHebrew: '希伯来文',
-  ribbonLangHindi: '印地文',
-  ribbonLangVietnamese: '越南文',
-  ribbonLangTurkish: '土耳其文',
-  ribbonLangHungarian: '匈牙利文',
-  ribbonAiCreditNote: '将调用 AI 并消耗额度',
-  ribbonAiRewriteConfirm:
-    '此操作将调用 AI：会消耗额度，并可能改写整篇内容。是否继续？（确认后不再提示）',
   // tabs
   ribbonTabHome: '开始',
   ribbonTabDraw: '绘图',
@@ -50,7 +24,6 @@ export const zh = {
   ribbonFileOpen: '打开…',
   ribbonFileSave: '保存',
   ribbonFileSaveAs: '另存为…',
-  aiNameFile: '用 AI 命名…',
   ribbonFileExportPdf: '导出为 PDF…',
   ribbonFilePrint: '打印…',
   ribbonFileExportImages: '导出为 PNG…',
@@ -244,7 +217,7 @@ export const zh = {
   ribbonTdColTwo: '两栏',
   ribbonTdColThree: '三栏',
   ribbonTdMoreColumns: '更多栏…',
-  // Home: panes / arrange / AI
+  // Home: panes / arrange
   ribbonGroupPanes: '窗格',
   ribbonFormatPane: '格式窗格',
   ribbonFormatPaneTip: '打开/关闭格式窗格（选中元素的位置、大小、填充）',
@@ -261,7 +234,6 @@ export const zh = {
   ribbonFlipH: '水平翻转',
   ribbonFlipV: '垂直翻转',
   ribbonDistributeHint: '{title}（需选中 ≥3 个元素）',
-  ribbonAiAssistantTip: '打开/收起 AI 助手面板',
   // Insert
   ribbonGroupTable: '表格',
   ribbonInsertTableTip: '插入表格（默认样式，行列可选）',
@@ -685,14 +657,6 @@ export const zh = {
   ribbonGroupProofing: '校对',
   ribbonGroupProtect: '保护',
   ribbonAlwaysReadOnly: '始终以只读方式打开',
-  ribbonSpellCheck: '拼写检查',
-  ribbonSpellCheckTip: 'AI 逐页检查错别字、语法和标点并直接修正',
-  ribbonSpellCheckPrompt:
-    '逐页检查这份演示文稿的错别字、语法和标点：有问题的用工具直接修正，保持版式与原意不变；最后按页简要汇报修改点，没有问题的页跳过。',
-  ribbonTranslate: '翻译',
-  ribbonTranslateTip: 'AI 把当前页文本翻译成所选语言（直接替换原文）',
-  ribbonTranslatePrompt:
-    '把当前页的所有文本翻译成{lang}：用工具直接替换原文，保持版式、字号和配色不变。',
   ribbonNewComment: '新建批注',
   ribbonCommentsPane: '批注窗格',
   ribbonCommentsPaneTip: '显示/隐藏批注窗格',

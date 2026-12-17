@@ -17,7 +17,7 @@ La fenêtre comporte trois parties :
 
 Chacun de ces moyens convient :
 
-- Cliquez sur une carte de création rapide de la section [Démarrage rapide](help://getting-started) de **Accueil** (AI Docs, AI Sheets, AI Slides, …).
+- Cliquez sur une carte de création rapide de la section [Démarrage rapide](help://getting-started) de **Accueil** (Docs, Sheets, Slides, …).
 - Menu **Fichier ▸ Nouveau** : Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML ou PDF.
 - Faites glisser un fichier sur la fenêtre, ou double-cliquez dessus dans votre gestionnaire de fichiers (si GenOffice est l’application par défaut).
 
@@ -88,5 +88,4 @@ Cela laisse ⌥⌘D libre pour que GenOffice l'utilise sur macOS si une future c
 
 - Où se trouvent les fichiers : [L’écran d’accueil](help://home-screen).
 - Gérer beaucoup de fichiers ouverts : [Onglets et gestion des fenêtres](help://tabs-and-windows).
-- Confier le travail à l’IA : [Le panneau d’assistant IA](help://ai-panel).
 - Langue, thème, applications par défaut : [Paramètres, langue, thème et intégrations MCP](help://settings-integrations).

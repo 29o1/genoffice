@@ -17,7 +17,7 @@ Jendela ini terdiri dari tiga bagian:
 
 Pilih salah satu:
 
-- Klik salah satu kartu pembuatan cepat di bagian [Mulai cepat](help://getting-started) pada **Beranda** (AI Docs, AI Sheets, AI Slides, ...).
+- Klik salah satu kartu pembuatan cepat di bagian [Mulai cepat](help://getting-started) pada **Beranda** (Docs, Sheets, Slides, ...).
 - Menu **File ▸ Baru**: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML, atau PDF.
 - Seret sebuah file ke jendela, atau klik dua kali di aplikasi file Anda (jika GenOffice adalah aplikasi default).
 
@@ -88,5 +88,4 @@ Dengan begitu ⌥⌘D tetap bebas untuk dipakai GenOffice di macOS, bila suatu p
 
 - Letak file Anda: [Layar Beranda](help://home-screen).
 - Mengelola banyak file terbuka: [Tab dan pengelolaan jendela](help://tabs-and-windows).
-- Membiarkan AI mengerjakan pekerjaan: [Panel asisten AI](help://ai-panel).
 - Bahasa, tema, aplikasi default: [Pengaturan, bahasa, tema, dan integrasi MCP](help://settings-integrations).

@@ -1,4 +1,5 @@
 import { typedFieldCode } from './field-codes'
+import { REDACT_MARK } from './redaction'
 import { inlineDrawingRun, pictureParagraphAttrs } from './inline-drawing-run'
 import { citationRuns } from './citations'
 import {
@@ -2158,7 +2159,7 @@ function runMarks(run: Run, allowScaleX = true): PmMark[] {
     // anything, and a model can read the whole thing again.
     if (typeof run.rawRPr === 'string' && REDACT_RPR_RE.test(run.rawRPr)) {
       marks.push({
-        type: 'redaction',
+        type: REDACT_MARK,
         // bdr and rawRPr are what the save path needs to write the mark back;
         // docTextStyle already carries the border, this re-asserts it on ours
         attrs: { label: redactLabelIn(run.rawRPr), rawRPr: run.rawRPr },
@@ -5024,7 +5025,7 @@ function atomBase(node: PmNode): Partial<Run> {
 function runFromMarks(text: string, marks: PmMark[]): Run {
   const run: Run = { text }
   for (const mark of marks) {
-    if (mark.type === 'redaction') {
+    if (mark.type === REDACT_MARK) {
       // rawRPr is the whole story: it carries both the w:bdr Word draws and the
       // custom element holding the label, and the save path writes it back
       // byte for byte because the run model never manages a custom element.

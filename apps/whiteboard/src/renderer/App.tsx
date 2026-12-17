@@ -8,16 +8,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
-import {
-  IS_MAC_PLATFORM,
-  GensparkMark,
-  aiPanelInitiallyOpen,
-  rememberAiPanelOpen,
-  useAiPanelPrefs,
-  useAiSidebarEnabled,
-  useAutoSavePref,
-  useDismissablePopover,
-} from '@genoffice/ui'
+import { IS_MAC_PLATFORM, useAutoSavePref, useDismissablePopover } from '@genoffice/ui'
 import {
   textOf,
   turnOf,
@@ -47,7 +38,6 @@ import {
 import { Icon, type IconName } from './icons'
 import { ShapeView, arrowLabelLines, editorBox, fontFamily } from './ShapeView'
 import { lineJumps, type Hops } from './line-jumps'
-import { AiPanel } from './ai/AiPanel'
 import { JUMP_GLYPHS, StylePanel, styleable } from './StylePanel'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { pictureFrame, pictureScope } from './picture'
@@ -77,10 +67,8 @@ import { withLink } from './link'
 import { lookOf, restyle, withLook, type Look } from './style'
 import { useI18n, type StringKey } from './i18n/locale'
 import type { VisioNoteKind } from '../shared/visio'
-import { applyReply } from './ai/apply-reply'
 import { isExpired, runExternalOps } from './external-ops'
 import type { ExternalOpsRequest } from '../shared/external-ops'
-import type { BoardReply } from './ai/board-assistant'
 import {
   arrowThrough,
   attachedArrow,
@@ -91,7 +79,7 @@ import {
   routePoints,
   withoutLoosePorts,
 } from './connectors'
-import { diagramShapes, relayout, type DiagramSpec, type Direction } from './ai/diagram-layout'
+import { diagramShapes, relayout, type DiagramSpec, type Direction } from './layout/diagram-layout'
 import {
   LIBRARY,
   SHAPE_SECTIONS,
@@ -169,21 +157,17 @@ type Grid = 'dots' | 'lines' | 'none'
 
 /**
  * Where the selection bar goes, in workspace pixels: under the selection, on its left edge,
- * kept inside the window and clear of the palettes around it (the tool rail, the AI pane on
- * the side it is docked, the header row, the bottom bar). A selection too low for the bar to
- * fit under it gets the bar above, past its rotate handle; one that fills the height keeps
- * the bar at the bottom.
+ * kept inside the window and clear of the palettes around it. A selection too low for the
+ * bar to fit under it gets the bar above, past its rotate handle; one that fills the height
+ * keeps the bar at the bottom.
  */
 function barPlace(
   selection: { left: number; top: number; bottom: number },
   bar: { width: number; height: number },
   board: { width: number; height: number },
-  aiPane: 'left' | 'right' | undefined,
 ) {
-  // the pane is docked beside the board only in the floating layout; 363 = its 355 + the 8px gap
-  const docked = board.width > 760 ? aiPane : undefined
-  const minLeft = docked === 'left' ? 423 : 60
-  const maxLeft = board.width - 8 - (docked === 'right' ? 363 : 0) - bar.width
+  const minLeft = 60
+  const maxLeft = board.width - 8 - bar.width
   const minTop = 64
   const maxTop = board.height - 56 - bar.height
   const under = selection.bottom + 14
@@ -248,7 +232,7 @@ const VISIO_NOTE: Record<VisioNoteKind, StringKey> = {
   truncated: 'visioNoteTruncated',
   pages: 'visioNotePages',
 }
-const OFF_BOARD = '.whiteboard-ai,.popup,.board-header,.error-banner,.context-menu'
+const OFF_BOARD = '.popup,.board-header,.error-banner,.context-menu'
 const TEXT_FIELD = 'input,textarea,select,[contenteditable]'
 
 interface Edit {
@@ -422,7 +406,7 @@ function Button({
 const AUTO_SAVE_MS = 30_000
 
 export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi }) {
-  const { lang, t } = useI18n()
+  const { t } = useI18n()
   const [board, setBoard] = useState(initial.board)
   const current = useRef(initial.board)
   const [revisionOf] = useState(() => revisionCounter(initial.board))
@@ -473,10 +457,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
   // also when it is already open
   const [linkAsked, setLinkAsked] = useState(0)
   const [menu, setMenu] = useState<{ at: Point; world: Point; hit?: string }>()
-  const [aiOpen, setAiOpen] = useState(() => aiPanelInitiallyOpen('whiteboard.showAi'))
-  const aiSidebarEnabled = useAiSidebarEnabled(setAiOpen)
-  const { side: aiSide } = useAiPanelPrefs()
-  useEffect(() => rememberAiPanelOpen('whiteboard.showAi', aiOpen), [aiOpen])
   const [query, setQuery] = useState('')
   // which objects the Find list shows; the Comments button opens it on comments
   const [scope, setScope] = useState<FindScope>('all')
@@ -579,37 +559,10 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
     update(next)
   }
 
-  function insertAiReply(reply: BoardReply, ids?: ReadonlyMap<string, string>) {
-    const outcome = applyReply(
-      current.current,
-      reply,
-      (shapes) => {
-        const boardBounds = bounds(shapes)
-        return shapes.length
-          ? { x: boardBounds.x + boardBounds.width + 72, y: boardBounds.y }
-          : worldPoint(center(), camera)
-      },
-      () => crypto.randomUUID(),
-      ids,
-    )
-    if (!outcome) {
-      setError(t('errGeneratedNoFit'))
-      return false
-    }
-    if (outcome.board === current.current) return { applied: false, rejected: outcome.rejected }
-    commit(outcome.board)
-    setSelection(new Set(outcome.touched))
-    if (outcome.generated.length) fitBeside(outcome.generated, true)
-    return { applied: true, rejected: outcome.rejected }
-  }
-
-  // the objects in view, clear of the AI panel when it lies over the board
-  function fitBeside(items: Shape[], panel = aiSidebarEnabled && aiOpen && !present) {
+  function fitBeside(items: Shape[]) {
     const svg = surface.current
     if (!svg) return
-    const reserved = panel ? Math.min(aiSide === 'left' ? 421 : 370, svg.clientWidth / 2) : 0
-    const next = fitTo(bounds(items), svg.clientWidth - reserved, svg.clientHeight)
-    setCamera({ ...next, x: next.x + (aiSide === 'left' ? reserved : 0) })
+    setCamera(fitTo(bounds(items), svg.clientWidth, svg.clientHeight))
   }
 
   function commitShapes(next: Shape[]) {
@@ -1126,9 +1079,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         }
         setPanel(undefined)
         setPresent(false)
-        if (event.target instanceof Element && event.target.closest('.whiteboard-ai')) {
-          setAiOpen(false)
-        }
         return
       }
       if (
@@ -2232,21 +2182,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
         </svg>
         <div className="canvas-top chrome">
           <div className="panel navigation" role="toolbar" aria-label={t('boardNav')}>
-            {aiSidebarEnabled && (
-              <button
-                className="icon-button"
-                type="button"
-                data-tip="Genspark AI"
-                aria-label="Genspark AI"
-                aria-pressed={aiOpen}
-                onClick={() => {
-                  setPanel(undefined)
-                  setAiOpen((value) => !value)
-                }}
-              >
-                <GensparkMark size={20} />
-              </button>
-            )}
             <Button
               icon="comments"
               label={panelTitle.comments}
@@ -2487,7 +2422,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
                 width: surface.current?.clientWidth ?? 900,
                 height: surface.current?.clientHeight ?? 700,
               },
-              aiSidebarEnabled && aiOpen ? aiSide : undefined,
             )}
           >
             {palette.map((color) => (
@@ -3023,18 +2957,6 @@ export function App({ initial, api }: { initial: Snapshot; api: WhiteboardApi })
               </>
             )}
           </section>
-        )}
-        {api.ai && (
-          <AiPanel
-            api={api.ai}
-            lang={lang}
-            open={aiSidebarEnabled && aiOpen && !present}
-            hasModelSettings={Boolean(initial.aiModelSettings)}
-            board={board}
-            selection={selection}
-            onClose={() => setAiOpen(false)}
-            onInsert={insertAiReply}
-          />
         )}
         {dragging && <div className="drop-hint">{t('dropImages')}</div>}
         {error && (

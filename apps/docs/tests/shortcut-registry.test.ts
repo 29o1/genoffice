@@ -71,7 +71,7 @@ describe('shortcut registry', () => {
     expect(win('page-break')).toBe('Ctrl+Enter')
     expect(win('nbsp')).toBe('Ctrl+Shift+Space')
     expect(win('style-h1')).toBe('Ctrl+Alt+1')
-    expect(win('proofread')).toBe('F7')
+    expect(win('tools-spelling')).toBe('Ctrl+Alt+L / F7')
     // platform-specific keys come from the explicit override, not a rewrite
     expect(win('endnote')).toBe('Ctrl+Alt+D')
     expect(shortcutKeys(byId.get('endnote')!, true)).toBe('⌥⌘E')
@@ -122,7 +122,7 @@ describe('shortcut registry', () => {
       checked++
       expect(listed.get(toChord(accelerator, isMac)!), `${accelerator} of ${id}`).toBe(id)
     }
-    expect(checked).toBe(isMac ? 14 : 1)
+    expect(checked).toBe(isMac ? 13 : 1)
   })
 
   it('gives Shift+Cmd+G to Find Previous on the Mac and keeps Word Count on Ctrl+Shift+G elsewhere', () => {
@@ -190,7 +190,6 @@ describe('shortcut registry', () => {
     expect(windowKeyCommand({}, 'Shift+Cmd+H', true)).toBe('replace')
     expect(windowKeyCommand({}, 'Ctrl+H', true)).toBe('replace')
     expect(run('F7')).toEqual({ cmd: 'tools-spelling' })
-    expect(defaultChords('ai-proofread', true)).toEqual([])
   })
 
   it('leaves Windows and Linux with the chords they had', () => {
@@ -201,7 +200,7 @@ describe('shortcut registry', () => {
     expect(owner('Ctrl+Shift+-')).toMatchObject({ kind: 'fixed', row: { id: 'nb-hyphen' } })
     expect(owner('Alt+Shift+Up')).toMatchObject({ kind: 'fixed', row: { id: 'move-up' } })
     expect(owner('Ctrl+Shift+N')).toMatchObject({ kind: 'fixed', row: { id: 'new-window' } })
-    expect(owner('F7')).toEqual({ kind: 'binding', id: 'ai-proofread' })
+    expect(owner('F7')).toEqual({ kind: 'binding', id: 'tools-spelling' })
     expect(owner('Ctrl+Alt+Shift+V')).toMatchObject({ kind: 'fixed', row: { id: 'paste-format' } })
     for (const chord of ['Ctrl+Shift+M', 'Home', 'Ctrl+A', 'F7', 'Ctrl+Shift+D'])
       expect(documentKeyCommand({}, chord, false)).toBe(null)
@@ -248,7 +247,6 @@ describe('shortcut registry', () => {
       ['Alt+Shift+Cmd+X', 'mark-index-entry'],
       ['Alt+Shift+Cmd+I', 'toa-mark-citation'],
       ['Ctrl+Cmd+I', 'table-insert-rows-above'],
-      ['Ctrl+Alt+Cmd+T', 'tools-translate-selection'],
       ['Ctrl+Shift+E', 'mailings-edit-recipients'],
       ['Ctrl+Shift+N', 'mailings-finish-merge'],
       ['Alt+Cmd+P', 'view-print-layout'],
@@ -263,7 +261,6 @@ describe('shortcut registry', () => {
     for (const chord of ['Cmd+B', 'Cmd+Left', 'Alt+Backspace', 'Cmd+Z', 'Cmd+A', 'Cmd+,'])
       expect(run(chord), chord).toBe(null)
     expect(windowKeyCommand({}, 'Shift+F4', true)).toBe('edit-find-next')
-    expect(windowKeyCommand({}, 'Shift+F7', true)).toBe('tools-thesaurus')
   })
 
   it('runs the editing commands behind Word for Mac chords from the document key table', () => {

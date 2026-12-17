@@ -9,7 +9,6 @@
     ".": "./src/index.ts",
     "./install": "./src/install.ts",
     "./args": "./src/args.ts",
-    "./agent-skills": "./src/agent-skills.ts",
     "./mcp-launch": "./src/mcp-launch.ts",
     "./control-protocol": "./src/control-protocol.ts"
   },
@@ -23,8 +22,6 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@genoffice/ai-provider": "*",
-    "@genoffice/ai-search": "*",
     "@genoffice/doc2docx": "*",
     "@genoffice/docx-engine": "*",
     "@genoffice/hwp2docx": "*",

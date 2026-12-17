@@ -1,13 +1,13 @@
 # L'editor Markdown
 
-L'editor Markdown apre .md / .markdown — e .txt / .json, dritti nella vista sorgente — con sorgente più anteprima renderizzata.
+L'editor Markdown apre .md / .markdown — e .txt / .json, dritti nella vista sorgente — con le viste **Formattato**, **Diviso** e **Lettura**.
 
 - **Apri**: da Home oppure File ▸ Apri…; funziona anche dalla riga di comando.
-- **Modifica**: editing in testo semplice; le estensioni GFM (tabelle, elenchi di attività, barratura, collegamenti automatici) vengono renderizzate nell'anteprima.
-- **Anteprima**: in tempo reale; le risorse relative come le immagini si risolvono accanto al documento.
+- **Modifica**: modifica WYSIWYG formattata o vista divisa in tempo reale con Markdown grezzo; le estensioni GFM (tabelle, elenchi di attività, barratura, collegamenti automatici) vengono renderizzate direttamente in linea.
+- **Blocchi avanzati**: evidenziazione della sintassi Shiki per blocchi di codice delimitati, avvisi GitHub (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), formule matematiche KaTeX, diagrammi Mermaid e `[[wikilinks]]` verso file fratelli.
 - **Salvataggio**: fedele byte per byte — il BOM, i CRLF e la presenza di una riga finale vuota vengono preservati; un salvataggio senza modifiche non riscrive il file.
-- **Trova e sostituisci**: ctrl+F cerca nel sorgente; Sostituisci tutto scrive il risultato.
-- **IA**: i pulsanti predefiniti permettono all'assistente di riscrivere, estendere o tradurre il documento. Una selezione può essere nascosta all'IA (vedi il capitolo del pannello IA).
+- **Trova e sostituisci**: ctrl+F cerca nel documento; Sostituisci tutto riscrive il risultato.
+- **Modalità di visualizzazione**: passa tra **Formattato** (`⌥⌘1` / `Ctrl+Alt+1`), **Diviso** (`⌥⌘2` / `Ctrl+Alt+2`) e **Lettura** (`⌥⌘3` / `Ctrl+Alt+3`), oppure apri la vista **Sorgente** grezza (`⌘E` / `Ctrl+E`).
 
 ## La barra degli strumenti
 
@@ -16,7 +16,7 @@ Una riga di pulsanti sopra l'editor (passa il puntatore per le descrizioni):
 ![La barra degli strumenti Markdown](img/md-toolbar.png)
 
 - **File e cronologia**: Salva, Salva con nome…, Annulla, Ripeti, Trova; a destra l'interruttore **Salvataggio automatico** scrive le modifiche su disco a intervalli regolari.
-- **Pulsante AI**: apre il pannello IA; accanto trovi le impostazioni predefinite riscrivi / estendi / traduci.
+- **Modalità di visualizzazione**: passa tra le viste **Formattato**, **Diviso** e **Lettura**, oppure attiva la vista **Sorgente** grezza.
 - **Stile paragrafo** (menu a tendina): passa dal testo del corpo ai vari livelli di titolo.
 - **Formattazione in linea**: **grassetto**, _corsivo_, ~~barratura~~, `codice in linea`, collegamento.
 - **Elenchi**: puntato, numerato, elenco di attività.

@@ -1,12 +1,5 @@
-import type { AiPanelPrefs } from '@genoffice/ui'
 import type { HeadlessExportTarget } from '@genoffice/electron-utils/headless-export'
 import type { Lang } from '@genoffice/i18n'
-import type {
-  AiSettings,
-  AiStreamChunk,
-  AiStreamRequest,
-  GenSparkAccountStatus,
-} from '@genoffice/ai-provider'
 
 export const HTML_CHANNELS = {
   consumePending: 'html:consume-pending',
@@ -39,20 +32,12 @@ export const HTML_CHANNELS = {
   headlessExportDone: 'html:headless-export-done',
   printRequest: 'html:print-request',
   printHtml: 'html:print-html',
-  aiGenerateImage: 'html:ai-generate-image',
-  filesPick: 'html:files-pick',
-  filesAdd: 'html:files-add',
-  filesAddPastedImage: 'html:files-add-pasted-image',
-  filesRead: 'html:files-read',
-  filesReadImage: 'html:files-read-image',
   getLanguage: 'app:get-language',
   languageChanged: 'app:language-changed',
   getTheme: 'app:get-theme',
   themeChanged: 'app:theme-changed',
   getAutoSaveDefault: 'app:get-auto-save-default',
   autoSaveDefaultChanged: 'app:auto-save-default-changed',
-  getAiPanelPrefs: 'app:get-ai-panel-prefs',
-  aiPanelPrefsChanged: 'app:ai-panel-prefs-changed',
 } as const
 
 export type UiTheme = 'light' | 'dark' | 'system'
@@ -66,36 +51,6 @@ export interface AutoSaveDefault {
 // ---- chat attachments (local files fed to the agent via tools) ----
 
 /** image attachments skip text extraction: read as base64 on send and passed to the model with the user message */
-export const ATTACHMENT_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp'])
-
-export interface AttachmentMeta {
-  path: string
-  name: string
-  ext: string
-  sizeBytes: number
-}
-
-export interface AttachmentAddResult {
-  accepted: AttachmentMeta[]
-  /** per-file reasons, already localized */
-  rejected: string[]
-}
-
-export interface AttachmentReadResult {
-  ok: boolean
-  name?: string
-  totalChars?: number
-  offset?: number
-  text?: string
-  error?: string
-}
-
-export interface AttachmentImageResult {
-  ok: boolean
-  base64?: string
-  mime?: string
-  error?: string
-}
 
 export type SaveMode = 'save' | 'saveAs'
 
@@ -126,35 +81,6 @@ export type SaveHtmlResult =
     }
   | { ok: true; canceled: true }
   | { ok: false; error: string; conflict?: true }
-
-/** AI channels are app-wide shared ipcMain handlers (shell registers via docs-main registerAiIpc); pass-through only */
-export const AI_CHANNELS = {
-  getSettings: 'ai:get-settings',
-  setSettings: 'ai:set-settings',
-  settingsChanged: 'ai:settings-changed',
-  openModelSettings: 'ai:open-model-settings',
-  gskStatus: 'ai:gsk-status',
-  stream: 'ai:stream',
-  streamChunk: 'ai:stream-chunk',
-  streamCancel: 'ai:stream-cancel',
-  webSearch: 'ai:web-search',
-  imageSearch: 'ai:image-search',
-} as const
-
-export interface WebSearchResult {
-  answer?: string
-  results: Array<{ title: string; url: string; snippet: string }>
-  method: string
-  /** failure reason when method === 'error' */
-  error?: string
-}
-
-export interface ImageSearchResult {
-  images: Array<{ title?: string; imageUrl: string; width?: number; height?: number }>
-  method: string
-  /** failure reason when method === 'error' */
-  error?: string
-}
 
 export type ExportFormat = 'pdf' | 'docx' | 'html'
 
@@ -270,16 +196,6 @@ export interface HtmlApi {
    * inside the document's directory are allowed; anything else returns null.
    */
   readImage(src: string): Promise<ImageData | null>
-  /** file picker for chat attachments (multi-select) */
-  pickAttachments(): Promise<AttachmentAddResult | null>
-  /** validate dropped paths and return attachment metadata */
-  addAttachmentPaths(paths: string[]): Promise<AttachmentAddResult>
-  /** persist a pasted clipboard image (no local path) to a temp file and add it as an attachment */
-  addPastedImage(data: ArrayBuffer, ext: string): Promise<AttachmentAddResult>
-  /** read a slice of the extracted text of an attachment */
-  readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
-  /** read an image attachment as base64 for multimodal input */
-  readAttachmentImage(path: string): Promise<AttachmentImageResult>
   /** local path of a dropped / pasted File, '' when it has none */
   getPathForFile(file: File): string
   /** Shell menu export → renderer serializes and calls exportDocx/exportPdf */
@@ -297,45 +213,9 @@ export interface HtmlApi {
   onThemeChanged(handler: (theme: UiTheme) => void): () => void
   getAutoSaveDefault(): Promise<AutoSaveDefault>
   onAutoSaveDefaultChanged(handler: (value: AutoSaveDefault) => void): () => void
-  /** AI panel text size + chat-input spellcheck (Settings → General in the shell) */
-  getAiPanelPrefs(): Promise<AiPanelPrefs>
-  setAiPanelPrefs(patch: Partial<AiPanelPrefs>): Promise<AiPanelPrefs>
-  onAiPanelPrefsChanged(handler: (prefs: AiPanelPrefs) => void): () => void
   /** press on the shell chrome (tab strip is a sibling WebContentsView whose
    *  clicks produce no DOM event here) — dismiss open popovers */
   onChromePressed(handler: () => void): () => void
-  getAiSettings(): Promise<AiSettings>
-  setAiSettings(settings: AiSettings): Promise<void>
-  /** ai-settings.json was rewritten by any renderer; re-read it */
-  onAiSettingsChanged(handler: () => void): () => void
-  /** shell only: switch to Home and open Settings › AI Model (rejects in standalone) */
-  openAiModelSettings(): Promise<void>
-  /** shell only: switch to Home and open Settings › Integrations (the skills list) */
-  openSkillsSettings(): Promise<void>
-  /** the skills the user installed into GenOffice (userData/skills) */
-  skillsList(): Promise<UserSkillEntry[]>
-  /** the body of one installed skill, by name — the main process resolves the path */
-  skillText(name: string): Promise<string>
-  /** Genspark login state (shell-registered ai:gsk-status) — gates generate_image with the cloud-tools toggle */
-  aiGskStatus(): Promise<GenSparkAccountStatus>
-  aiStream(request: AiStreamRequest): Promise<void>
-  aiStreamCancel(requestId: string): Promise<void>
-  onAiStream(handler: (chunk: AiStreamChunk) => void): () => void
-  /** Main-process web search (Serper/DuckDuckGo via the shared ai:web-search handler) */
-  webSearch(query: string, maxResults?: number): Promise<WebSearchResult>
-  /** Main-process image search (shared ai:image-search handler) */
-  imageSearch(query: string, maxResults?: number): Promise<ImageSearchResult>
   /** Download an image URL in the main process (CORS-free, scheme/target validated) */
   fetchImage(url: string): Promise<ImageData | null>
-  /** Genspark cloud image generation (html-owned channel, gsk login required) */
-  aiGenerateImage(op: { prompt: string; aspectRatio?: string }): Promise<{
-    url?: string
-    error?: string
-  }>
-}
-
-export interface UserSkillEntry {
-  name: string
-  description: string
-  relevant: boolean
 }

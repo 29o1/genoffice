@@ -21,7 +21,6 @@ import { canGroupSelection } from './group-members'
 import * as insertActions from './insert-actions'
 import * as pictureEditActions from './picture-edit-actions'
 import * as pictureFormatActions from './picture-format-actions'
-import * as redactActions from './redact-actions'
 import * as styleActions from './style-actions'
 import * as tableActions from './table-actions'
 import { chartTypeChoice } from './components/ChartTypeDialog'
@@ -351,7 +350,6 @@ export function buildCtxItems(
         disabled: ctxMenu.collapsed,
         onClick: onSel(() => run('thesaurus')),
       },
-      { label: t('appCtxTranslate'), onClick: onSel(() => run('translate')) },
       null,
       // a table cell has no Text Options tab in the pane
       ...(ctx.editingCell
@@ -369,14 +367,6 @@ export function buildCtxItems(
       null,
       ...(lockRows.length ? [...lockRows, null] : []),
       { label: t('appCtxHyperlink'), onClick: onSel(() => void insertActions.openLinkDialog(ctx)) },
-      {
-        // Withhold the selection from the model. Disabled on a bare caret, like Cut/Copy above:
-        // there is nothing there to hide, but the row stays so the menu does not reflow.
-        // A selection that is already withheld clears the mark instead of asking again.
-        label: t('redactMenuLabel'),
-        disabled: ctxMenu.collapsed,
-        onClick: onSel(() => redactActions.openTextRedaction(ctx)),
-      },
       null,
       { label: t('ribbonNewComment'), onClick: () => ctx.newComment() },
     ]
@@ -554,11 +544,6 @@ export function buildCtxItems(
         ]
       : []),
   ]
-  const translateRows: Array<CtxItem | null> = [
-    ...(node?.type === 'shape' || node?.type === 'text' || isTable
-      ? [{ label: t('appCtxTranslate'), onClick: () => run('translate') } as CtxItem, null]
-      : []),
-  ]
   // PowerPoint for Mac's object menu, for the entries this app has
   return [
     { label: t('appCtxCut'), hint: '⌘X', onClick: () => void clipboardActions.cutSelected(ctx) },
@@ -665,21 +650,10 @@ export function buildCtxItems(
         ]
       : []),
     null,
-    // a table has Save as Picture and Translate ahead of the arrange block, and no link
-    ...(isTable
-      ? [...saveRows, ...translateRows, ...arrangeRows]
-      : [...arrangeRows, ...linkRows, ...saveRows, ...translateRows]),
+    // a table has Save as Picture ahead of the arrange block, and no link
+    ...(isTable ? [...saveRows, ...arrangeRows] : [...arrangeRows, ...linkRows, ...saveRows]),
     ...(isPicture
       ? [
-          // A picture, a video or an audio clip has no runs to mark, so it is withheld through
-          // the setRedaction op. Disabled on a multi-selection, like Bring to Front above: the
-          // op addresses one element, and marking only the right-clicked one of several would
-          // withhold less than the reader asked for. The row stays so the menu does not reflow.
-          {
-            label: t('redactMenuLabel'),
-            disabled: !single,
-            onClick: () => void redactActions.toggleElementRedaction(ctx, ctxMenu.targetId),
-          } as CtxItem,
           { label: t('appCtxCropPicture'), onClick: () => pictureEditActions.startCrop(ctx) },
           {
             label: t('ribbonCropAuto'),

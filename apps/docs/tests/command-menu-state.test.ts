@@ -13,14 +13,12 @@ import {
 import { menuCommandState, type MenuStateInput } from '../src/renderer/commands/menu-state'
 
 const BODY: MenuStateInput = {
-  aiSidebar: true,
   darkPage: false,
   hasDoc: true,
   editable: true,
   inTable: false,
   inTextBox: false,
   spellcheck: true,
-  grammarHidden: false,
   readOnlyRecommended: false,
   onDisk: true,
   view: {
@@ -68,12 +66,11 @@ const disabled = (over: Partial<MenuStateInput>) =>
   new Set(state(over).disabled.filter((id) => !PLANNED.has(id)))
 
 describe('menu command state', () => {
-  it('checks the AI sidebar and dark page toggles from app state', () => {
+  it('checks the dark page toggle from app state', () => {
     const toggles = (over: Partial<MenuStateInput>) =>
-      state(over).checked.filter((id) => id.startsWith('toggle-a') || id === 'toggle-dark')
-    expect(toggles({})).toEqual(['toggle-ai'])
-    expect(toggles({ aiSidebar: false, darkPage: true })).toEqual(['toggle-dark'])
-    expect(toggles({ aiSidebar: false })).toEqual([])
+      state(over).checked.filter((id) => id === 'toggle-dark')
+    expect(toggles({})).toEqual([])
+    expect(toggles({ darkPage: true })).toEqual(['toggle-dark'])
   })
 
   it('checks the current layout and the panes that are showing in the View menu', () => {
@@ -109,17 +106,6 @@ describe('menu command state', () => {
   it('Hide Spelling Errors is ticked while spell checking is off', () => {
     expect(state({}).checked).not.toContain('tools-hide-spelling')
     expect(state({ spellcheck: false }).checked).toContain('tools-hide-spelling')
-  })
-
-  it('Hide Grammar Errors is a live toggle, ticked while the grammar marks are hidden', () => {
-    expect(PLANNED.has('tools-hide-grammar')).toBe(false)
-    expect(state({}).disabled).not.toContain('tools-hide-grammar')
-    expect(state({}).checked).not.toContain('tools-hide-grammar')
-    expect(state({ grammarHidden: true }).checked).toContain('tools-hide-grammar')
-    expect(state({ hasDoc: false }).disabled).toContain('tools-hide-grammar')
-    // a suggestion edits the document; ignoring one and opening the dialog do not
-    expect(state({ editable: false }).disabled).toContain('grammar-replace')
-    expect(state({ editable: false }).disabled).not.toContain('grammar-ignore')
   })
 
   it('a command that only holds its place in the menu is always greyed out', () => {
@@ -174,8 +160,6 @@ describe('menu command state', () => {
       'insert-advanced-symbol',
       'insert-date-time',
       'insert-field-dialog',
-      'tools-thesaurus',
-      'tools-translate-selection',
     ])
     // what is selected can still be kept as AutoText
     expect(off.has('insert-autotext-new')).toBe(false)
@@ -215,8 +199,6 @@ describe('menu command state', () => {
       'insert-field-dialog',
       'insert-link',
       'insert-table',
-      'tools-thesaurus',
-      'tools-translate-selection',
     ])
     // Fit Text and a new AutoText entry take the cells' text, as in Word
     const cells = disabled({ inTable: true, cellsSelected: true })
@@ -252,7 +234,6 @@ describe('menu command state', () => {
         'preferences',
         'shortcuts',
         'table-gridlines',
-        'toggle-ai',
         'toggle-dark',
         'tools-customize-keyboard',
         'view-ribbon',
@@ -271,14 +252,12 @@ describe('menu command state', () => {
       'format-equation-options',
       'view-header-footer',
       'insert-comment',
-      'ai-proofread',
       'align-center',
       'insert-image',
       'insert-page-break',
       'table-delete-rows',
       'table-properties',
       'table-formula',
-      'tools-translate-selection',
     ] as const)
       expect(off.has(id)).toBe(true)
     for (const id of [
@@ -287,8 +266,6 @@ describe('menu command state', () => {
       'find',
       // Replace opens the Find panel, which offers no replacing in a read-only document
       'replace',
-      // Thesaurus only reads the selection; Translate Selection would rewrite it
-      'tools-thesaurus',
       'word-count',
       'zoom-in',
       'table-select-row',
@@ -380,14 +357,14 @@ describe('menu command state', () => {
   it('keeps only real command ids from an IPC payload', () => {
     expect(
       toCommandMenuState({
-        checked: ['toggle-ai', 'no-such-command', 7, null, 'toString'],
+        checked: ['toggle-dark', 'no-such-command', 7, null, 'toString'],
         disabled: ['save', '__proto__'],
       }),
-    ).toEqual({ checked: ['toggle-ai'], disabled: ['save'] })
+    ).toEqual({ checked: ['toggle-dark'], disabled: ['save'] })
   })
 
   it('reads a malformed payload as nothing checked or disabled', () => {
-    for (const value of [null, undefined, 'x', 3, {}, { checked: 'toggle-ai', disabled: {} }]) {
+    for (const value of [null, undefined, 'x', 3, {}, { checked: 'toggle-dark', disabled: {} }]) {
       expect(toCommandMenuState(value)).toEqual({ checked: [], disabled: [] })
     }
   })

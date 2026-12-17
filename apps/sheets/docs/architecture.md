@@ -11,24 +11,21 @@ Renderer (React spreadsheet shell + Univer)
   -> copy-on-write OOXML gateway
 
 Renderer
-  -> context extractor
-  -> local privacy policy
-  -> cloud planner
   -> untrusted command DSL
   -> local validation and dry-run
   -> user approval
   -> atomic commit and audit
 ```
 
-The document core is the only workbook writer. The renderer cannot access disk, model credentials, or subprocesses. A cloud model cannot invoke native capabilities or commit files.
+The document core is the only workbook writer. The renderer cannot access disk or subprocesses. External callers (such as local CLI/MCP clients) cannot bypass validation or commit files directly.
 
 The Electron main process owns the XLSX sidecar lifecycle. The renderer receives an opaque session ID and can request only validated, size-limited worksheet ranges. External workbooks are read-only while this streaming path is being validated.
 
 ## Renderer composition
 
-React owns the desktop title bar, Ribbon navigation, AI panel, async status, and file metadata. Univer owns the formula bar, worksheet canvas, sheet tabs, selection, scrolling, and zoom controls.
+React owns the desktop title bar, Ribbon navigation, side panes, async status, and file metadata. Univer owns the formula bar, worksheet canvas, sheet tabs, selection, scrolling, and zoom controls.
 
-The AI panel is a collapsible peer of the worksheet rather than a permanent overlay. Collapsing it expands the worksheet column without recreating the Univer runtime or workbook session.
+Side panes are collapsible peers of the worksheet rather than permanent overlays, expanding the worksheet column without recreating the Univer runtime or workbook session.
 
 ## Styles and visual objects
 
@@ -75,7 +72,7 @@ Product code depends on `WorkbookAdapter`, not Univer APIs. The adapter exposes:
 - `apply`
 - `undo`
 
-This keeps AI planning, transaction safety, and audit behavior replaceable if the editor changes.
+This keeps command planning, transaction safety, and audit behavior replaceable if the editor changes.
 
 ## XLSX preservation
 

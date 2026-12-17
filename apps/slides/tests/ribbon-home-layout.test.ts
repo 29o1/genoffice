@@ -95,9 +95,8 @@ const host = {} as CommandHost
 describe('slides Home tab layout', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('orders the groups as PowerPoint does, after the AI group', () => {
+  it('orders the groups as PowerPoint does', () => {
     const marks = [
-      'label="Genspark AI"',
       "label={t('ribbonGroupClipboard')}",
       "label={t('ribbonGroupSlides')}",
       "label={t('ribbonGroupFont')}",
@@ -131,19 +130,6 @@ describe('slides Home tab layout', () => {
     }
     expect(css).not.toContain('rb-collapse-panel')
     expect(sharedSrc).not.toMatch(/\| 'collapse'\n/)
-  })
-
-  it('keeps the four AI controls, in their order, in the AI group', () => {
-    const start = homeSrc.indexOf('groupId="ai"')
-    const group = homeSrc.slice(start, homeSrc.indexOf('</Group>', start))
-    const at = [
-      'onToggleAi()',
-      "t('aiBeautifyPrompt')",
-      "t('aiFactCheckPrompt')",
-      "t('aiImagePrompt')",
-    ].map((mark) => group.indexOf(mark))
-    expect(at.every((index) => index >= 0)).toBe(true)
-    expect([...at].sort((a, b) => a - b)).toEqual(at)
   })
 
   it('names only small-label steps in the fit orders, each on a group that has the rows to lay out', () => {

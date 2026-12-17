@@ -40,7 +40,6 @@ import { typedFieldCode } from './field-codes'
 import { hfCellGeometry, hfRowStyle } from './hf-dom'
 import { SpellMarksExtension, setSpellMarksActive } from './spell-marks'
 import { keepIgnoredOnce, restoreIgnoredOnce } from './spell-menu'
-import { keepStoryGrammar, restoreStoryGrammar } from './grammar-stories'
 import { hfIsBlank, hfParasOf } from './hf-text'
 
 const FIELD_MARKS: Record<HfFieldKind, string> = {
@@ -741,7 +740,6 @@ export function mountHfEditor(
   })
   if (opts.storyKey) {
     restoreIgnoredOnce(opts.storyKey, editor)
-    restoreStoryGrammar(opts.storyKey, editor)
   }
   setSpellMarksActive(editor, opts.spellcheck)
   editor.view.dispatch(
@@ -803,7 +801,6 @@ export function mountHfEditor(
     // a discarded strip still counts: its owner drained or replaced what it held
     if (opts.storyKey) {
       keepIgnoredOnce(opts.storyKey, editor.state)
-      keepStoryGrammar(opts.storyKey, editor.state)
     }
     subEditorClosing(editor, edited !== null)
     dropActiveSubEditor(editor)

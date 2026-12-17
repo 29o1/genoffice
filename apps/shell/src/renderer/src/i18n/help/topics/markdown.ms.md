@@ -1,13 +1,13 @@
 # Editor Markdown
 
-Penyunting Markdown membuka .md / .markdown — dan .txt / .json, terus ke paparan sumber — dengan sumber dan pratonton terterjemah.
+Penyunting Markdown membuka .md / .markdown — dan .txt / .json, terus ke paparan sumber — dengan paparan **Berformat**, **Terbahagi**, dan **Baca**.
 
 - **Buka**: daripada Laman Utama atau melalui Fail ▸ Buka, dan baris arahan turut berfungsi.
-- **Sunting**: penyuntingan teks biasa. Sambungan GFM seperti jadual, senarai tugasan, teks bergaris, dan pautan automatik dipaparkan dalam pratonton.
-- **Pratonton**: dipaparkan secara langsung, dengan sumber relatif seperti imej diselesaikan berhampiran dokumen.
+- **Sunting**: penyuntingan WYSIWYG berformat atau paparan terbahagi secara langsung bersama Markdown mentah; sambungan GFM (jadual, senarai tugasan, teks bergaris, pautan automatik) dipaparkan terus dalam baris.
+- **Blok kaya**: penyerlahan sintaks Shiki untuk blok kod berpagar, GitHub Alerts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), formula matematik KaTeX, gambar rajah Mermaid, dan `[[wikilinks]]` ke fail dalam folder yang sama.
 - **Simpanan** mengekalkan setiap bait dengan tepat. Tanda BOM, aksara CRLF, dan kehadiran baris akhir kosong semuanya dikekalkan, dan simpanan tanpa perubahan tidak menulis semula fail.
-- **Cari dan ganti**: ctrl+F mencari dalam sumber, dan Ganti Semua menulis hasilnya ke fail.
-- **AI**: Butang tetapan awal membolehkan pembantu menulis semula, melanjutkan, atau menterjemah dokumen tersebut. Pemilihan boleh disembunyikan daripada AI (lihat bab panel AI).
+- **Cari dan ganti**: ctrl+F mencari dalam dokumen, dan Ganti Semua menulis hasilnya ke fail.
+- **Mod paparan**: tukar antara **Berformat** (`⌥⌘1` / `Ctrl+Alt+1`), **Terbahagi** (`⌥⌘2` / `Ctrl+Alt+2`), dan **Baca** (`⌥⌘3` / `Ctrl+Alt+3`), atau buka paparan **Sumber** mentah (`⌘E` / `Ctrl+E`).
 
 ## Bar alat
 
@@ -16,7 +16,7 @@ Satu baris butang di atas editor (halakan penuding ke atasnya untuk melihat tool
 ![Bar alat Markdown](img/md-toolbar.png)
 
 - **Fail dan sejarah**: Simpan, Simpan Sebagai, Buat Asal, Buat Semula, dan Cari. Togol **Autosimpan** di sebelah kanan menulis perubahan ke cakera secara berkala.
-- **Butang AI** membuka panel AI, dan bersetunya terdapat tetapan awal untuk menulis semula, melanjutkan, dan menterjemah.
+- **Mod paparan**: tukar antara paparan **Berformat**, **Terbahagi**, dan **Baca**, atau togol paparan **Sumber** mentah.
 - **Gaya perenggan** dalam senarai lungsur membolehkan anda bertukar antara teks biasa dan pelbagai tahap tajuk.
 - **Pemformatan dalam talian** merangkumi tebal, condong, teks bergaris, kod dalam talian, dan pautan.
 - **Senarai** merangkumi senarai bertindan, bernombor, dan senarai tugasan.

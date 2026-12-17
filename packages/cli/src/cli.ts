@@ -3,15 +3,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagBool, parseArgs } from './args'
 import { appendAudit } from './audit'
-import { capabilitiesCommand } from './commands/capabilities'
 import { convertCommand } from './commands/convert'
 import { docsCommand } from './commands/docs'
 import { createCommand } from './commands/create'
 import { guideCommand } from './commands/guide'
-import { imageCommand } from './commands/image'
-import { mediaCommand } from './commands/media'
 import { mergeCommand } from './commands/merge'
-import { searchCommand } from './commands/search'
 import { selectionCommand } from './commands/selection'
 import { infoCommand } from './commands/info'
 import { installCommand } from './commands/install'
@@ -20,7 +16,6 @@ import { openCommand } from './commands/open'
 import { pdfCommand } from './commands/pdf'
 import { renderCommand } from './commands/render'
 import { sheetCommand } from './commands/sheet'
-import { skillCommand } from './commands/skill'
 import { slidesCommand } from './commands/slides'
 import { whiteboardCommand } from './commands/whiteboard'
 import { CommandRegistry, commandHelp, type CommandContext } from './registry'
@@ -64,15 +59,10 @@ export function defaultRegistry(): CommandRegistry {
     .register(pdfCommand)
     .register(renderCommand)
     .register(guideCommand)
-    .register(searchCommand)
-    .register(imageCommand)
-    .register(mediaCommand)
     .register(openCommand)
     .register(selectionCommand)
-    .register(capabilitiesCommand)
     .register(installCommand)
     .register(mcpCommand)
-    .register(skillCommand)
 }
 
 export interface RunIo {

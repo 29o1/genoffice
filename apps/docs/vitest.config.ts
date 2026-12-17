@@ -36,9 +36,6 @@ export default defineConfig({
       '@genoffice/electron-utils/print-job': local(
         '../../packages/electron-utils/src/print-job.ts',
       ),
-      '@genoffice/electron-utils/generated-images': local(
-        '../../packages/electron-utils/src/generated-images.ts',
-      ),
       '@genoffice/electron-utils/remote-image': local(
         '../../packages/electron-utils/src/remote-image.ts',
       ),
@@ -46,15 +43,6 @@ export default defineConfig({
         '../../packages/electron-utils/src/safe-remote-url.ts',
       ),
       '@genoffice/electron-utils': local('../../packages/electron-utils/src/index.ts'),
-      '@genoffice/ai-provider/codex-app-server': local(
-        '../../packages/ai-provider/src/codex-app-server.ts',
-      ),
-      '@genoffice/ai-provider/trace': local('../../packages/ai-provider/src/trace.ts'),
-      '@genoffice/ai-provider/custom-models': local(
-        '../../packages/ai-provider/src/custom-models.ts',
-      ),
-      '@genoffice/ai-provider/browser': local('../../packages/ai-provider/src/browser.ts'),
-      '@genoffice/ai-provider': local('../../packages/ai-provider/src/index.ts'),
       '@genoffice/i18n': local('../../packages/i18n/src/index.ts'),
       '@genoffice/ui/measurement': local('../../packages/ui/src/measurement.ts'),
       '@genoffice/ui': local('../../packages/ui/src/index.ts'),

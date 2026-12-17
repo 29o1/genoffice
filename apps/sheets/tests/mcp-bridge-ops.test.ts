@@ -1,8 +1,8 @@
 /**
  * The MCP apply_ops boundary validates raw ops against the workbook DSL schema
- * (the same gate the built-in AI path applies). Without it, an op missing its
- * sheetId surfaces as a cryptic "Unknown sheet: undefined" from the planner
- * instead of naming the op and pointing at read_sheet.
+ * before planning. Without it, an op missing its sheetId surfaces as a cryptic
+ * "Unknown sheet: undefined" from the planner instead of naming the op and
+ * pointing at read_sheet.
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { installSheetsMcpBridge, type McpSheetHandlers } from '../src/renderer/mcp-bridge'

@@ -1,18 +1,14 @@
 /**
  * Settings that live beside the editor document are steps of the undo history,
- * in order with text edits: page colour, watermark, page number format, page
- * setup made by the AI tools, the Footnote dialog's Insert, a list style's
- * levels, the Typography options, and a style set picked and undone before it
- * has landed.
+ * in order with text edits: page colour, watermark, page number format, the
+ * Footnote dialog's Insert, a list style's levels, the Typography options, and
+ * a style set picked and undone before it has landed.
  */
 import { test, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import JSZip from 'jszip'
-import { createServer, type IncomingMessage, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { defaultAiSettings, resolveCustomEndpoints } from '@genoffice/ai-provider'
 import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
 import { docxWith, para, saveFromMenu } from './docs-objects-fixture'
 
@@ -288,129 +284,6 @@ test("replacing the file's own watermark undoes to it without touching its part,
   } finally {
     await closeAndSaveVideo(launched, VIDEO_DIR)
     rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-interface ChatRequest {
-  messages: Array<{ role: string }>
-}
-
-async function readBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of req) chunks.push(chunk as Buffer)
-  return Buffer.concat(chunks).toString('utf8')
-}
-
-/** an OpenAI-compatible model that answers each prompt with one scripted tool call, then with a word */
-function startModelStub(calls: Array<{ name: string; input: object }>): Promise<Server> {
-  let turn = 0
-  const server = createServer(async (req, res) => {
-    if (req.method !== 'POST') {
-      res.writeHead(404).end()
-      return
-    }
-    const body = JSON.parse(await readBody(req)) as ChatRequest
-    const answered = body.messages.at(-1)?.role === 'tool'
-    const call = answered ? undefined : calls[turn++]
-    const message = call
-      ? {
-          role: 'assistant',
-          content: null,
-          tool_calls: [
-            {
-              id: `call_${turn}`,
-              type: 'function',
-              function: { name: call.name, arguments: JSON.stringify(call.input) },
-            },
-          ],
-        }
-      : { role: 'assistant', content: 'Done.' }
-    res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({ choices: [{ message, finish_reason: call ? 'tool_calls' : 'stop' }] }))
-  })
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
-}
-
-/** sends a prompt in the AI panel and waits for the run to end */
-async function ask(page: Page, prompt: string) {
-  const rail = page.locator('.ai-dock .ai-rail')
-  const box = page.locator('.ai-dock textarea')
-  await expect(rail.or(box).first()).toBeVisible({ timeout: 60_000 })
-  if (await rail.isVisible()) await rail.click()
-  await box.fill(prompt)
-  const stop = page.locator('button.ai-send-btn.ai-stop-btn')
-  await page.locator('button.ai-send-btn:not(.ai-stop-btn)').click()
-  await stop.waitFor({ timeout: 15_000 }).catch(() => {})
-  await expect(stop).toHaveCount(0, { timeout: 120_000 })
-}
-
-test('page setup and a watermark made by the AI tools are undo steps in order with typing', async () => {
-  test.setTimeout(300_000)
-  const server = await startModelStub([
-    { name: 'set_page_setup', input: { orientation: 'landscape' } },
-    { name: 'set_watermark', input: { text: 'DRAFT' } },
-  ])
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'genoffice-e2e-page-level-undo-')))
-  const userDataDir = realpathSync(mkdtempSync(join(tmpdir(), 'genoffice-e2e-')))
-  const settings = defaultAiSettings()
-  settings.provider = 'custom'
-  settings.providers.custom = {
-    apiKey: 'stub',
-    model: 'stub-model',
-    baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
-  }
-  writeFileSync(
-    join(userDataDir, 'ai-settings.json'),
-    JSON.stringify(resolveCustomEndpoints(settings)),
-  )
-  const docPath = join(dir, 'ai.docx')
-  writeFileSync(docPath, await docxWith(['apple', 'banana'].map(para).join('') + SECT_PR))
-  const { launched, app, page, paragraph } = await openDoc(docPath, 'apple', userDataDir)
-  const landscape = () =>
-    page
-      .locator('.doc-page')
-      .first()
-      .evaluate((el) => {
-        const sheet = el.getBoundingClientRect()
-        return sheet.width > sheet.height
-      })
-  try {
-    await caretIn(paragraph('apple'))
-    await page.keyboard.type(' one')
-    await ask(page, 'Turn the page sideways.')
-    await expect.poll(landscape).toBe(true)
-    await caretIn(paragraph('apple one'))
-    await page.keyboard.type(' two')
-    await ask(page, 'Mark it as a draft.')
-    await expect.poll(() => watermarks(page)).toEqual(['DRAFT'])
-    await page.screenshot({ path: test.info().outputPath('ai-page-setup.png') })
-
-    await undo(app)
-    await expect.poll(() => watermarks(page)).toEqual([])
-    expect(await landscape()).toBe(true)
-    await expect(paragraph('apple one two')).toBeVisible()
-    await undo(app)
-    await expect(paragraph('apple one two')).toHaveCount(0)
-    expect(await landscape()).toBe(true)
-    await undo(app)
-    await expect.poll(landscape).toBe(false)
-    await expect(paragraph('apple one')).toBeVisible()
-    await redo(app)
-    await expect.poll(landscape).toBe(true)
-    await saveAndSettle(app, page)
-    await expect
-      .poll(
-        async () =>
-          /<w:pgSz\b[^>]* w:orient="([^"]*)"/.exec(await part(docPath, 'word/document.xml'))?.[1],
-        { timeout: 30_000 },
-      )
-      .toBe('landscape')
-    expect(await parts(docPath, /^word\/header\d*\.xml$/)).not.toContain('DRAFT')
-  } finally {
-    await closeAndSaveVideo(launched, VIDEO_DIR)
-    server.close()
-    rmSync(dir, { recursive: true, force: true })
-    rmSync(userDataDir, { recursive: true, force: true })
   }
 })
 

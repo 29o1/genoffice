@@ -5,44 +5,23 @@ import {
   isMeasurementUnit,
   isMeasurementUnitState,
 } from '@genoffice/ui/measurement'
-import {
-  AI_MEDIA_PROVIDERS,
-  AI_PROVIDERS,
-  AI_SEARCH_PROVIDERS,
-  getProviderAdapter,
-} from '@genoffice/ai-provider/browser'
-import type { AiSettings, CodexModelCatalog } from '@genoffice/ai-provider/browser'
 import { installDropOpenBridge } from '@genoffice/electron-utils/drop-open'
 import type { UpdateUiState } from '../shared/update-api'
-import { normalizeAiPanelPrefs } from '@genoffice/ui/ai-panel-prefs'
 import type {
-  AccountLoginEvent,
-  AccountStatus,
-  CloudProjectsSnapshot,
   DefaultAppStatus,
   FolderListing,
   FolderRoot,
   MoveResult,
   AuthorNameSetting,
   HomeApi,
-  RecentEntry,
   RecentPage,
   RenameResult,
   UiLanguage,
   FileSearchPage,
-  FileSearchRerank,
-  FileSearchSettings,
 } from '../shared/home-api'
-import type { ProjectApi } from '@genoffice/project-store'
 import { HOME_CHANNELS } from '../shared/home-api'
 import { INTEGRATIONS_CHANNELS } from '../shared/integrations-api'
-import type {
-  IntegrationsApi,
-  IntegrationsStatus,
-  LegacySweepResult,
-  SkillInstallState,
-} from '../shared/integrations-api'
-import type { FoundSkill, RecommendedSkill } from '../shared/found-skill'
+import type { IntegrationsApi, IntegrationsStatus } from '../shared/integrations-api'
 import type { TabsApi, TabSummary } from '../shared/tabs-api'
 import { TABS_CHANNELS } from '../shared/tabs-api'
 
@@ -129,30 +108,6 @@ const homeApi: HomeApi = {
   async searchFiles(query) {
     return asSearchPage(await ipcRenderer.invoke(HOME_CHANNELS.searchFiles, query))
   },
-  async rerankSearch(query) {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.rerankSearch, query)
-    return result && typeof result === 'object' && Array.isArray((result as FileSearchRerank).order)
-      ? (result as FileSearchRerank)
-      : null
-  },
-  async getFileSearchSettings() {
-    return (await ipcRenderer.invoke(HOME_CHANNELS.getFileSearchSettings)) as FileSearchSettings
-  },
-  async setFileSearchSettings(patch) {
-    return (await ipcRenderer.invoke(
-      HOME_CHANNELS.setFileSearchSettings,
-      patch,
-    )) as FileSearchSettings
-  },
-  async testFileSearchRerank(input) {
-    const raw = ((await ipcRenderer.invoke(HOME_CHANNELS.testFileSearchRerank, input)) ?? {}) as {
-      ok?: unknown
-      error?: unknown
-    }
-    return raw.ok === true
-      ? { ok: true }
-      : { ok: false, error: typeof raw.error === 'string' ? raw.error : 'Connection failed' }
-  },
   async starred(query) {
     return asRecentPage(await ipcRenderer.invoke(HOME_CHANNELS.starred, query))
   },
@@ -163,80 +118,12 @@ const homeApi: HomeApi = {
   async setStarredGroup(paths, group) {
     await ipcRenderer.invoke(HOME_CHANNELS.setStarredGroup, paths, group)
   },
-  async statPaths(paths) {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.statPaths, paths)
-    return Array.isArray(result) ? (result as RecentEntry[]) : []
-  },
   async toggleStar(path) {
     if (typeof path !== 'string' || !path) throw new Error('Invalid path.')
     await ipcRenderer.invoke(HOME_CHANNELS.toggleStar, path)
   },
   async openHelp() {
     await ipcRenderer.invoke(HOME_CHANNELS.openHelp)
-  },
-  // knowledge-base ask panel (handlers live in the shell main, same process
-  // that owns the index and the shared ai:stream registration)
-  async kbList() {
-    return ipcRenderer.invoke('kb:list')
-  },
-  async skillsList() {
-    return ipcRenderer.invoke('ai:skills-list')
-  },
-  async skillText(name) {
-    return ipcRenderer.invoke('ai:skill-text', name)
-  },
-  async openSkillsSettings() {
-    await ipcRenderer.invoke('ai:open-skills-settings')
-  },
-  async kbSearch(query) {
-    return ipcRenderer.invoke('kb:search', query)
-  },
-  async kbRead(path, offset) {
-    return ipcRenderer.invoke('kb:read', { path, offset })
-  },
-  async kbGrantMention(path) {
-    return ipcRenderer.invoke('kb:grant-mention', path)
-  },
-  async kbCreateDocument(request) {
-    return ipcRenderer.invoke('kb:create-document', request)
-  },
-  async kbCliContext(sessionId) {
-    return ipcRenderer.invoke('kb:cli-context', sessionId)
-  },
-  async kbRunCli(sessionId, request) {
-    return ipcRenderer.invoke('kb:run-cli', { sessionId, ...request })
-  },
-  async pickAttachments() {
-    return ipcRenderer.invoke('files:pick')
-  },
-  async addAttachmentPaths(paths) {
-    return ipcRenderer.invoke('files:add', paths)
-  },
-  async addPastedImage(data, ext) {
-    return ipcRenderer.invoke('files:add-pasted-image', data, ext)
-  },
-  async readAttachment(path, offset, maxChars) {
-    return ipcRenderer.invoke('files:read', path, offset, maxChars)
-  },
-  async readAttachmentImage(path) {
-    return ipcRenderer.invoke('files:read-image', path)
-  },
-  async aiGetSettings() {
-    return ipcRenderer.invoke('ai:get-settings')
-  },
-  async aiStream(request) {
-    await ipcRenderer.invoke('ai:stream', request)
-  },
-  async aiStreamCancel(requestId) {
-    await ipcRenderer.invoke('ai:stream-cancel', requestId)
-  },
-  onAiStream(handler) {
-    const listener = (_event: Electron.IpcRendererEvent, chunk: unknown) => handler(chunk as never)
-    ipcRenderer.on('ai:stream-chunk', listener)
-    return () => ipcRenderer.removeListener('ai:stream-chunk', listener)
-  },
-  async aiGskStatus() {
-    return ipcRenderer.invoke('ai:gsk-status')
   },
   async openPath(path, opts) {
     if (typeof path !== 'string' || !path) throw new Error('Invalid path.')
@@ -377,30 +264,11 @@ const homeApi: HomeApi = {
     if (typeof on !== 'boolean') throw new Error('Invalid silent install setting.')
     await ipcRenderer.invoke(HOME_CHANNELS.setSilentInstallUpdate, on)
   },
-  async accountStatus() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.accountStatus)
-    return (result ?? { loggedIn: false }) as AccountStatus
-  },
-  async accountLogin() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.accountLogin)
-    return result === true
-  },
   onOpenSettings(handler) {
     const listener = (_event: IpcRendererEvent, target: { section: string }) => handler(target)
     ipcRenderer.on(HOME_CHANNELS.openSettings, listener)
     for (const target of pendingOpenSettings.splice(0)) handler(target)
     return () => ipcRenderer.removeListener(HOME_CHANNELS.openSettings, listener)
-  },
-  onAccountLogin(handler) {
-    const listener = (_event: IpcRendererEvent, ev: AccountLoginEvent) => handler(ev)
-    ipcRenderer.on(HOME_CHANNELS.accountLoginEvent, listener)
-    return () => ipcRenderer.removeListener(HOME_CHANNELS.accountLoginEvent, listener)
-  },
-  async openLoginUrl() {
-    await ipcRenderer.invoke(HOME_CHANNELS.accountLoginOpenUrl)
-  },
-  async accountLogout() {
-    await ipcRenderer.invoke(HOME_CHANNELS.accountLogout)
   },
   async getAppVersion() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getAppVersion)
@@ -601,12 +469,6 @@ const homeApi: HomeApi = {
   async setAuthorName(value) {
     return normalizeAuthorNameSetting(await ipcRenderer.invoke(HOME_CHANNELS.setAuthorName, value))
   },
-  async getAiPanelPrefs() {
-    return normalizeAiPanelPrefs(await ipcRenderer.invoke(HOME_CHANNELS.getAiPanelPrefs))
-  },
-  async setAiPanelPrefs(patch) {
-    return normalizeAiPanelPrefs(await ipcRenderer.invoke(HOME_CHANNELS.setAiPanelPrefs, patch))
-  },
   async getDefaultSaveDir() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getDefaultSaveDir)
     return typeof result === 'string' ? result : ''
@@ -635,12 +497,6 @@ const homeApi: HomeApi = {
     ipcRenderer.on('app:document-theme-changed', listener)
     return () => ipcRenderer.removeListener('app:document-theme-changed', listener)
   },
-  async openGenTeam() {
-    await ipcRenderer.invoke(HOME_CHANNELS.openGenTeam)
-  },
-  async openCreditUsage() {
-    await ipcRenderer.invoke(HOME_CHANNELS.openCreditUsage)
-  },
   async openGitHubRepo() {
     await ipcRenderer.invoke(HOME_CHANNELS.openGitHubRepo)
   },
@@ -661,199 +517,16 @@ const homeApi: HomeApi = {
     if (action !== 'starred' && action !== 'later') throw new Error('Invalid star prompt action.')
     await ipcRenderer.invoke(HOME_CHANNELS.starPromptAction, action)
   },
-  async cloudProjectsCached() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.cloudProjectsCached)
-    return asCloudProjectsSnapshot(result)
-  },
-  async cloudProjectsSync() {
-    // failures (network / CLI) resolve to null so the renderer keeps whatever it has
-    try {
-      const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.cloudProjects)
-      return asCloudProjectsSnapshot(result)
-    } catch {
-      return null
-    }
-  },
-  async openCloudProject(projectUrl) {
-    if (typeof projectUrl !== 'string' || !projectUrl) throw new Error('Invalid project URL.')
-    await ipcRenderer.invoke(HOME_CHANNELS.openCloudProject, projectUrl)
-  },
-  // AI settings channels are registered once by the shell's aggregated docs handlers
-  onAiSettingsChanged(handler) {
-    const listener = () => handler()
-    ipcRenderer.on('ai:settings-changed', listener)
-    return () => ipcRenderer.removeListener('ai:settings-changed', listener)
-  },
-  async getAiSettings() {
-    return (await ipcRenderer.invoke('ai:get-settings')) as AiSettings
-  },
-  async setAiSettings(settings) {
-    await ipcRenderer.invoke('ai:set-settings', settings)
-  },
-  getAiProviders() {
-    return AI_PROVIDERS.map((meta) => {
-      let defaultBaseUrl = ''
-      // genspark routes by model and custom has no default — both stay ''
-      if (meta.id !== 'genspark' && !meta.needsBaseUrl && !meta.needsCliPath) {
-        defaultBaseUrl = getProviderAdapter(meta.id).resolveEndpoint({
-          apiKey: '',
-          model: meta.defaultModel,
-        }).baseUrl
-      }
-      return { ...meta, defaultBaseUrl }
-    })
-  },
-  async getCodexModels(cliPath) {
-    return (await ipcRenderer.invoke('ai:codex-models', cliPath)) as CodexModelCatalog
-  },
-  async getCustomModels(baseUrl, apiKey, api) {
-    return (await ipcRenderer.invoke('ai:custom-models', {
-      baseUrl,
-      apiKey,
-      ...(api ? { api } : {}),
-    })) as CodexModelCatalog
-  },
-  async testAiSettings(settings) {
-    const result: unknown = await ipcRenderer.invoke('ai:chat', {
-      settings,
-      system: 'You are a connectivity test. Reply with the single word OK.',
-      user: 'ping',
-    })
-    const raw = (result ?? {}) as { ok?: unknown; error?: unknown }
-    return raw.ok === true
-      ? { ok: true }
-      : { ok: false, error: typeof raw.error === 'string' ? raw.error : 'Connection failed' }
-  },
-  getAiMediaProviders() {
-    return AI_MEDIA_PROVIDERS
-  },
-  getAiSearchProviders() {
-    return AI_SEARCH_PROVIDERS
-  },
-  async testAiSearchSettings(input) {
-    const raw = ((await ipcRenderer.invoke('ai:search-test', input)) ?? {}) as {
-      ok?: unknown
-      error?: unknown
-    }
-    return raw.ok === true
-      ? { ok: true }
-      : { ok: false, error: typeof raw.error === 'string' ? raw.error : 'Connection failed' }
-  },
-  async testAiMediaSettings(input) {
-    const raw = ((await ipcRenderer.invoke('ai:media-test', input)) ?? {}) as {
-      ok?: unknown
-      error?: unknown
-    }
-    return raw.ok === true
-      ? { ok: true }
-      : { ok: false, error: typeof raw.error === 'string' ? raw.error : 'Connection failed' }
-  },
-}
-
-function asCloudProjectsSnapshot(result: unknown): CloudProjectsSnapshot | null {
-  if (
-    result &&
-    typeof result === 'object' &&
-    Array.isArray((result as CloudProjectsSnapshot).projects)
-  ) {
-    return result as CloudProjectsSnapshot
-  }
-  return null
 }
 
 contextBridge.exposeInMainWorld('aiOffice', homeApi)
-
-/**
- * Model file naming.
- *
- * The same channel the editor apps expose under this name, so the shared
- * client (`@genoffice/ui`) finds one bridge wherever it runs.
- *
- * A global of its own rather than part of `aiOffice`: `aiOffice` is the
- * shell's home API, and an editor window that reused the name would shadow it
- * there — `window.aiOffice.setTheme` would vanish with it.
- */
-const aiNamingApi = {
-  suggestFileName(input: { content: string }) {
-    return ipcRenderer.invoke('ai:suggest-file-name', input)
-  },
-}
-
-contextBridge.exposeInMainWorld('aiNamingApi', aiNamingApi)
-
-// The same project:* channels the editor preloads use; the home screen's
-// knowledge-base ask panel keeps its thread through them. The handlers are
-// registered once by the docs main process in shell mode (registerProjectIpc).
-const projectApi: ProjectApi = {
-  resolveChat: (args) => ipcRenderer.invoke('project:resolveChat', args),
-  appendChat: (args) => ipcRenderer.invoke('project:appendChat', args),
-  loadChat: (args) => ipcRenderer.invoke('project:loadChat', args),
-  rebindChat: (args) => ipcRenderer.invoke('project:rebindChat', args),
-  listChats: (args) => ipcRenderer.invoke('project:listChats', args),
-  deleteChat: (args) => ipcRenderer.invoke('project:deleteChat', args),
-}
-
-contextBridge.exposeInMainWorld('projectApi', projectApi)
 
 const integrationsApi: IntegrationsApi = {
   async status() {
     return (await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.status)) as IntegrationsStatus
   },
-  async installSkill(target) {
-    return (await ipcRenderer.invoke(
-      INTEGRATIONS_CHANNELS.installSkill,
-      target,
-    )) as SkillInstallState
-  },
-  async uninstallSkill(agentId) {
-    return (await ipcRenderer.invoke(
-      INTEGRATIONS_CHANNELS.uninstallSkill,
-      agentId,
-    )) as SkillInstallState
-  },
-  async sweepLegacySkillCopies() {
-    return (await ipcRenderer.invoke(
-      INTEGRATIONS_CHANNELS.sweepLegacySkillCopies,
-    )) as LegacySweepResult
-  },
-  async pickSkillDir(title) {
-    const r: unknown = await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.pickSkillDir, title)
-    return typeof r === 'string' ? r : null
-  },
-  async saveSkillZip(title) {
-    const r: unknown = await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.saveSkillZip, title)
-    return typeof r === 'string' ? r : null
-  },
   async copyText(text) {
     await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.copyText, text)
-  },
-  async listSkills() {
-    return (await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.listSkills)) as FoundSkill[]
-  },
-  async skillBody(path) {
-    return (await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.skillBody, path)) as string
-  },
-  async importSkillFolder(title) {
-    const r: unknown = await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.importSkillFolder, title)
-    return (r as FoundSkill | null) ?? null
-  },
-  async importSkillZip(title) {
-    const r: unknown = await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.importSkillZip, title)
-    return (r as FoundSkill | null) ?? null
-  },
-  async listRecommendedSkills() {
-    return (await ipcRenderer.invoke(
-      INTEGRATIONS_CHANNELS.listRecommendedSkills,
-    )) as RecommendedSkill[]
-  },
-  async removeSkill(name) {
-    await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.removeSkill, name)
-  },
-  async installRecommendedSkill(name) {
-    return (await ipcRenderer.invoke(
-      INTEGRATIONS_CHANNELS.installRecommendedSkill,
-      name,
-    )) as FoundSkill
   },
 }
 contextBridge.exposeInMainWorld('aiOfficeIntegrations', integrationsApi)

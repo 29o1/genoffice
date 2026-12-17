@@ -1,6 +1,6 @@
 /// SSRF gate for main-process fetches whose target is influenced by untrusted
-/// input — most importantly AI tool calls, where a poisoned web-search result
-/// can steer the model into requesting an internal address. Every hop of a
+/// input — most importantly URLs taken from document content, where a hostile
+/// link can steer the request into an internal address. Every hop of a
 /// redirect chain has to pass, because validating only the initial URL lets a
 /// public host bounce the request to loopback or a cloud metadata endpoint.
 ///

@@ -1,0 +1,1680 @@
+import type { Editor } from '@tiptap/core'
+import type { Mark, Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { ChartDisplay, CommentInfo, NewChart, NoteInfo } from '@genoffice/docx-engine'
+import type { AgentToolCall, AgentToolDef } from '../../shared/ipc'
+import { executeOps, opNames } from './ops'
+import { clipExcerpt, repliesOf, resolveCommentAnchor } from './comment-ops'
+import { layoutAuditNote, sectionOfBlock, textColumnWidthTwips } from './layout-audit'
+import {
+  PAGE_SETUP_TOOL,
+  SECTION_BREAK_TOOL,
+  SECTION_BREAK_TYPES,
+  resolvePageSetup,
+  sectionIndexOfBlock,
+  pageSetupContextLines,
+  sectionLine,
+  type AiPageSetupAccess,
+  type SectionBreakType,
+} from './page-setup'
+import {
+  INSERT_PICTURE_TOOL,
+  INSERT_TEXT_BOX_TOOL,
+  SET_WATERMARK_TOOL,
+  insertPosition,
+  pictureNode,
+  resolveFloat,
+  resolvePictureWatermark,
+  resolveWatermark,
+  textBoxNode,
+  type AiWatermarkAccess,
+  type FloatSpec,
+} from './floating-ops'
+import {
+  DEFINE_STYLE_TOOL,
+  LIST_STYLES_TOOL,
+  describeStyles,
+  resolveStyleDefinition,
+  type AiStyleAccess,
+} from './style-ops'
+import {
+  applyRevisionSelection,
+  describePending,
+  listRevisionEntries,
+  validateSelector,
+  type StoryRevisionAccess,
+} from './revision-ops'
+import {
+  buildNotesContext,
+  editNoteText,
+  insertNoteRef,
+  noteInsertPos,
+  removeNoteRefs,
+  type AiNotesAccess,
+  type NoteKind,
+} from './note-ops'
+import {
+  blockRangePositions,
+  buildCommentsContext,
+  buildDocumentContext,
+  buildRevisionsContext,
+  insertBlocksAfter,
+  isBlankDocument,
+  isTrackedDeleted,
+  parseHtmlFragment,
+  resolveImageRefs,
+  countInlineImages,
+  parseInlineFragment,
+  replaceBlockRange,
+  replaceInlineRange,
+  serializeRangeToHtml,
+  type AiHfState,
+  type AiTrack,
+  type NumIds,
+  type SelectionScope,
+} from './protocol'
+
+/**
+ * Local agent tools: a document-context reader plus a script-style execution
+ * channel. The "execution backend" is the in-process ProseMirror doc, split
+ * into three safe primitives plus the deterministic command engine.
+ */
+
+const READ_MAX_CHARS = 24_000
+
+export const AGENT_TOOLS: AgentToolDef[] = [
+  {
+    name: 'get_document_context',
+    description:
+      'Get the latest state of the current document: block list (index|type|content preview), full-text stats (word/character counts) and the current selection. Block indexes change after modifications; call this when you need up-to-date indexes.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'read_blocks',
+    description:
+      'Read the full content of a block range (restricted HTML). Previews in the block list are truncated; you must read the full original text with this tool before rewriting. ' +
+      'Long ranges are paged: a truncated result says which offset to continue from; concatenate the slices in order to get the full HTML.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        startBlockIndex: { type: 'integer', description: 'start block index (0-based, inclusive)' },
+        endBlockIndex: { type: 'integer', description: 'end block index (inclusive)' },
+        offset: {
+          type: 'integer',
+          description:
+            'character offset to continue a truncated read (default 0); use the offset given in the previous truncation notice',
+        },
+      },
+      required: ['startBlockIndex', 'endBlockIndex'],
+    },
+  },
+  {
+    name: 'insert_content',
+    description:
+      'Insert new content at a given position (restricted HTML, may contain multiple blocks). For writing/continuing/generating new content; to rewrite existing content use replace_blocks.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        html: {
+          type: 'string',
+          description:
+            'restricted HTML fragment to insert; <span data-tab></span> is a tab character (literal tabs collapse to spaces)',
+        },
+        afterBlockIndex: {
+          type: 'integer',
+          description:
+            'insert after this block index; -1 = start of document; omitted = after the block containing the cursor',
+        },
+      },
+      required: ['html'],
+    },
+  },
+  {
+    name: 'replace_blocks',
+    description:
+      "Replace a block range with new content (restricted HTML). For rewriting/translating/condensing/expanding existing content; the new block count may differ from the old. New blocks inherit the replaced blocks' paragraph and text formatting (font, size, color, indent, spacing, alignment) automatically, and a rewritten <table> keeps the old table's column widths, borders, shading and cell formatting (unchanged cells keep their content); never try to restore formatting afterwards.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        startBlockIndex: { type: 'integer', description: 'start block index (0-based, inclusive)' },
+        endBlockIndex: { type: 'integer', description: 'end block index (inclusive)' },
+        html: {
+          type: 'string',
+          description:
+            'replacement restricted HTML fragment; <span data-tab></span> is a tab character',
+        },
+      },
+      required: ['startBlockIndex', 'endBlockIndex', 'html'],
+    },
+  },
+  {
+    name: 'replace_selection',
+    description:
+      "Replace exactly the user's selected text (the <sel>…</sel> span in the context) with new inline content, leaving the rest of the block untouched. For rewording/translating/correcting a selected phrase or sentence inside a paragraph. The new text inherits the selection's formatting unless the fragment styles it. Requires a range selection inside one paragraph/heading/list item; for whole blocks or several blocks use replace_blocks.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        html: {
+          type: 'string',
+          description:
+            'replacement inline content: plain text or restricted inline HTML (strong em u s a br formula)',
+        },
+      },
+      required: ['html'],
+    },
+  },
+  {
+    name: 'apply_ops',
+    description:
+      `Run a list of formatting/structure ops as one atomic transaction (see the apply_ops guide in the system prompt): ${opNames().join(', ')}. ` +
+      'Each op is a flat { op, target?, ...fields } object; fields are patches (present = set, null = clear, absent = untouched). Any invalid op rejects the whole batch with its usage line.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ops: {
+          type: 'array',
+          description:
+            'ops executed in order, e.g. [{"op":"setFont","target":{"nodeType":"docHeading"},"color":"#FF0000"}]',
+          items: { type: 'object' },
+        },
+        dryRun: {
+          type: 'boolean',
+          description: 'validate and return the plan without changing the document',
+        },
+      },
+      required: ['ops'],
+    },
+  },
+  {
+    name: 'read_revisions',
+    description:
+      'List every pending tracked revision (insertions, deletions, formatting/move/table changes) with its id, type, author, date, block index, the affected text and, for formatting changes, what changed. Ids are positional (r1 = first in document order) and renumber after every edit, so read again before accept_changes / reject_changes.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'accept_changes',
+    description:
+      'Accept pending tracked changes: insertions become plain text, deleted text disappears, new formatting stays. Select with all: true, ids from read_revisions, or any combination of author / type / blockIndex / blockRange / before. Only when the user asks to accept changes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        all: { type: 'boolean', description: 'true = every pending change' },
+        ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'revision ids from read_revisions (r1, r2, …); positional, so re-read after any edit',
+        },
+        author: { type: 'string', description: 'only changes by this author (case-insensitive)' },
+        type: {
+          type: 'string',
+          enum: ['insertion', 'deletion', 'formatting', 'move'],
+          description: 'only changes of this type',
+        },
+        blockIndex: { type: 'integer', description: 'only changes inside this block' },
+        blockRange: {
+          type: 'array',
+          items: { type: 'integer' },
+          minItems: 2,
+          maxItems: 2,
+          description: '[from, to] block indexes, inclusive',
+        },
+        before: { type: 'string', description: 'ISO date; only changes recorded before it' },
+      },
+      required: [],
+    },
+  },
+  {
+    name: 'reject_changes',
+    description:
+      'Reject pending tracked changes: inserted text disappears, deleted text is restored, formatting goes back to what it was. Same selector as accept_changes. Only when the user asks to reject changes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        all: { type: 'boolean', description: 'true = every pending change' },
+        ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'revision ids from read_revisions (r1, r2, …); positional, so re-read after any edit',
+        },
+        author: { type: 'string', description: 'only changes by this author (case-insensitive)' },
+        type: {
+          type: 'string',
+          enum: ['insertion', 'deletion', 'formatting', 'move'],
+          description: 'only changes of this type',
+        },
+        blockIndex: { type: 'integer', description: 'only changes inside this block' },
+        blockRange: {
+          type: 'array',
+          items: { type: 'integer' },
+          minItems: 2,
+          maxItems: 2,
+          description: '[from, to] block indexes, inclusive',
+        },
+        before: { type: 'string', description: 'ISO date; only changes recorded before it' },
+      },
+      required: [],
+    },
+  },
+  {
+    name: 'read_comments',
+    description:
+      'List all comment threads (including resolved ones) with ids, authors, anchored block indexes and anchor text. Unresolved threads already ride along in the message context; use this for the full picture.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'reply_comment',
+    description:
+      'Add a reply to a comment thread: after completing a requested change (summarize what changed), or to answer/ask back when the comment is a question or is ambiguous.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        parentId: { type: 'string', description: 'id of the comment thread to reply to' },
+        text: { type: 'string', description: 'reply text' },
+      },
+      required: ['parentId', 'text'],
+    },
+  },
+  {
+    name: 'resolve_comment',
+    description:
+      'Mark a comment thread as resolved. Only after the requested change was applied (reply first), or when the user explicitly asked to resolve.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'id of the comment thread to resolve' },
+      },
+      required: ['id'],
+    },
+  },
+  {
+    name: 'insert_footnote',
+    description:
+      'Add a footnote: a superscript reference mark goes into the block (right after afterText, else at its end) and the note text prints at the bottom of that page. Use for sources, asides and clarifications the user asks to footnote.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        blockIndex: { type: 'integer', description: 'block that gets the reference mark' },
+        afterText: {
+          type: 'string',
+          description: 'exact text in that block the mark follows; omitted = end of the block',
+        },
+        text: { type: 'string', description: 'the note text (\\n separates paragraphs)' },
+      },
+      required: ['blockIndex', 'text'],
+    },
+  },
+  {
+    name: 'insert_endnote',
+    description:
+      'Add an endnote (same as insert_footnote, but the text collects at the end of the document). Use when the document already uses endnotes or the user asks for them.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        blockIndex: { type: 'integer', description: 'block that gets the reference mark' },
+        afterText: {
+          type: 'string',
+          description: 'exact text in that block the mark follows; omitted = end of the block',
+        },
+        text: { type: 'string', description: 'the note text (\\n separates paragraphs)' },
+      },
+      required: ['blockIndex', 'text'],
+    },
+  },
+  {
+    name: 'delete_note',
+    description:
+      'Remove a footnote or endnote together with its reference mark; ids from read_notes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['footnote', 'endnote'] },
+        id: { type: 'string', description: 'note id from read_notes' },
+      },
+      required: ['kind', 'id'],
+    },
+  },
+  {
+    name: 'edit_note',
+    description:
+      'Change the text of an existing footnote or endnote in place (findReplace inside the note): the note keeps its id, reference mark and formatting. Use for a typo or a citation fix instead of delete_note + insert_footnote.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: {
+          type: 'string',
+          enum: ['footnote', 'endnote'],
+          description: 'omit when the id is unambiguous across footnotes and endnotes',
+        },
+        id: { type: 'string', description: 'note id from read_notes' },
+        find: { type: 'string', description: 'exact text inside the note to replace' },
+        replace: { type: 'string', description: 'replacement text ("" deletes the match)' },
+        matchCase: { type: 'boolean', description: 'defaults to true' },
+      },
+      required: ['id', 'find', 'replace'],
+    },
+  },
+  {
+    name: 'read_notes',
+    description:
+      'List every footnote and endnote with its id, number, the block holding its reference mark and its text.',
+    inputSchema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'add_comment',
+    description:
+      'Start a new comment thread on a block or on an exact text span inside it, without changing the document: review notes, questions, suggestions the user should decide on.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        blockIndex: { type: 'integer', description: 'block to annotate' },
+        text: {
+          type: 'string',
+          description:
+            'exact text inside the block to anchor the comment to; omitted = the whole block',
+        },
+        occurrence: {
+          type: 'integer',
+          description: 'which match to anchor when text occurs more than once (1 = first)',
+        },
+        comment: { type: 'string', description: 'comment body; \\n starts a new paragraph' },
+        author: { type: 'string', description: 'author name; omitted = the local author name' },
+        initials: { type: 'string', description: 'author initials shown in the margin' },
+      },
+      required: ['blockIndex', 'comment'],
+    },
+  },
+  {
+    name: 'delete_comment',
+    description:
+      'Delete a comment. A thread root with replies is refused unless withReplies is true; a reply id deletes just that reply.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'id of the comment to delete' },
+        withReplies: {
+          type: 'boolean',
+          description: 'also delete the replies of a thread root (default false)',
+        },
+      },
+      required: ['id'],
+    },
+  },
+  {
+    name: 'insert_chart',
+    description:
+      'Insert a chart (saved as a native Word chart). Data must be real: from the document content or provided data — do not make up numbers.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['bar', 'line', 'pie'], description: 'chart type' },
+        title: { type: 'string', description: 'chart title' },
+        categories: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'category (x axis / sector) labels',
+        },
+        series: {
+          type: 'array',
+          description:
+            'data series; values has the same length as categories, use null for missing data. Pie charts use only the first series',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              values: { type: 'array', items: { type: ['number', 'null'] } },
+            },
+            required: ['values'],
+          },
+        },
+        afterBlockIndex: {
+          type: 'integer',
+          description:
+            'insert after this block index; -1 = start of document; omitted = after the block containing the cursor',
+        },
+      },
+      required: ['kind', 'categories', 'series'],
+    },
+  },
+  {
+    name: 'edit_chart',
+    description:
+      'Edit the data of an existing chart in the document (title/category labels/series names/values). Chart blocks in the block list can be edited; ' +
+      'the category count and the number of values per series must match the original chart (data points cannot be added or removed).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        blockIndex: { type: 'integer', description: 'block index of the chart' },
+        title: { type: 'string', description: 'new title (omit to keep)' },
+        categories: {
+          type: 'array',
+          items: { type: ['string', 'null'] },
+          description:
+            'new category labels, same length as the original; pass null for positions to keep',
+        },
+        series: {
+          type: 'array',
+          description: 'series to change',
+          items: {
+            type: 'object',
+            properties: {
+              index: { type: 'integer', description: 'series index (0-based)' },
+              name: { type: 'string', description: 'new series name (omit to keep)' },
+              values: {
+                type: 'array',
+                items: { type: ['number', 'null'] },
+                description:
+                  'new values, same length as the original series; pass null for positions to keep',
+              },
+            },
+            required: ['index'],
+          },
+        },
+      },
+      required: ['blockIndex'],
+    },
+  },
+  {
+    name: 'set_header_footer',
+    description:
+      'Set the page header or footer text (the current contents are listed in the message context). Plain text; \\n separates lines; the tokens {PAGE} and {NUMPAGES} become live page-number fields; an empty string clears the text. ' +
+      'Per-line alignment/styling of the existing header/footer is preserved; images in it are untouched. view "first"/"even" writes the different-first-page / even-page variant (enabling that setting if needed).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['header', 'footer'] },
+        text: {
+          type: 'string',
+          description: 'new text; \\n between lines; may contain {PAGE} / {NUMPAGES}; "" clears',
+        },
+        view: {
+          type: 'string',
+          enum: ['default', 'first', 'even'],
+          description: 'which variant to write (default when omitted)',
+        },
+      },
+      required: ['kind', 'text'],
+    },
+  },
+  PAGE_SETUP_TOOL,
+  SECTION_BREAK_TOOL,
+  DEFINE_STYLE_TOOL,
+  LIST_STYLES_TOOL,
+  SET_WATERMARK_TOOL,
+  INSERT_TEXT_BOX_TOOL,
+  INSERT_PICTURE_TOOL,
+]
+
+/**
+ * App-owned header/footer state, handed to the tool executor. Writes run the
+ * same commit path as on-canvas editing (variant routing, per-section edits,
+ * dirty flags), so the docx save path needs no changes.
+ */
+export interface AiHeaderFooterAccess {
+  read(): AiHfState
+  /** returns an error message, or null on success */
+  set(kind: 'header' | 'footer', view: 'default' | 'first' | 'even', text: string): string | null
+}
+
+/**
+ * The App-owned comments store, handed to the tool executor. Mutations run
+ * the same review-actions code paths as the comments pane, so AI replies and
+ * resolves behave exactly like manual ones (anchors, dirty flags, docx save).
+ */
+/** Document-level stores beyond the PM doc (styles.xml, the page watermark), handed to the tool executor. */
+export interface AiDocExtras {
+  styles?: AiStyleAccess
+  watermark?: AiWatermarkAccess
+  /** protection (read-only or enforced tracked changes) forbids accepting / rejecting revisions */
+  revisionsLocked?: boolean
+  /** tracked changes in notes, header / footer parts and textboxes */
+  storyRevisions?: StoryRevisionAccess
+}
+
+export interface AiCommentsAccess {
+  list(): CommentInfo[]
+  /** false when the parent thread or its anchor no longer exists */
+  reply(parentId: string, text: string): boolean
+  /** false when the thread does not exist */
+  resolve(id: string): boolean
+  /** new thread anchored to the range; the new comment's id, null when the range holds no text */
+  add?(range: { from: number; to: number }, text: string, meta: CommentAuthorMeta): string | null
+  /** the comment and its replies, anchors included; false when the id does not exist */
+  remove?(id: string): boolean
+}
+
+export interface CommentAuthorMeta {
+  author?: string
+  initials?: string
+}
+
+/**
+ * Selection frozen at context build, valid only while `doc` is still the live
+ * document. A user click elsewhere keeps the doc identical (selection-only
+ * transaction) so the freeze holds; once any edit lands, the live selection —
+ * which ProseMirror has remapped through those edits — is the correct target
+ * again and the frozen block indexes would drift, so the freeze is dropped.
+ */
+export interface FrozenSelection {
+  scope: SelectionScope
+  doc: ProseMirrorNode
+}
+
+export interface ToolExecution {
+  /** result text fed back to the caller */
+  output: string
+  isError?: boolean
+  /** true when the tool changed the document */
+  mutated: boolean
+  /** short human-readable label for the action */
+  summary: string
+}
+
+export const PROTECTED_DOC_ERROR =
+  'Nothing was changed: the document is protected (Restrict Editing) and only its editable regions can be changed. ' +
+  'This edit fell outside them. Put the content inside an editable region, or tell the user the document is locked there.'
+export const PROTECTED_DOC_PARTIAL =
+  'Part of this edit fell outside the editable regions of this protected document and was not applied; check the result with get_document_context before reporting it.'
+
+const fail = (summary: string, output: string): ToolExecution => ({
+  output,
+  isError: true,
+  mutated: false,
+  summary,
+})
+
+const clipText = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max)}…` : text
+
+/**
+ * A model that saw gateway-flattened tool results can regurgitate them as the
+ * html argument (raw {"index":…} block dumps, literal </tool_response> tags);
+ * reject those so protocol artifacts never land in the document as text.
+ */
+function toolEchoError(html: string): string | null {
+  if (/<\/?tool_response>/i.test(html)) {
+    return 'html contains a literal <tool_response> tag — that is tool-protocol output, not document content; retry with the actual restricted-HTML fragment'
+  }
+  // the context/read dump shape is screened anywhere in the payload (fenced or
+  // prose-wrapped dumps included) — it is never legitimate document content
+  if (/"index"\s*:\s*\d+\s*,\s*"type"\s*:\s*"/.test(html)) {
+    return 'html contains a raw JSON block dump, not an HTML fragment; retry with restricted HTML (e.g. <p>…</p>)'
+  }
+  // unwrap only a fully fenced payload; an embedded fence inside otherwise
+  // valid HTML must not shadow the real content
+  let candidate = html.trim()
+  const fence = /^```[a-z]*\s*([\s\S]*?)```\s*$/i.exec(candidate)
+  if (fence) candidate = fence[1].trim()
+  if (!/^[[{]/.test(candidate)) return null
+  try {
+    JSON.parse(candidate)
+    return 'html is raw JSON, not an HTML fragment; retry with restricted HTML (e.g. <p>…</p>)'
+  } catch {
+    return null // brace-led plain text is legitimate content
+  }
+}
+
+/** <sel> only marks the user's selection in the context; a model echoing it would write the marker into the document */
+function contextMarkerError(html: string): string | null {
+  return /<\/?sel\s*>/i.test(html)
+    ? 'html contains <sel>: that marker only delimits the selection in the context and is not document content; retry without it'
+    : null
+}
+
+/** the range selection tools act on: the frozen scope when valid, else the live selection; null for a caret */
+function selectionRange(
+  editor: Editor,
+  scope?: SelectionScope | null,
+): { from: number; to: number } | null {
+  if (scope) {
+    if (!scope.isRange) return null
+    if (scope.from !== undefined && scope.to !== undefined && scope.from < scope.to)
+      return { from: scope.from, to: scope.to }
+  }
+  const { from, to, empty } = editor.state.selection
+  return empty ? null : { from, to }
+}
+
+/** formatting the fragment expresses itself (tags), so it must not also be inherited from the old text */
+const FRAGMENT_MARK_TYPES = new Set(['bold', 'italic', 'underline', 'strike', 'link'])
+const REVISION_MARK_TYPES = new Set(['ins', 'del'])
+
+/** Doc as last seen by the AI pipeline (context build / read / own write); a differing doc means the user edited in between. */
+const docBaseline = new WeakMap<Editor, ProseMirrorNode>()
+
+export function markDocSeen(editor: Editor): void {
+  docBaseline.set(editor, editor.state.doc)
+}
+
+/** A streamed load tail is not a user edit: appending at the end keeps every block index the model saw valid. */
+export function carryDocSeen(editor: Editor, before: ProseMirrorNode): void {
+  if (docBaseline.get(editor) === before) docBaseline.set(editor, editor.state.doc)
+}
+
+function editedExternally(editor: Editor): boolean {
+  const seen = docBaseline.get(editor)
+  return seen !== undefined && seen !== editor.state.doc
+}
+
+/** tools addressing the document by block index: refused after an external edit until re-read */
+const INDEX_WRITE_SUMMARIES: Record<string, () => string> = {
+  insert_content: () => 'Insert content',
+  replace_blocks: () => 'Replace content',
+  replace_selection: () => 'Replace selected text',
+  apply_ops: () => 'Apply formatting commands',
+  insert_chart: () => 'Insert chart',
+  edit_chart: () => 'Edit chart',
+  insert_section_break: () => 'Inserted section break',
+  accept_changes: () => 'Accepted changes',
+  reject_changes: () => 'Rejected changes',
+  insert_text_box: () => 'Insert text box',
+  insert_picture: () => 'Insert picture',
+  insert_footnote: () => 'Inserted footnote',
+  insert_endnote: () => 'Inserted endnote',
+  add_comment: () => 'Added comment',
+}
+
+/** set_page_setup only addresses the document by index through blockIndex; section / all-sections stay valid */
+function staleSummaryOf(call: AgentToolCall): (() => string) | undefined {
+  if (call.name === 'set_page_setup') {
+    const { blockIndex } = call.input
+    return blockIndex === undefined || blockIndex === null ? undefined : () => 'Updated page setup'
+  }
+  return INDEX_WRITE_SUMMARIES[call.name]
+}
+
+const STALE_DOC_ERROR =
+  'The document was edited by the user since it was last read; block indexes may be stale. ' +
+  'Call get_document_context (or read_blocks) to get the current state, then retry.'
+
+function rangeError(editor: Editor): string {
+  return `block index invalid or out of range (the document has ${editor.state.doc.childCount} blocks); call get_document_context for fresh indexes`
+}
+
+function validRange(
+  editor: Editor,
+  start: unknown,
+  end: unknown,
+): { start: number; end: number } | null {
+  const count = editor.state.doc.childCount
+  if (!Number.isInteger(start) || !Number.isInteger(end)) return null
+  const s = Number(start)
+  const e = Number(end)
+  // an out-of-range end must surface as an error, not silently clamp onto the wrong blocks
+  if (s < 0 || e < s || e >= count) return null
+  return { start: s, end: e }
+}
+
+/** Read the natural size of a dataURL image. */
+function imageSizeOf(dataUrl: string): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve({ width: img.naturalWidth || 1, height: img.naturalHeight || 1 })
+    img.onerror = () => reject(new Error('image load failed'))
+    img.src = dataUrl
+  })
+}
+
+/** Async tools: insert picture. */
+async function executeAsyncTool(
+  editor: Editor,
+  call: AgentToolCall,
+  signal?: AbortSignal,
+): Promise<ToolExecution> {
+  switch (call.name) {
+    case 'insert_picture':
+      return insertPicture(editor, call, signal)
+    default:
+      return fail('Unknown tool', call.name)
+  }
+}
+
+/** magic-byte sniff: the fetch handler's content-type mapping defaults unknown
+ *  types to jpeg, and a webp/svg mislabeled as jpeg breaks the exported docx */
+export function sniffImageMime(base64: string): 'image/png' | 'image/jpeg' | 'image/gif' | null {
+  let head: string
+  try {
+    head = atob(base64.slice(0, 12))
+  } catch {
+    return null
+  }
+  if (head.startsWith('\x89PNG')) return 'image/png'
+  if (head.startsWith('GIF8')) return 'image/gif'
+  if (head.charCodeAt(0) === 0xff && head.charCodeAt(1) === 0xd8) return 'image/jpeg'
+  return null
+}
+
+/** set_watermark with an image: download / decode, then hand the measured bytes to the store */
+async function setPictureWatermark(
+  call: AgentToolCall,
+  signal: AbortSignal | undefined,
+  extras: AiDocExtras | undefined,
+): Promise<ToolExecution> {
+  const summary = 'Set watermark'
+  if (!extras?.watermark) return fail(summary, 'the watermark is not available here')
+  const url = String(call.input.image).trim()
+  if (!/^https?:\/\/|^data:image\//.test(url))
+    return fail(summary, 'image must be an http(s) or data: image URL')
+  const fetched = url.startsWith('data:')
+    ? { base64: url.slice(url.indexOf(',') + 1) }
+    : await window.desktop.fetchImage(url)
+  if (signal?.aborted) return fail(summary, 'stopped by the user; the watermark was not set')
+  if (!fetched)
+    return fail(
+      summary,
+      'download failed (the image host refused or the link expired); do not retry this URL',
+    )
+  const mime = sniffImageMime(fetched.base64)
+  if (!mime) return fail(summary, 'unsupported image format (only png/jpg/gif can be embedded)')
+  let natural: { width: number; height: number }
+  try {
+    natural = await imageSizeOf(`data:${mime};base64,${fetched.base64}`)
+  } catch {
+    return fail(summary, 'the image could not be decoded')
+  }
+  const resolved = resolvePictureWatermark(call.input, {
+    base64: fetched.base64,
+    mime,
+    widthPx: natural.width,
+    heightPx: natural.height,
+  })
+  if ('error' in resolved) return fail(summary, resolved.error)
+  const error = extras.watermark.set(resolved.spec)
+  if (error) return fail(summary, error)
+  return {
+    output: `Picture watermark set (${natural.width}x${natural.height}px source).`,
+    mutated: false, // header part state, written on save
+    summary,
+  }
+}
+
+/** insert_picture: sized, optionally floating picture after a block */
+async function insertPicture(
+  editor: Editor,
+  call: AgentToolCall,
+  signal: AbortSignal | undefined,
+): Promise<ToolExecution> {
+  const summary = 'Insert picture'
+  const url = String(call.input.url ?? '')
+  if (!/^https?:\/\/|^data:image\//.test(url))
+    return fail(summary, 'url must be an http(s) or data: image URL')
+  let float: FloatSpec | undefined
+  if (call.input.float !== undefined) {
+    const r = resolveFloat(call.input.float)
+    if ('error' in r) return fail(summary, r.error)
+    float = r.float
+  }
+  const at = insertPosition(editor, call.input.afterBlockIndex)
+  if ('error' in at) return fail(summary, at.error)
+  const fetched = url.startsWith('data:')
+    ? { base64: url.slice(url.indexOf(',') + 1) }
+    : await window.desktop.fetchImage(url)
+  if (signal?.aborted) return fail(summary, 'stopped by the user; the picture was not inserted')
+  if (!fetched)
+    return fail(
+      summary,
+      'download failed (the image host refused or the link expired); do not retry this URL',
+    )
+  const mime = sniffImageMime(fetched.base64)
+  if (!mime) return fail(summary, 'unsupported image format (only png/jpg/gif can be embedded)')
+  let natural: { width: number; height: number }
+  try {
+    natural = await imageSizeOf(`data:${mime};base64,${fetched.base64}`)
+  } catch {
+    return fail(summary, 'the image could not be decoded')
+  }
+  if (signal?.aborted) return fail(summary, 'stopped by the user; the picture was not inserted')
+  const built = pictureNode({
+    base64: fetched.base64,
+    mime,
+    naturalWidth: natural.width,
+    naturalHeight: natural.height,
+    width: call.input.width,
+    height: call.input.height,
+    float,
+    ...(typeof call.input.altText === 'string' ? { altText: call.input.altText } : {}),
+  })
+  if ('error' in built) return fail(summary, built.error)
+  if (editedExternally(editor)) return fail(summary, STALE_DOC_ERROR)
+  const pos = insertPosition(editor, call.input.afterBlockIndex)
+  if ('error' in pos) return fail(summary, pos.error)
+  editor.chain().insertContentAt(pos.pos, built.node).run()
+  markDocSeen(editor)
+  return {
+    output: `Inserted the ${float ? 'floating ' : ''}picture (${built.widthPx}x${built.heightPx}px) after block ${at.after}.`,
+    mutated: true,
+    summary,
+  }
+}
+
+export function executeTool(
+  editor: Editor,
+  call: AgentToolCall,
+  numIds: NumIds,
+  track?: AiTrack,
+  signal?: AbortSignal,
+  frozen?: FrozenSelection | null,
+  comments?: AiCommentsAccess,
+  hf?: AiHeaderFooterAccess,
+  _reserved?: unknown,
+  pageSetup?: AiPageSetupAccess,
+  extras?: AiDocExtras,
+  notes?: AiNotesAccess,
+): ToolExecution | Promise<ToolExecution> {
+  const scope = frozen && frozen.doc === editor.state.doc ? frozen.scope : null
+  const staleSummary = staleSummaryOf(call)
+  if (staleSummary && editedExternally(editor)) return fail(staleSummary(), STALE_DOC_ERROR)
+  // A read-only protected document turns away edits outside its open regions
+  // in a transaction filter, which the editing helpers cannot see: the tool
+  // would still report its change. The filter's counter tells a blocked edit apart.
+  const perm = editor.storage.permRegions
+  const blockedBefore = perm?.blocked ?? 0
+  const docBefore = editor.state.doc
+  const settle = (exec: ToolExecution): ToolExecution => {
+    if (exec.mutated && !exec.isError && (perm?.blocked ?? 0) > blockedBefore) {
+      if (editor.state.doc === docBefore)
+        return fail(
+          'Not applied: the document is protected outside its editable regions',
+          PROTECTED_DOC_ERROR,
+        )
+      exec = { ...exec, output: `${exec.output}\n${PROTECTED_DOC_PARTIAL}` }
+    }
+    const readsDoc = call.name === 'get_document_context' || call.name === 'read_blocks'
+    if (exec.mutated || (readsDoc && !exec.isError)) markDocSeen(editor)
+    return exec
+  }
+  // Async tools take a separate Promise branch; the other sync tools keep returning
+  // synchronously (doesn't break existing tests). No settle here: marking the doc
+  // seen after the download would baptize user edits made meanwhile —
+  // insertPicture maintains the baseline itself right at its synchronous write.
+  if (call.name === 'insert_picture') {
+    return executeAsyncTool(editor, call, signal)
+  }
+  if (call.name === 'set_watermark' && typeof call.input.image === 'string')
+    return setPictureWatermark(call, signal, extras)
+  return settle(
+    executeSyncTool(editor, call, numIds, track, scope, comments, hf, pageSetup, extras, notes),
+  )
+}
+
+function layoutNote(html: string, pageSetup: AiPageSetupAccess | undefined, block: number): string {
+  const section = pageSetup ? sectionOfBlock(pageSetup.list(), block) : undefined
+  return layoutAuditNote(html, section ? textColumnWidthTwips(section) : undefined)
+}
+
+function executeSyncTool(
+  editor: Editor,
+  call: AgentToolCall,
+  numIds: NumIds,
+  track?: AiTrack,
+  scope?: SelectionScope | null,
+  comments?: AiCommentsAccess,
+  hf?: AiHeaderFooterAccess,
+  pageSetup?: AiPageSetupAccess,
+  extras?: AiDocExtras,
+  notes?: AiNotesAccess,
+): ToolExecution {
+  switch (call.name) {
+    case 'get_document_context':
+      return {
+        // the still-valid frozen scope keeps the reported selection consistent
+        // with what scope:'selection' and cursor-relative inserts will act on
+        output: [
+          buildDocumentContext(editor, scope ?? undefined, hf?.read()),
+          ...(pageSetup ? pageSetupContextLines(pageSetup.list()) : []),
+        ].join('\n'),
+        mutated: false,
+        summary: 'Read document structure',
+      }
+
+    case 'read_blocks': {
+      const range = validRange(editor, call.input.startBlockIndex, call.input.endBlockIndex)
+      if (!range) return fail('Read blocks', rangeError(editor))
+      const html = serializeRangeToHtml(editor, range.start, range.end)
+      const offset = Math.max(0, Math.trunc(Number(call.input.offset)) || 0)
+      if (offset > 0 && offset >= html.length) {
+        return fail(
+          'Read blocks',
+          `offset ${offset} is beyond the content (${html.length} characters in total)`,
+        )
+      }
+      const slice = html.slice(offset, offset + READ_MAX_CHARS)
+      const end = offset + slice.length
+      const note =
+        end < html.length
+          ? `\n…(truncated: ${html.length} characters in total, call read_blocks again with offset=${end} to continue)`
+          : offset > 0
+            ? `\n(end of range: ${html.length} characters in total)`
+            : ''
+      let empty = '(range is empty)'
+      if (!slice) {
+        let deletedBlocks = 0
+        for (let i = range.start; i <= range.end; i++) {
+          if (isTrackedDeleted(editor.state.doc.child(i))) deletedBlocks++
+        }
+        if (deletedBlocks > 0) {
+          empty = `(the ${deletedBlocks} block(s) in this range are pending tracked deletions — that text is already deleted and hidden from reads; do not delete or rewrite it again)`
+        }
+      }
+      return {
+        output: slice ? slice + note : empty,
+        mutated: false,
+        summary: `Read blocks ${range.start}-${range.end}`,
+      }
+    }
+
+    case 'insert_content': {
+      const html = String(call.input.html ?? '')
+      const echo = toolEchoError(html) ?? contextMarkerError(html)
+      if (echo) return fail('Insert content', echo)
+      let nodes: ReturnType<typeof parseHtmlFragment>
+      try {
+        nodes = parseHtmlFragment(html, numIds)
+      } catch (e) {
+        return fail('Insert content', e instanceof Error ? e.message : String(e))
+      }
+      nodes = resolveImageRefs(editor, nodes).nodes
+      if (nodes.length === 0)
+        return fail('Insert content', 'html did not parse into any content blocks')
+      const count = editor.state.doc.childCount
+      if (isBlankDocument(editor)) {
+        // the blank template's single empty paragraph gets replaced
+        replaceBlockRange(editor, 0, count - 1, nodes, track)
+        return {
+          output: `Inserted ${nodes.length} block(s) (the document was empty). Block indexes have changed; use get_document_context if needed.${layoutNote(html, pageSetup, 0)}`,
+          mutated: true,
+          summary: `Inserted ${nodes.length} block(s)`,
+        }
+      }
+      const cursorScope = call.input.afterBlockIndex === undefined
+      const after = cursorScope
+        ? getCursorBlockIndex(editor, scope)
+        : Math.min(Math.max(Number(call.input.afterBlockIndex), -1), count - 1)
+      if (!Number.isInteger(after)) return fail('Insert content', 'invalid afterBlockIndex')
+      // -1 hits blockRangePositions' 0/0 default, i.e. insert at doc start
+      insertBlocksAfter(editor, after, nodes, track)
+      return {
+        output: `Inserted ${nodes.length} block(s) after block ${after}. Subsequent block indexes have shifted; use get_document_context if needed.${layoutNote(html, pageSetup, Math.max(0, after))}`,
+        mutated: true,
+        summary: `Inserted ${nodes.length} block(s)`,
+      }
+    }
+
+    case 'replace_blocks': {
+      const range = validRange(editor, call.input.startBlockIndex, call.input.endBlockIndex)
+      if (!range) return fail('Replace content', rangeError(editor))
+      const html = String(call.input.html ?? '')
+      const echo = toolEchoError(html) ?? contextMarkerError(html)
+      if (echo) return fail('Replace content', echo)
+      let nodes: ReturnType<typeof parseHtmlFragment>
+      try {
+        nodes = parseHtmlFragment(html, numIds)
+      } catch (e) {
+        return fail('Replace content', e instanceof Error ? e.message : String(e))
+      }
+      const resolved = resolveImageRefs(editor, nodes)
+      nodes = resolved.nodes
+      if (nodes.length === 0)
+        return fail('Replace content', 'html did not parse into any content blocks')
+      const had = countInlineImages(editor, range.start, range.end)
+      const keptInRange = new Set(
+        resolved.kept
+          .filter((k) => k.block >= range.start && k.block <= range.end)
+          .map((k) => `${k.block}.${k.index}`),
+      ).size
+      const lost = had - keptInRange
+      replaceBlockRange(editor, range.start, range.end, nodes, track)
+      const pictureNote =
+        lost > 0
+          ? ` ${lost} picture(s) that were in the replaced range are not in the new content and have been deleted${track ? ' (as a tracked change the user can reject)' : ' (the user can undo this)'}; tell the user if that was not intended. To keep pictures, include their <img src="doc:B.I"> tags from read_blocks in the new HTML.`
+          : ''
+      return {
+        output: `Replaced blocks ${range.start}-${range.end} with ${nodes.length} block(s); the new blocks kept the replaced blocks' formatting.${pictureNote} Block indexes have changed; use get_document_context if needed.${layoutNote(html, pageSetup, range.start)}`,
+        mutated: true,
+        summary: `Replaced blocks ${range.start}-${range.end}`,
+      }
+    }
+
+    case 'replace_selection': {
+      const html = String(call.input.html ?? '')
+      const echo = toolEchoError(html) ?? contextMarkerError(html)
+      if (echo) return fail('Replace selected text', echo)
+      const range = selectionRange(editor, scope)
+      if (!range) {
+        return fail(
+          'Replace selected text',
+          'nothing is selected: replace_selection needs a range selection (the <sel>…</sel> span in the context); to rewrite whole blocks use replace_blocks',
+        )
+      }
+      const doc = editor.state.doc
+      const $from = doc.resolve(range.from)
+      const $to = doc.resolve(range.to)
+      if ($from.depth !== 1 || !$from.sameParent($to) || !$from.parent.isTextblock) {
+        return fail(
+          'Replace selected text',
+          'the selection spans several blocks or sits in protected content (table, image, field); replace_selection only edits text inside one paragraph/heading/list item — use replace_blocks for that range',
+        )
+      }
+      let inline: ReturnType<typeof parseInlineFragment>
+      try {
+        inline = parseInlineFragment(html)
+      } catch (e) {
+        return fail('Replace selected text', e instanceof Error ? e.message : String(e))
+      }
+      inline = resolveImageRefs(editor, inline).nodes
+      if (inline.length === 0) {
+        return fail('Replace selected text', 'html did not parse into any text')
+      }
+      const schema = editor.schema
+      // a carried-over picture's own marks do not restyle the selection
+      const fragmentStyled = inline.some((n) => n.type === 'text' && (n.marks ?? []).length > 0)
+      const anchor = $from.parent.childAfter($from.parentOffset).node
+      const inherited = (anchor?.marks ?? []).filter(
+        (m) =>
+          !REVISION_MARK_TYPES.has(m.type.name) &&
+          !(fragmentStyled && FRAGMENT_MARK_TYPES.has(m.type.name)),
+      )
+      const nodes = inline.map((n) => {
+        if (n.type !== 'text') return schema.nodeFromJSON(n)
+        let marks: readonly Mark[] = inherited
+        for (const m of n.marks ?? []) marks = schema.markFromJSON(m).addToSet(marks)
+        return schema.text(n.text ?? '', marks)
+      })
+      const blockIndex = $from.index(0)
+      const oldText = editor.state.doc.textBetween(range.from, range.to, ' ')
+      replaceInlineRange(editor, range.from, range.to, nodes, track)
+      const newText = nodes.map((n) => n.textContent).join('')
+      return {
+        output: `Replaced the selected text in block ${blockIndex}: "${clipText(oldText, 200)}" → "${clipText(newText, 200)}". The rest of the block is unchanged; the new text is now selected.`,
+        mutated: true,
+        summary: 'Replace selected text',
+      }
+    }
+
+    case 'insert_chart': {
+      const kind = String(call.input.kind ?? '') as NewChart['kind']
+      if (!['bar', 'line', 'pie'].includes(kind))
+        return fail('Insert chart', 'kind must be one of bar/line/pie')
+      const categories = Array.isArray(call.input.categories)
+        ? (call.input.categories as unknown[]).map((c) => String(c ?? ''))
+        : []
+      const seriesIn = Array.isArray(call.input.series)
+        ? (call.input.series as ReadonlyArray<{ name?: unknown; values?: unknown } | null>)
+        : []
+      if (!categories.length || !seriesIn.length)
+        return fail('Insert chart', 'categories and series must not be empty')
+      const series = seriesIn.map((s, i) => {
+        const values: unknown[] = Array.isArray(s?.values) ? s.values : []
+        return {
+          name: String(s?.name ?? `Series ${i + 1}`),
+          values: categories.map((_, j) => {
+            const v = values[j] ?? null
+            const n = Number(v)
+            return v != null && Number.isFinite(n) ? n : null
+          }),
+        }
+      })
+      const title = String(call.input.title ?? '').trim() || 'Chart title'
+      const spec: NewChart = { kind, title, categories, series }
+      const display: ChartDisplay = { partPath: '', kind, title, categories, series }
+      const count = editor.state.doc.childCount
+      const after =
+        call.input.afterBlockIndex === undefined
+          ? getCursorBlockIndex(editor, scope)
+          : Math.min(Math.max(Number(call.input.afterBlockIndex), -1), count - 1)
+      if (!Number.isInteger(after)) return fail('Insert chart', 'invalid afterBlockIndex')
+      const { to } = blockRangePositions(editor, after, after)
+      editor
+        .chain()
+        .insertContentAt(to, {
+          type: 'docProtected',
+          attrs: {
+            docxIndex: null,
+            blockType: 'chart',
+            label: 'Chart',
+            genChart: spec,
+            chartDisplay: display,
+          },
+        })
+        .run()
+      return {
+        output: `Inserted a ${kind} chart "${title}" (${categories.length} categories × ${series.length} series).`,
+        mutated: true,
+        summary: `Inserted chart "${title}"`,
+      }
+    }
+
+    case 'edit_chart': {
+      const idx = Number(call.input.blockIndex)
+      if (!Number.isInteger(idx) || idx < 0 || idx >= editor.state.doc.childCount) {
+        return fail('Edit chart', 'blockIndex invalid or out of range')
+      }
+      const node = editor.state.doc.child(idx)
+      // native docx charts are passthrough blocks + chartDisplay; created ones are blockType 'chart'
+      const display =
+        node.type.name === 'docProtected' ? (node.attrs.chartDisplay as ChartDisplay | null) : null
+      if (!display)
+        return fail(
+          'Edit chart',
+          `block ${idx} is not a chart (or the chart has no editable data cache)`,
+        )
+      const isNative = display.partPath !== '' // native chart part from docx: data-point structure is immutable
+      const next: ChartDisplay = {
+        ...display,
+        categories: [...display.categories],
+        series: display.series.map((s) => ({ ...s, values: [...s.values] })),
+      }
+      if (call.input.title !== undefined) next.title = String(call.input.title)
+      if (call.input.categories !== undefined) {
+        const cats = call.input.categories
+        if (!Array.isArray(cats) || cats.length !== display.categories.length) {
+          return fail(
+            'Edit chart',
+            `categories must match the original category count (${display.categories.length})`,
+          )
+        }
+        cats.forEach((c, i) => {
+          if (c != null) next.categories[i] = String(c)
+        })
+      }
+      const serIn = Array.isArray(call.input.series)
+        ? (call.input.series as ReadonlyArray<{
+            index?: unknown
+            name?: unknown
+            values?: unknown
+          } | null>)
+        : []
+      for (const s of serIn) {
+        const si = Number(s?.index)
+        const orig = display.series[si]
+        if (!Number.isInteger(si) || !orig)
+          return fail(
+            'Edit chart',
+            `series index ${s?.index} is invalid (${display.series.length} series in total)`,
+          )
+        if (s?.name !== undefined) next.series[si]!.name = String(s.name)
+        if (s?.values !== undefined) {
+          const values: unknown[] | null = Array.isArray(s.values) ? s.values : null
+          if (!values || values.length !== orig.values.length) {
+            return fail(
+              'Edit chart',
+              `values of series ${si} must match the original series length (${orig.values.length})`,
+            )
+          }
+          for (let j = 0; j < values.length; j++) {
+            const v = values[j]
+            if (v == null) continue
+            const n = Number(v)
+            if (!Number.isFinite(n))
+              return fail('Edit chart', `value ${j} of series ${si} is not a number`)
+            if (isNative && orig.values[j] == null) {
+              return fail(
+                'Edit chart',
+                `data point ${j} of series ${si} is empty in the original chart; empty points of a native chart cannot be written`,
+              )
+            }
+            next.series[si]!.values[j] = n
+          }
+        }
+      }
+      // generated charts (genChart) update the spec in sync; the chart part is rebuilt from the new data on save
+      const gen = node.attrs.genChart as NewChart | null
+      const nextGen: NewChart | null = gen
+        ? {
+            ...gen,
+            title: next.title ?? gen.title,
+            categories: [...next.categories],
+            series: next.series.map((s) => ({ name: s.name ?? '', values: [...s.values] })),
+          }
+        : null
+      const { from } = blockRangePositions(editor, idx, idx)
+      editor.view.dispatch(
+        editor.state.tr.setNodeMarkup(from, undefined, {
+          ...node.attrs,
+          chartDisplay: next,
+          genChart: nextGen,
+        }),
+      )
+      return {
+        output: `Updated the data of chart "${next.title ?? ''}" (changes are written back to the chart on save).`,
+        mutated: true,
+        summary: `Edited chart data (block ${idx})`,
+      }
+    }
+
+    case 'read_revisions':
+      return {
+        output: buildRevisionsContext(editor, extras?.storyRevisions?.list()),
+        mutated: false,
+        summary: 'Read revisions',
+      }
+
+    case 'accept_changes':
+    case 'reject_changes': {
+      const mode = call.name === 'accept_changes' ? 'accept' : 'reject'
+      const summary = mode === 'accept' ? 'Accepted changes' : 'Rejected changes'
+      if (extras?.revisionsLocked)
+        return fail(
+          summary,
+          'document protection enforces tracked changes (or read-only editing): revisions cannot be accepted or rejected until the protection is removed',
+        )
+      const sel = validateSelector(call.input)
+      if ('error' in sel) return fail(summary, sel.error)
+      const r = applyRevisionSelection(editor, sel, mode, extras?.storyRevisions)
+      if ('error' in r) return fail(summary, r.error)
+      const left = listRevisionEntries(editor.state.doc, extras?.storyRevisions?.list())
+      const verb = mode === 'accept' ? 'Accepted' : 'Rejected'
+      return {
+        output: `${verb} ${r.entries.length} tracked change(s) (${r.entries.map((e) => e.id).join(', ')}). ${left.length ? `Still ${describePending(left)}.` : 'No tracked changes remain.'}`,
+        mutated: true,
+        summary,
+      }
+    }
+
+    case 'read_comments': {
+      if (!comments) return fail('Read comments', 'comments are not available here')
+      return {
+        output: buildCommentsContext(editor, comments.list(), true),
+        mutated: false,
+        summary: 'Read comments',
+      }
+    }
+
+    case 'reply_comment': {
+      if (!comments) return fail('Replied to comment', 'comments are not available here')
+      const parentId = String(call.input.parentId ?? '').trim()
+      const text = String(call.input.text ?? '').trim()
+      if (!parentId || !text) {
+        return fail('Replied to comment', 'parentId and text must not be empty')
+      }
+      const target = comments.list().find((c) => c.id === parentId)
+      if (!target) {
+        return fail(
+          'Replied to comment',
+          `no comment with id ${parentId}; call read_comments for the current ids`,
+        )
+      }
+      const rootId = target.parentId ?? target.id // replies always attach to the thread root
+      if (!comments.reply(rootId, text)) {
+        return fail(
+          'Replied to comment',
+          'the comment anchor no longer exists in the document; the reply was not added',
+        )
+      }
+      return {
+        output: `Replied to comment ${rootId}.`,
+        mutated: true, // the reply id joins the anchor marks, so the doc changed
+        summary: 'Replied to comment',
+      }
+    }
+
+    case 'resolve_comment': {
+      if (!comments) return fail('Resolved comment', 'comments are not available here')
+      const id = String(call.input.id ?? '').trim()
+      const target = comments.list().find((c) => c.id === id)
+      if (!target) {
+        return fail(
+          'Resolved comment',
+          `no comment with id ${id}; call read_comments for the current ids`,
+        )
+      }
+      const rootId = target.parentId ?? target.id
+      if (!comments.resolve(rootId)) {
+        return fail('Resolved comment', `comment ${rootId} could not be resolved`)
+      }
+      return {
+        output: `Comment ${rootId} marked as resolved.`,
+        mutated: false, // app state only; the document content is untouched
+        summary: 'Resolved comment',
+      }
+    }
+
+    case 'insert_footnote':
+    case 'insert_endnote': {
+      const kind: NoteKind = call.name === 'insert_footnote' ? 'footnote' : 'endnote'
+      const summary = kind === 'footnote' ? 'Inserted footnote' : 'Inserted endnote'
+      if (!notes) return fail(summary, 'footnotes and endnotes are not available here')
+      const text = String(call.input.text ?? '').trim()
+      if (!text) return fail(summary, 'text must not be empty')
+      const afterText =
+        call.input.afterText === undefined || call.input.afterText === null
+          ? undefined
+          : String(call.input.afterText)
+      if (afterText === '') return fail(summary, 'afterText must not be empty when given')
+      const where = noteInsertPos(editor.state.doc, Number(call.input.blockIndex), afterText)
+      if ('error' in where) return fail(summary, where.error)
+      const id = notes.add(kind, text)
+      insertNoteRef(editor, kind, id, where.pos)
+      return {
+        output: `Inserted ${kind} ${id} in block ${call.input.blockIndex}.`,
+        mutated: true,
+        summary,
+      }
+    }
+
+    case 'delete_note': {
+      const summary = 'Deleted note'
+      if (!notes) return fail(summary, 'footnotes and endnotes are not available here')
+      const kind = call.input.kind
+      if (kind !== 'footnote' && kind !== 'endnote')
+        return fail(summary, 'kind must be "footnote" or "endnote"')
+      const id = String(call.input.id ?? '').trim()
+      if (!notes.list(kind).some((n) => n.id === id))
+        return fail(summary, `no ${kind} with id ${id}; call read_notes for the current ids`)
+      const locked = notes.protectedMarkBlock?.(kind, id)
+      if (locked !== null && locked !== undefined) {
+        return fail(
+          summary,
+          `the reference mark of ${kind} ${id} sits in protected block ${locked} (a paragraph the editor cannot rewrite); the note was left in place`,
+        )
+      }
+      const removed = removeNoteRefs(editor, kind, id)
+      notes.remove(kind, id)
+      return {
+        output: `Deleted ${kind} ${id}${removed ? ' and its reference mark' : ' (it had no reference mark in the text)'}.`,
+        mutated: true,
+        summary,
+      }
+    }
+
+    case 'edit_note': {
+      const summary = 'Edited note'
+      if (!notes) return fail(summary, 'footnotes and endnotes are not available here')
+      const id = String(call.input.id ?? '').trim()
+      if (!id) return fail(summary, 'id must not be empty')
+      const kinds: NoteKind[] =
+        call.input.kind === undefined || call.input.kind === null
+          ? ['footnote', 'endnote']
+          : call.input.kind === 'footnote' || call.input.kind === 'endnote'
+            ? [call.input.kind]
+            : []
+      if (kinds.length === 0) return fail(summary, 'kind must be "footnote" or "endnote"')
+      const found = kinds
+        .map((kind) => ({ kind, note: notes.list(kind).find((n) => n.id === id) }))
+        .filter((hit): hit is { kind: NoteKind; note: NoteInfo } => hit.note !== undefined)
+      if (found.length === 0)
+        return fail(summary, `no note with id ${id}; call read_notes for the current ids`)
+      if (found.length > 1)
+        return fail(summary, `both a footnote and an endnote have id ${id}; pass kind`)
+      const { kind, note } = found[0]!
+      const find = typeof call.input.find === 'string' ? call.input.find : ''
+      if (!find) return fail(summary, 'find must not be empty')
+      const replace = call.input.replace == null ? '' : String(call.input.replace)
+      const edited = editNoteText(note, find, replace, call.input.matchCase !== false)
+      if (edited.count === 0)
+        return fail(
+          summary,
+          `${kind} ${id} does not contain "${clipExcerpt(find)}"; the note was left as is`,
+        )
+      notes.replace(kind, id, edited.note)
+      return {
+        output: `Edited ${kind} ${id}: ${edited.count} occurrence${edited.count === 1 ? '' : 's'} of "${clipExcerpt(find)}" replaced.`,
+        mutated: true,
+        summary,
+      }
+    }
+
+    case 'read_notes': {
+      const summary = 'Read notes'
+      if (!notes) return fail(summary, 'footnotes and endnotes are not available here')
+      return {
+        output: buildNotesContext(
+          editor.state.doc,
+          notes.list('footnote'),
+          notes.list('endnote'),
+          (kind, id) => notes.protectedMarkBlock?.(kind, id) ?? null,
+        ),
+        mutated: false,
+        summary,
+      }
+    }
+
+    case 'add_comment': {
+      if (!comments?.add) return fail('Added comment', 'comments are not available here')
+      const body = typeof call.input.comment === 'string' ? call.input.comment.trim() : ''
+      if (!body) return fail('Added comment', 'comment must not be empty')
+      const anchor = resolveCommentAnchor(editor, {
+        blockIndex: call.input.blockIndex,
+        text: call.input.text,
+        occurrence: call.input.occurrence,
+      })
+      if ('error' in anchor) return fail('Added comment', anchor.error)
+      const meta: CommentAuthorMeta = {}
+      if (typeof call.input.author === 'string' && call.input.author.trim()) {
+        meta.author = call.input.author.trim()
+      }
+      if (typeof call.input.initials === 'string' && call.input.initials.trim()) {
+        meta.initials = call.input.initials.trim()
+      }
+      const id = comments.add({ from: anchor.from, to: anchor.to }, body, meta)
+      if (!id) return fail('Added comment', 'the range holds no text to anchor a comment to')
+      return {
+        output: `Added comment ${id} on block ${call.input.blockIndex}, anchored to "${clipExcerpt(anchor.excerpt)}".`,
+        mutated: true,
+        summary: 'Added comment',
+      }
+    }
+
+    case 'delete_comment': {
+      if (!comments?.remove) return fail('Deleted comment', 'comments are not available here')
+      const id = String(call.input.id ?? '').trim()
+      const list = comments.list()
+      const target = list.find((c) => c.id === id)
+      if (!target) {
+        return fail(
+          'Deleted comment',
+          `no comment with id ${id}; call read_comments for the current ids`,
+        )
+      }
+      const replies = repliesOf(list, id)
+      if (replies.length > 0 && call.input.withReplies !== true) {
+        return fail(
+          'Deleted comment',
+          `comment ${id} has ${replies.length} repl${replies.length === 1 ? 'y' : 'ies'} (${replies.map((r) => r.id).join(', ')}); set withReplies: true to delete the whole thread`,
+        )
+      }
+      if (!comments.remove(id)) return fail('Deleted comment', `comment ${id} could not be deleted`)
+      const gone = [id, ...replies.map((r) => r.id)]
+      return {
+        output: `Deleted comment${gone.length > 1 ? 's' : ''} ${gone.join(', ')}.`,
+        mutated: true,
+        summary: 'Deleted comment',
+      }
+    }
+
+    case 'set_header_footer': {
+      const kind = String(call.input.kind ?? '')
+      const summaryOf = () => (kind === 'footer' ? 'Updated footer' : 'Updated header')
+      if (!hf) return fail(summaryOf(), 'header/footer editing is not available here')
+      if (kind !== 'header' && kind !== 'footer') {
+        return fail(summaryOf(), 'kind must be "header" or "footer"')
+      }
+      const view = call.input.view === undefined ? 'default' : String(call.input.view)
+      if (view !== 'default' && view !== 'first' && view !== 'even') {
+        return fail(summaryOf(), 'view must be "default", "first" or "even"')
+      }
+      if (typeof call.input.text !== 'string') return fail(summaryOf(), 'text must be a string')
+      // a doubly escaped newline arrives as the two characters backslash-n; a footer must not show it literally
+      const text = call.input.text.includes('\n')
+        ? call.input.text
+        : call.input.text.replace(/\\n/g, '\n')
+      if (text.length > 2000) {
+        return fail(summaryOf(), 'text is too long for a header/footer (2000 characters max)')
+      }
+      const error = hf.set(kind, view, text)
+      if (error) return fail(summaryOf(), error)
+      return {
+        output: `Updated the ${kind}${view !== 'default' ? ` (${view}-page variant)` : ''}.`,
+        mutated: false, // app state only, saved with the document; not part of the PM doc
+        summary: summaryOf(),
+      }
+    }
+
+    case 'set_page_setup': {
+      const summary = 'Updated page setup'
+      if (!pageSetup) return fail(summary, 'page setup is not available here')
+      const sections = pageSetup.list()
+      if (sections.length === 0) return fail(summary, 'the document has no sections yet')
+      const { section, blockIndex, ...fields } = call.input
+      let targets: number[]
+      if (section !== undefined && section !== null) {
+        if (!Number.isInteger(section) || Number(section) < 0 || Number(section) >= sections.length)
+          return fail(summary, `section must be 0-${sections.length - 1}`)
+        targets = [Number(section)]
+      } else if (blockIndex !== undefined && blockIndex !== null) {
+        if (
+          !Number.isInteger(blockIndex) ||
+          Number(blockIndex) < 0 ||
+          Number(blockIndex) >= editor.state.doc.childCount
+        )
+          return fail(summary, rangeError(editor))
+        targets = [sectionIndexOfBlock(sections, Number(blockIndex))]
+      } else {
+        targets = sections.map((s) => s.index)
+      }
+      const lines: string[] = []
+      for (const index of targets) {
+        const current = pageSetup.current(index)
+        if (!current) return fail(summary, `section ${index} is not available`)
+        const resolved = resolvePageSetup(fields, current)
+        if ('error' in resolved) return fail(summary, resolved.error)
+        const error = pageSetup.set(index, resolved)
+        if (error) return fail(summary, error)
+      }
+      for (const s of pageSetup.list()) {
+        if (targets.includes(s.index))
+          lines.push(
+            `section ${s.index} (blocks ${s.firstBlock}-${s.lastBlock}): ${sectionLine(s)}`,
+          )
+      }
+      return {
+        output: `Page setup updated.\n${lines.join('\n')}`,
+        mutated: false, // section settings live beside the document and are written on save
+        summary,
+      }
+    }
+
+    case 'insert_section_break': {
+      const summary = 'Inserted section break'
+      if (!pageSetup) return fail(summary, 'section breaks are not available here')
+      const after = call.input.afterBlockIndex
+      const count = editor.state.doc.childCount
+      if (!Number.isInteger(after) || Number(after) < -1 || Number(after) >= count)
+        return fail(summary, rangeError(editor))
+      const type = call.input.type === undefined ? 'nextPage' : call.input.type
+      if (!SECTION_BREAK_TYPES.includes(type as SectionBreakType))
+        return fail(summary, `type must be one of ${SECTION_BREAK_TYPES.join(', ')}`)
+      const error = pageSetup.insertBreak(type as SectionBreakType, Number(after))
+      if (error) return fail(summary, error)
+      return {
+        output: `Inserted a ${type} section break after block ${after}; the break is block ${Number(after) + 1} and later indexes shifted by one. Sections now:\n${pageSetup
+          .list()
+          .map(
+            (s) =>
+              `- section ${s.index} (blocks ${s.firstBlock}-${s.lastBlock}): ${sectionLine(s)}`,
+          )
+          .join('\n')}`,
+        mutated: true,
+        summary,
+      }
+    }
+
+    case 'list_styles': {
+      const summary = 'List styles'
+      if (!extras?.styles) return fail(summary, 'the style catalog is not available here')
+      return { output: describeStyles(extras.styles.list()), mutated: false, summary }
+    }
+
+    case 'define_style': {
+      const summary = 'Define style'
+      if (!extras?.styles) return fail(summary, 'style definitions are not available here')
+      const resolved = resolveStyleDefinition(call.input, extras.styles.list())
+      if ('error' in resolved) return fail(summary, resolved.error)
+      const error = extras.styles.upsert(resolved.value.upsert)
+      if (error) return fail(summary, error)
+      const { styleId } = resolved.value.upsert
+      return {
+        output: `${resolved.value.existing ? 'Updated' : 'Created'} style ${styleId}; apply it with the applyStyle op { op: "applyStyle", target, styleId: "${styleId}" }.`,
+        mutated: false, // styles.xml is written on save; the PM doc is untouched
+        summary,
+      }
+    }
+
+    case 'set_watermark': {
+      const summary = 'Set watermark'
+      if (!extras?.watermark) return fail(summary, 'the watermark is not available here')
+      const resolved = resolveWatermark(call.input)
+      if ('error' in resolved) return fail(summary, resolved.error)
+      const error = extras.watermark.set(resolved.spec)
+      if (error) return fail(summary, error)
+      return {
+        output: resolved.spec ? `Watermark set to "${resolved.spec.text}".` : 'Watermark removed.',
+        mutated: false, // header part state, written on save
+        summary,
+      }
+    }
+
+    case 'insert_text_box': {
+      const summary = 'Insert text box'
+      const at = insertPosition(editor, call.input.afterBlockIndex)
+      if ('error' in at) return fail(summary, at.error)
+      const built = textBoxNode(call.input)
+      if ('error' in built) return fail(summary, built.error)
+      editor.chain().insertContentAt(at.pos, built.node).run()
+      return {
+        output: `Inserted a ${built.widthPx}x${built.heightPx}px text box after block ${at.after} (it is block ${at.after + 1}; later indexes shifted by one).`,
+        mutated: true,
+        summary,
+      }
+    }
+
+    case 'apply_ops': {
+      const dryRun = call.input.dryRun === true
+      const outcome = executeOps(editor, call.input.ops, {
+        numIds,
+        track,
+        selection: scope,
+        dryRun,
+        styles: extras?.styles,
+      })
+      if (!outcome.ok)
+        return fail('Apply formatting commands', outcome.error ?? 'op execution failed')
+      if (dryRun) {
+        return {
+          output: `Dry run: ${outcome.plan?.length ?? 0} op(s) valid, nothing applied.\n${(outcome.plan ?? []).join('\n')}`,
+          mutated: false,
+          summary: 'Apply formatting commands',
+        }
+      }
+      const changed = outcome.results.reduce((sum, r) => sum + r.changed, 0)
+      const skippedDeleted = outcome.results.reduce((sum, r) => sum + (r.skippedDeleted ?? 0), 0)
+      // explicit model-facing note so it stops retrying deletions of already-deleted text
+      const deletedNote =
+        skippedDeleted > 0
+          ? `\nNote: ${skippedDeleted} matched target(s) were skipped because that text is a pending tracked deletion (already struck through). It is not current content — do not try to delete or replace it again; the user accepts/rejects revisions in the Review tab.`
+          : ''
+      return {
+        output: outcome.summary + deletedNote,
+        mutated: changed > 0,
+        summary: outcome.summary,
+      }
+    }
+
+    default:
+      return fail(call.name, `unknown tool: ${call.name}`)
+  }
+}
+
+/** top-level index of the block containing the caret (doc end as fallback);
+ *  a frozen scope wins over the live caret — it is what the prompt described */
+function getCursorBlockIndex(editor: Editor, scope?: SelectionScope | null): number {
+  if (scope) return Math.min(Math.max(scope.endIndex, 0), editor.state.doc.childCount - 1)
+  const { from } = editor.state.selection
+  let result = editor.state.doc.childCount - 1
+  let index = 0
+  editor.state.doc.forEach((node, offset) => {
+    if (from >= offset && from <= offset + node.nodeSize) result = index
+    index++
+  })
+  return result
+}

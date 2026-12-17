@@ -32,7 +32,7 @@ Chaque éditeur a ses propres combinaisons de touches, et seules quelques-unes f
 
 ## Word
 
-Word possède une barre de menus complète : les combinaisons de fichier et de mise en forme ci-dessous fonctionnent dès qu’un onglet Word a le focus, quel que soit le document ouvert. Les combinaisons d’édition exigent un document chargé et modifiable, avec le curseur placé dans le texte ; elles ne se déclenchent pas pendant que vous tapez dans la zone de recherche, dans l’invite IA ou dans tout autre champ.
+Word possède une barre de menus complète : les combinaisons de fichier et de mise en forme ci-dessous fonctionnent dès qu’un onglet Word a le focus, quel que soit le document ouvert. Les combinaisons d’édition exigent un document chargé et modifiable, avec le curseur placé dans le texte ; elles ne se déclenchent pas pendant que vous tapez dans la zone de recherche ou dans tout autre champ.
 
 ### Fichier
 
@@ -227,13 +227,10 @@ Insérer une note de fin est une véritable divergence entre les deux plateforme
 | ------------------------------------------------ | ---------- | --------------- |
 | Suivre les modifications                         | ⇧⌘E        | Ctrl+Shift+E    |
 | Nombre de mots                                   | —          | Ctrl+Shift+G    |
-| Relecture                                        | —          | F7              |
 | Mettre à jour le champ                           | F9 / ⌥⇧⌘U  | F9              |
 | Afficher/masquer les codes de champ              | ⌥F9        | Alt+F9          |
-| Dictionnaire des synonymes                       | ⌃⌥⌘R / ⇧F7 | —               |
-| Grammaire et orthographe                         | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Orthographe                                      | ⌥⌘L / F7   | F7              |
 | Faute d’orthographe suivante                     | ⌥F7        | —               |
-| Traduire                                         | ⌃⌥⌘T       | —               |
 | Afficher ou masquer le code du champ sélectionné | ⇧F9        | —               |
 | Verrouiller les champs                           | ⌘F11 / ⌘3  | —               |
 | Déverrouiller les champs                         | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Insérer une note de fin est une véritable divergence entre les deux plateforme
 | Modifier la liste de destinataires               | ⌃⇧E        | —               |
 | Terminer et fusionner                            | ⌃⇧N        | —               |
 
-F7 ouvre Grammaire et orthographe sur Mac, comme dans Word, et lance la relecture IA sous Windows et Linux ; F9 met à jour les champs. Dès qu’une restriction d’édition active le suivi des modifications, celui-ci ne peut plus être désactivé.
+F7 ouvre Orthographe, comme dans Word ; F9 met à jour les champs. Dès qu’une restriction d’édition active le suivi des modifications, celui-ci ne peut plus être désactivé.
 
 ### Affichage
 
@@ -419,16 +416,15 @@ GenOffice Slides est un éditeur de présentations de style PowerPoint. La plupa
 
 ### Édition
 
-| Action                                                         | macOS  | Windows / Linux |
-| -------------------------------------------------------------- | ------ | --------------- |
-| Nouvelle diapositive                                           | ⇧⌘N    | Ctrl+M          |
-| Rechercher (pas pendant l’édition de texte dans une forme)     | ⌘F     | Ctrl+F          |
-| Annoter la sélection avec l’IA (avec des formes sélectionnées) | ⌘K     | Ctrl+K          |
-| Zoom avant                                                     | ⌘=     | Ctrl+=          |
-| Zoom arrière                                                   | ⌘-     | Ctrl+-          |
-| Taille réelle (100 %)                                          | ⌘0     | Ctrl+0          |
-| Tout sélectionner                                              | ⌘A     | Ctrl+A          |
-| Faire défiler la sélection de forme vers l’avant / l’arrière   | ⇥ / ⇧⇥ | Tab / Shift+Tab |
+| Action                                                       | macOS  | Windows / Linux |
+| ------------------------------------------------------------ | ------ | --------------- |
+| Nouvelle diapositive                                         | ⇧⌘N    | Ctrl+M          |
+| Rechercher (pas pendant l’édition de texte dans une forme)   | ⌘F     | Ctrl+F          |
+| Zoom avant                                                   | ⌘=     | Ctrl+=          |
+| Zoom arrière                                                 | ⌘-     | Ctrl+-          |
+| Taille réelle (100 %)                                        | ⌘0     | Ctrl+0          |
+| Tout sélectionner                                            | ⌘A     | Ctrl+A          |
+| Faire défiler la sélection de forme vers l’avant / l’arrière | ⇥ / ⇧⇥ | Tab / Shift+Tab |
 
 La nouvelle diapositive est l’autre divergence entre plateformes. Chaque plateforme a sa propre touche et l’autre ne fait rien : `⇧⌘N` sur macOS, Ctrl+M sous Windows et Linux. `⌘M` ne peut pas faire le travail sur macOS, car c’est la touche système Réduire.
 
@@ -591,7 +587,7 @@ Actif uniquement lorsqu’une annotation, un tampon, une occultation ou une imag
 | Annuler l’état le plus au premier plan | Escape | Escape          |
 | Confirmer la boîte de dialogue ouverte | Enter  | Enter           |
 
-Échap remonte une couche à la fois — d’abord une boîte de dialogue ouverte, puis le menu contextuel IA, un brouillon de texte, le panneau de recherche et enfin la sélection elle-même. Avec le curseur dans la zone de recherche, Enter et `⇧Enter` passent à la correspondance suivante et à la précédente, et Échap ferme le panneau ; avec le curseur dans une nouvelle note de texte, `⌘⏎` la valide.
+Échap remonte une couche à la fois — d’abord une boîte de dialogue ouverte, puis un brouillon de texte, le panneau de recherche et enfin la sélection elle-même. Avec le curseur dans la zone de recherche, Enter et `⇧Enter` passent à la correspondance suivante et à la précédente, et Échap ferme le panneau ; avec le curseur dans une nouvelle note de texte, `⌘⏎` la valide.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ Dans l’éditeur de code ou dans un champ de formulaire, ce sont les touches d�
 
 | Action                                           | macOS      | Windows / Linux    |
 | ------------------------------------------------ | ---------- | ------------------ |
-| Demander à l’IA à propos de l’élément            | ⌘K         | Ctrl+K             |
 | Supprimer l’élément                              | ⌫ / Delete | Backspace / Delete |
 | Frère précédent                                  | ↑          | ArrowUp            |
 | Frère suivant                                    | ↓          | ArrowDown          |

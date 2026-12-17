@@ -43,8 +43,6 @@ test('line jumps are set once for the board, a line can keep out of them, and th
     const board = await waitForPageWithUrl(launched.app, '://whiteboard/')
     // the AI panel floats over the left of the board in a small window (CI's screen is
     // 640 by 480), where it would take the click meant for a line
-    const ai = board.locator('button[aria-label="Genspark AI"][aria-pressed="true"]')
-    if (await ai.count()) await ai.click()
     const hops = board.locator('[data-shape] path')
     const toggle = board.locator('.view-tools button[aria-label="Show line jumps"]')
     // a board without line jumps: every crossing is flat

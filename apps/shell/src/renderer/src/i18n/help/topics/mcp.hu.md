@@ -4,11 +4,11 @@ A GenOffice támogatja a Model Context Protocolt, így egy kódoló ügynök a d
 
 ## Regisztrálás az alkalmazásból
 
-Ezt a **Beállítások ▸ Integrációk** panelen teheted meg. A panelnek két fele van, és használhatod mindkettőt, vagy csak az egyiket.
+Ezt a **Beállítások ▸ Integrációk** panelen teheted meg. A panel megjeleníti a helyi CLI-indító állapotát és mindkét MCP-kapcsolódási módot.
 
-**A képesség.** Soronként egy kódoló ügynök, amelyet a program a gépen talált — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, mindegyiknél ott a **Telepítés**, a **Frissítés** és az **Eltávolítás** gomb, továbbá a **Telepítés másik mappába…**, a **Képesség letöltése (zip)** és az **Elérési út másolása**. Ha az asszisztensed nincs a listán, add meg a GenOffice-nak azt a mappát, amelyből az asszisztens a `SKILL.md` fájlt olvassa, vagy mentsd el a zip-fájlt, és az asszisztens telepítse. A képesség és az MCP egymás mellett is használható: az asszisztens az egyiket választja, és mindkettő pontosan ugyanazt tudja.
+**Parancssor.** Minden indítás elmenti az indító elérési útját a `~/.genoffice/launcher` fájlba, a panel pedig megmutatja azt az egysoros parancsot, amellyel szükség esetén felveheted a `genoffice` parancsot a terminálod PATH-jára.
 
-**MCP.** Két mód közül választhatsz: **Az asszisztens indítja (ajánlott)**, ilyenkor a megjelenő konfigurációt felveszed a kliensedbe, és az asszisztens maga indítja el a kiszolgálót; vagy a **Helyi HTTP-kiszolgáló**, amelyet az alkalmazás futtat helyetted. Mindkét esetben az asszisztens a GenOffice-szal fog beszélni, és neked sosem kell parancsot begépelned.
+**MCP.** Két mód közül választhatsz: **Az asszisztens indítja (ajánlott)**, ilyenkor a megjelenő konfigurációt felveszed a kliensedbe, és az asszisztens maga indítja el a kiszolgálót; vagy a **Helyi HTTP-kiszolgáló**, amelyet az alkalmazás futtat helyetted. Mindkét esetben a kliens úgy kommunikál a GenOffice-szal, hogy nem kell kézzel CLI-parancsokat gépelned.
 
 **Próbáld ki.** Nyiss új csevegést az asszisztensedben, és kérj valamit köznyelven, például:
 
@@ -58,7 +58,6 @@ Minden parancs egy eszköz. A legfontosabbak:
 - **`render`** — oldalanként egy PNG, az alkalmazás megjelenítője szerinti elrendezésben, így az ügynök meg tudja nézni a diát ahelyett, hogy találgatna.
 - **`pdf`** — egy PDF szövegrétege, oldalanként, az alkalmazás elindítása nélkül.
 - **`info`** — metaadatok és szerkezeti összefoglaló; ismeretlen fájlnál ez általában a legolcsóbb első hívás.
-- **`search`, `image`, `media`** — az alkalmazásban beállított szolgáltatók, így az ügynöknek nincs szüksége saját kulcsokra.
 - **`merge`** — `{{key}}` sablon kitöltése.
 
 ## Sémák és kisebb tokenkeret
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Miért a képesség
+## Op-referencia és tervezési útmutatók
 
-Az az ügynök, amely nem ismeri az op-szókincset, találgatni fog. A képesség tartalmazza a referenciát és a tervezési útmutatókat — ugyanazt az anyagot, amelyet a `genoffice guide` kiír —, így az asszisztens olyan opokat ír, amelyek specifikációját ténylegesen elolvasta. Telepítsd a fent említett panelről, vagy terminálból a `genoffice skill` paranccsal.
+Az az ügynök, amely nem ismeri az op-szókincset, találgatni fog. A GenOffice az op-referenciát és a diatervezési útmutatókat közvetlenül a `guide` eszközön és a `genoffice://guide/*` MCP-erőforrásokon keresztül teszi elérhetővé — ugyanazt az anyagot, amelyet a `genoffice guide` is kiír —, így a kliens pontosan azoknak a sémáknak megfelelő opokat ír, amelyek alapján a végrehajtó ellenőriz.
 
 ## Mihez fér hozzá az alkalmazásban
 
@@ -82,7 +81,7 @@ A kiszolgáló nem korlátozódik a lemezen lévő fájlokra. Amíg a GenOffice 
 - **`open_documents`** kilistázza az összes megnyitott dokumentumot — azonosító, típus, útvonal, valamint hogy van-e mentetlen módosítása —, majd beolvassa az egyik élő tartalmát, a helyén elmenti, vagy bezárja; bezárás előtt ment, hacsak nem kéred az elvetést.
 - **A tartalomeszközök** ezt az azonosítót (vagy útvonalat) kapják `document` argumentumként, így a módosítás abba a lapba kerül, amelyet már megnyitottál, és az ablak átvált rá.
 
-Két dolog elérhetetlen marad: nincs AI-panel, és az alkalmazáson belüli frissítési ablak sem érvényes.
+Egy dolog elérhetetlen marad: az alkalmazáson belüli frissítési ablak nem érvényes.
 
 ## A Helyi HTTP-kiszolgáló szakasz
 

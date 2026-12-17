@@ -153,11 +153,48 @@ export function isHttpUrl(value: unknown): value is string {
   return typeof value === 'string' && /^https?:\/\//i.test(value)
 }
 
-/** Cloud instance-metadata endpoints: the one address range a server fetching on a client's behalf must never reach. BlockList canonicalises, so IPv4-mapped and expanded IPv6 spellings match too. */
+/**
+ * Non-public address ranges, matching packages/electron-utils/src/safe-remote-url.ts.
+ * BlockList canonicalises, so IPv4-mapped and expanded IPv6 spellings match too.
+ */
 const BLOCKED = new BlockList()
+BLOCKED.addSubnet('0.0.0.0', 8, 'ipv4')
+BLOCKED.addSubnet('10.0.0.0', 8, 'ipv4')
+BLOCKED.addSubnet('100.64.0.0', 10, 'ipv4')
+BLOCKED.addSubnet('127.0.0.0', 8, 'ipv4')
 BLOCKED.addSubnet('169.254.0.0', 16, 'ipv4')
+BLOCKED.addSubnet('172.16.0.0', 12, 'ipv4')
+BLOCKED.addSubnet('192.0.0.0', 24, 'ipv4')
+BLOCKED.addSubnet('192.168.0.0', 16, 'ipv4')
+BLOCKED.addSubnet('198.18.0.0', 15, 'ipv4')
+BLOCKED.addSubnet('224.0.0.0', 4, 'ipv4')
+BLOCKED.addSubnet('240.0.0.0', 4, 'ipv4')
+BLOCKED.addAddress('::', 'ipv6')
+BLOCKED.addAddress('::1', 'ipv6')
+BLOCKED.addSubnet('::', 96, 'ipv6')
+BLOCKED.addSubnet('64:ff9b::', 96, 'ipv6')
+BLOCKED.addSubnet('fc00::', 7, 'ipv6')
 BLOCKED.addSubnet('fe80::', 10, 'ipv6')
+BLOCKED.addSubnet('ff00::', 8, 'ipv6')
 BLOCKED.addAddress('fd00:ec2::254', 'ipv6')
+
+/**
+ * Cloud instance-metadata endpoints stay off-limits even when the operator
+ * opens local URLs for development.
+ */
+const METADATA = new BlockList()
+METADATA.addSubnet('169.254.0.0', 16, 'ipv4')
+METADATA.addSubnet('fe80::', 10, 'ipv6')
+METADATA.addAddress('fd00:ec2::254', 'ipv6')
+
+/** Hostname suffixes that never denote a public host. */
+const LOCAL_HOST_SUFFIXES = ['.localhost', '.local', '.internal'] as const
+
+const normalizeHost = (hostname: string): string =>
+  hostname
+    .replace(/^\[|\]$/g, '')
+    .toLowerCase()
+    .replace(/\.+$/, '')
 
 interface Pinned {
   address: string
@@ -169,15 +206,24 @@ async function pinnedAddresses(url: URL): Promise<Pinned[]> {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new Error(`only http(s) URLs can be fetched: ${url.href}`)
   }
-  const host = url.hostname.replace(/^\[|\]$/g, '')
+  const allowLocal = process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS === '1'
+  const host = normalizeHost(url.hostname)
   if (host === 'metadata.google.internal') throw new Error(`refusing to fetch ${url.href}`)
   const literal = isIP(host)
+  if (
+    literal === 0 &&
+    !allowLocal &&
+    (host === 'localhost' || LOCAL_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)))
+  ) {
+    throw new Error(`refusing to fetch ${url.href}`)
+  }
   const found = literal
     ? [{ address: host, family: literal }]
     : await lookup(host, { all: true, verbatim: true })
   if (found.length === 0) throw new Error(`cannot resolve ${host}`)
+  const blocked = allowLocal ? METADATA : BLOCKED
   for (const a of found) {
-    if (BLOCKED.check(a.address, a.family === 6 ? 'ipv6' : 'ipv4')) {
+    if (blocked.check(a.address, a.family === 6 ? 'ipv6' : 'ipv4')) {
       throw new Error(`refusing to fetch ${url.href}`)
     }
   }

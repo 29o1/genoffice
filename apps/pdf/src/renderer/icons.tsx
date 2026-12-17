@@ -303,13 +303,6 @@ export const IconHand = () => (
     <path d="M8.5 12.5 V6.2 a1.3 1.3 0 0 1 2.6 0 V11 M11.1 10.5 V5 a1.3 1.3 0 0 1 2.6 0 V11 M13.7 10.8 V6.2 a1.3 1.3 0 0 1 2.6 0 V12 M16.3 11.5 V8.6 a1.3 1.3 0 0 1 2.6 0 V14.5 a5.5 5.5 0 0 1-5.5 5.5 h-1.2 a5 5 0 0 1-4.1-2.1 L5.4 14 a1.3 1.3 0 0 1 2.1-1.5 l1 1.3" />
   </Icon>
 )
-/** "Select region for AI" (genoffice#3161): a dashed region with a spark in its corner */
-export const IconAiRegion = () => (
-  <Icon>
-    <path d="M 5.25 8.4 V 6.15 a 0.9 0.9 0 0 1 0.9 -0.9 H 8.4 M 11.1 5.25 h 1.8 M 15.6 5.25 h 2.25 a 0.9 0.9 0 0 1 0.9 0.9 V 8.4 M 18.75 11.1 v 1.8 M 5.25 11.1 v 1.8 M 5.25 15.6 v 2.25 a 0.9 0.9 0 0 0 0.9 0.9 H 8.4 M 11.1 18.75 h 1.8" />
-    <path d="M 16.95 14.25 l 0.72 1.53 l 1.53 0.72 l -1.53 0.72 l -0.72 1.53 l -0.72 -1.53 l -1.53 -0.72 l 1.53 -0.72 Z" />
-  </Icon>
-)
 export const IconLineWidth = () => (
   <Icon>
     <path d="M5 6.5 H19" strokeWidth="1" />
@@ -609,48 +602,6 @@ export const IconOpacity = () => (
     <path d="M12 3.5 C12 3.5 5.5 10 5.5 14.5 A6.5 6.5 0 0 0 18.5 14.5 C18.5 10 12 3.5 12 3.5 Z" />
     <path d="M12 18.2 A3.7 3.7 0 0 1 8.3 14.5" />
   </Icon>
-)
-
-/** One-click AI feature glyphs (same 24-canvas/1.5-stroke artwork as the docs ribbon) */
-export const IconAiSummarize = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-  >
-    <path d="M13.875 21H12H6.5C5.39543 21 4.5 20.1046 4.5 19V5C4.5 3.89543 5.39543 3 6.5 3H17.5C18.6046 3 19.5 3.89543 19.5 5V9V12V13" />
-    <path d="M8.00001 7H16" />
-    <path d="M8.00007 10.2032H14.0001" />
-    <path d="M8.00007 13.4062H12.0001" />
-    <path
-      d="M17 14L17.2579 14.697C17.5961 15.611 17.7652 16.068 18.0986 16.4014C18.432 16.7348 18.889 16.9039 19.803 17.2421L20.5 17.5L19.803 17.7579C18.889 18.0961 18.432 18.2652 18.0986 18.5986C17.7652 18.932 17.5961 19.389 17.2579 20.303L17 21L16.7421 20.303C16.4039 19.389 16.2348 18.932 15.9014 18.5986C15.568 18.2652 15.111 18.0961 14.197 17.7579L13.5 17.5L14.197 17.2421C15.111 16.9039 15.568 16.7348 15.9014 16.4014C16.2348 16.068 16.4039 15.611 16.7421 14.697L17 14Z"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
-export const IconAiKeyPoints = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden
-  >
-    <path d="M4 5H20" />
-    <path d="M4 9H16" />
-    <path d="M4 13H11" />
-    <path d="M4 17H10" />
-    <path
-      d="M17 14L17.2579 14.697C17.5961 15.611 17.7652 16.068 18.0986 16.4014C18.432 16.7348 18.889 16.9039 19.803 17.2421L20.5 17.5L19.803 17.7579C18.889 18.0961 18.432 18.2652 18.0986 18.5986C17.7652 18.932 17.5961 19.389 17.2579 20.303L17 21L16.7421 20.303C16.4039 19.389 16.2348 18.932 15.9014 18.5986C15.568 18.2652 15.111 18.0961 14.197 17.7579L13.5 17.5L14.197 17.2421C15.111 16.9039 15.568 16.7348 15.9014 16.4014C16.2348 16.068 16.4039 15.611 16.7421 14.697L17 14Z"
-      strokeLinejoin="round"
-    />
-  </svg>
 )
 
 export function IconComments({ size = 16 }: { size?: number }): ReactElement {

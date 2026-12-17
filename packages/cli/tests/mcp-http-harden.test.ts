@@ -3,13 +3,21 @@ import { createServer, type Server } from 'node:http'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { defaultRegistry } from '../src/cli'
 import { fetchToFile } from '../src/mcp/files'
 import { startHttp, type HttpHandle } from '../src/mcp/http'
 import { tempDir } from './helpers'
 
 const TOKEN = 'harden-token'
+const savedAllowLocal = process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS
+
+function restoreAllowLocalEnv(): void {
+  if (savedAllowLocal === undefined) delete process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS
+  else process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS = savedAllowLocal
+}
+
+afterEach(restoreAllowLocalEnv)
 
 describe('mcp http hardening', () => {
   let handle: HttpHandle
@@ -153,6 +161,7 @@ describe('mcp http hardening', () => {
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
     const port = (server.address() as { port: number }).port
     try {
+      process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS = '1'
       const dir = tempDir()
       const fromHeader = await fetchToFile(`http://127.0.0.1:${port}/redirect-bad-name`, dir)
       // '_ZZ' has no extension, so the text/plain content type contributes '.txt'
@@ -172,6 +181,7 @@ describe('mcp http hardening', () => {
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
     const port = (server.address() as { port: number }).port
     try {
+      process.env.GENOFFICE_MCP_ALLOW_LOCAL_URLS = '1'
       await expect(fetchToFile(`http://127.0.0.1:${port}/start`, tempDir())).rejects.toThrow(
         'only http(s)',
       )

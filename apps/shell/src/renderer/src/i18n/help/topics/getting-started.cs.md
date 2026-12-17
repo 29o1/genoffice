@@ -17,7 +17,7 @@ Okno má tři části:
 
 Kterýkoli z těchto způsobů:
 
-- Klikněte na kartu rychlého vytvoření v části [Rychlý start](help://getting-started) na **domovské stránce** (AI Docs, AI Sheets, AI Slides, ...).
+- Klikněte na kartu rychlého vytvoření v části [Rychlý start](help://getting-started) na **domovské stránce** (Docs, Sheets, Slides, ...).
 - Nabídka **Soubor ▸ Nový**: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML nebo PDF.
 - Přetáhněte soubor do okna, nebo na něj v Průzkumníku dvakrát klikněte (pokud je GenOffice výchozí aplikací).
 
@@ -88,5 +88,4 @@ Tím pádem zůstává ⌥⌘D volný, aby ho GenOffice na macOS mohla použít,
 
 - Kde jsou soubory: [Obrazovka domovské stránky](help://home-screen).
 - Správa mnoha otevřených souborů: [Karty a správa oken](help://tabs-and-windows).
-- Nechat práci udělat AI: [Panel AI asistenta](help://ai-panel).
 - Jazyk, motiv, výchozí aplikace: [Nastavení, jazyk, motiv a integrace MCP](help://settings-integrations).

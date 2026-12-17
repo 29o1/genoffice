@@ -1,13 +1,13 @@
 # The Markdown editor
 
-The Markdown editor opens .md / .markdown — and .txt / .json, straight into source view — with a source + rendered-preview experience.
+The Markdown editor opens .md / .markdown — and .txt / .json, straight into source view — with **Rich**, **Split**, and **Read** views.
 
 - **Open**: from Home or File ▸ Open; the CLI works too.
-- **Edit**: plain-text editing; GFM extensions (tables, task lists, strikethrough, autolinks) render in the preview.
-- **Preview**: live; relative assets like images resolve next to the document.
+- **Edit**: rich WYSIWYG editing or live split view with raw Markdown; GFM extensions (tables, task lists, strikethrough, autolinks) render inline.
+- **Rich blocks**: Shiki syntax highlighting for fenced code blocks, GitHub Alerts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), KaTeX math formulas, Mermaid diagrams, and `[[wikilinks]]` to sibling files.
 - **Saving**: byte-faithful — BOM, CRLF and the presence of a trailing newline are preserved; an unmodified save does not rewrite the file.
-- **Find & replace**: ctrl+F searches the source; Replace All writes back.
-- **AI**: preset buttons let the assistant rewrite, extend or translate the document. A selection can be hidden from the AI (see the AI panel chapter).
+- **Find & replace**: ctrl+F searches the document; Replace All writes back.
+- **View modes**: switch between **Rich** (`⌥⌘1` / `Ctrl+Alt+1`), **Split** (`⌥⌘2` / `Ctrl+Alt+2`), and **Read** (`⌥⌘3` / `Ctrl+Alt+3`), or open raw **Source** view (`⌘E` / `Ctrl+E`).
 
 ## The toolbar
 
@@ -16,7 +16,7 @@ One row of buttons above the editor (hover for tooltips):
 ![The Markdown toolbar](img/md-toolbar.png)
 
 - **File & history**: Save, Save As, Undo, Redo, Find; the **AutoSave** toggle on the right writes changes to disk on a timer.
-- **AI button**: opens the AI panel; next to it are the rewrite / extend / translate presets.
+- **View modes**: switch between **Rich**, **Split**, and **Read** views, or toggle raw **Source** view.
 - **Paragraph style** (dropdown): switch between body text and heading levels.
 - **Inline formatting**: **bold**, _italic_, ~~strikethrough~~, `inline code`, link.
 - **Lists**: bullet, numbered, task list.

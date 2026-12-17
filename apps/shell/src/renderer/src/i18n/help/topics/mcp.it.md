@@ -4,11 +4,11 @@ GenOffice parla il Model Context Protocol, così un agente di programmazione pu�
 
 ## Registrarlo dall'app
 
-È in **Impostazioni ▸ Integrazioni** che si fa questa cosa. Il pannello ha due metà, e puoi usare una sola o entrambe.
+È in **Impostazioni ▸ Integrazioni** che si fa questa cosa. Il pannello mostra lo stato del launcher CLI locale ed entrambi i percorsi di connessione MCP.
 
-**La skill.** Una riga per ogni agente di programmazione trovato su questa macchina — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, ognuna con **Installa**, **Aggiorna** e **Disinstalla**, più **Installa in un'altra cartella…**, **Scarica skill (zip)** e **Copia percorso**. Se il tuo assistente non è in elenco, indica a GenOffice una cartella da cui legge `SKILL.md`, oppure salva lo zip e lascia che lo installi l'assistente. Skill e MCP possono stare fianco a fianco: l'assistente sceglie uno dei due, e fanno esattamente le stesse cose.
+**Riga di comando.** Ogni avvio scrive la posizione del launcher in `~/.genoffice/launcher`, e il pannello mostra il comando su una riga per aggiungere `genoffice` al PATH del terminale se necessario.
 
-**MCP.** Sono offerti due percorsi: **Avviato dall'assistente (consigliato)**, dove aggiungi la configurazione mostrata al tuo client e l'assistente avvia da solo il server, e il **Server HTTP locale**, che l'app esegue al posto tuo. In entrambi i casi l'assistente finisce per parlare con GenOffice e tu non digiti mai un comando.
+**MCP.** Sono offerti due percorsi: **Avviato dall'assistente (consigliato)**, dove aggiungi la configurazione mostrata al tuo client e l'assistente avvia da solo il server, e il **Server HTTP locale**, che l'app esegue al posto tuo. In entrambi i casi il client finisce per parlare con GenOffice senza digitare a mano comandi CLI.
 
 **Provalo** Apri una nuova chat nel tuo assistente e chiedi con parole semplici, ad esempio:
 
@@ -58,7 +58,6 @@ Ogni comando è uno strumento. Quelli più interessanti:
 - **`render`** — un PNG per pagina, impaginato dal renderer dell'app, così l'agente può guardare una slide invece di indovinarla.
 - **`pdf`** — il livello di testo di un PDF, pagina per pagina, senza processi dell'app.
 - **`info`** — metadati e un riepilogo della struttura, di solito la chiamata più economica su un file non noto.
-- **`search`, `image`, `media`** — i provider configurati nell'app, così l'agente non ha bisogno delle proprie chiavi.
 - **`merge`** — compila un modello `{{key}}`.
 
 ## Schemi e un budget più piccolo
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Perché la skill
+## Riferimento delle op e guide di progettazione
 
-Un agente che non conosce il vocabolario delle op indovinerà. La skill porta con sé il riferimento e le guide di progettazione — lo stesso materiale che stampa `genoffice guide` —, così l'assistente scrive op di cui ha davvero letto la specifica. Installala dal pannello qui sopra, oppure con `genoffice skill` da un terminale.
+Un agente che non conosce il vocabolario delle op indovinerà. GenOffice espone direttamente il riferimento delle op e le guide di progettazione per le diapositive tramite lo strumento `guide` e le risorse MCP `genoffice://guide/*` — lo stesso materiale stampato da `genoffice guide` —, così il client scrive op conformi agli schemi esatti convalidati dall'executor.
 
 ## Che cosa raggiunge nell'app
 
@@ -82,7 +81,7 @@ Il server non è limitato ai file su disco. Finché GenOffice è in esecuzione, 
 - **`open_documents`** elenca ogni documento che hai aperto — id, tipo, percorso e se ha modifiche non salvate — e poi legge il contenuto attuale di uno, lo salva sul posto o lo chiude, salvando prima a meno che tu non gli chieda di scartare.
 - **Gli strumenti di contenuto** prendono quell'id (o il percorso) come argomento `document`, così una modifica finisce nella scheda che hai già aperto e la finestra passa a mostrarla.
 
-Restano fuori portata due cose: non c'è il pannello IA e la finestra di aggiornamento dell'app non si applica.
+Resta fuori portata una sola cosa: la finestra di aggiornamento dell'app non si applica.
 
 ## Il pannello Server HTTP locale
 

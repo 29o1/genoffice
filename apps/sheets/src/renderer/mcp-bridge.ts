@@ -11,13 +11,13 @@ import { normalizeSheetRefs, primaryCellOf, primarySheetId, type SheetRef } from
  * Renderer half of the MCP → sheets-grid bridge.
  *
  * The shell main process pushes one command at a time (`sheets:mcp-command`);
- * each command runs against the live Univer workbook through the same executors
- * the built-in AI uses (readers from ai/workbook-readers.ts, the op planner and
- * apply path from op-executor.ts, the save pipeline from save-actions.ts), so
- * external edits land in the edit journal and undo history exactly like
- * in-app/AI ones. Results are reported back correlated by requestId
- * (`sheets:mcp-result`), and once the workbook is mounted the bridge announces
- * `sheets:mcp-ready` — the shell waits for it before accepting a session.
+ * each command runs against the live Univer workbook through the shared
+ * executors (workbook readers, the op planner and apply path from
+ * op-executor.ts, and the save pipeline from save-actions.ts), so external
+ * edits land in the edit journal and undo history exactly like in-app ones.
+ * Results are reported back correlated by requestId (`sheets:mcp-result`), and
+ * once the workbook is mounted the bridge announces `sheets:mcp-ready` — the
+ * shell waits for it before accepting a session.
  *
  * No-op when the preload lacks the bridge channels (standalone/dev builds
  * without MCP wiring).
@@ -164,7 +164,7 @@ export function installSheetsMcpBridge(handlers: McpSheetHandlers): () => void {
             reply(false, undefined, named.error)
             return
           }
-          // Same validation the built-in AI path applies (ai/tools.ts): without
+          // Validate operations against the workbook DSL schema up front: without
           // it a missing sheetId surfaces later as a cryptic
           // "Unknown sheet: undefined" from the planner instead of naming the op.
           const parsed = z.array(workbookOperationSchema).safeParse(named.ops)

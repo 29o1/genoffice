@@ -9,7 +9,7 @@ import { buildDocx, TABLE_XML } from '../../../packages/docx-engine/tests/helper
 import { editorExtensions } from '../src/renderer/editor/extensions'
 import { blocksToPmDoc, pmDocOptions } from '../src/renderer/editor/convert'
 import { collectRevisions } from '../src/renderer/editor/revisions'
-import { executeTool } from '../src/renderer/ai/tools'
+import { executeTool } from '../src/renderer/doc-ops/tools'
 import { noteDocumentSwapped, save, type FileActionContext } from '../src/renderer/file-actions'
 import { EMPTY_HF_VARIANTS } from '../src/renderer/doc-state'
 

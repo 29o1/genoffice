@@ -4,11 +4,11 @@ GenOffice parle le Model Context Protocol : un agent de programmation peut donc 
 
 ## L’enregistrer depuis l’application
 
-C’est dans **Paramètres ▸ Intégrations** qu’on fait cela. Le panneau a deux moitiés, et vous pouvez utiliser l’une, l’autre, ou les deux.
+C’est dans **Paramètres ▸ Intégrations** qu’on fait cela. Le panneau affiche l’état de votre lanceur CLI local ainsi que les deux voies de connexion MCP.
 
-**La compétence.** Une ligne par agent de programmation trouvé sur cette machine — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, chacune avec **Installer**, **Mettre à jour** et **Désinstaller**, plus **Installer dans un autre dossier…**, **Télécharger le skill (zip)** et **Copier le chemin**. Si votre assistant n’est pas dans la liste, indiquez à GenOffice un dossier depuis lequel il lit `SKILL.md`, ou enregistrez le zip et laissez l’assistant l’installer. La compétence et le MCP peuvent coexister : l’assistant choisit l’un des deux, et ils font exactement les mêmes choses.
+**Ligne de commande.** Chaque lancement écrit l’emplacement du lanceur dans `~/.genoffice/launcher`, et le panneau affiche la commande d’une ligne pour ajouter `genoffice` au PATH de votre terminal si besoin.
 
-**MCP.** Deux voies sont proposées : **Lancé par l’assistant (recommandé)**, où vous ajoutez la configuration affichée à votre client et où l’assistant lance le serveur lui-même, et le **Serveur HTTP local**, que l’application fait tourner pour vous. Dans les deux cas, l’assistant finit par parler à GenOffice et vous ne tapez jamais une commande.
+**MCP.** Deux voies sont proposées : **Lancé par l’assistant (recommandé)**, où vous ajoutez la configuration affichée à votre client et où l’assistant lance le serveur lui-même, et le **Serveur HTTP local**, que l’application fait tourner pour vous. Dans les deux cas, le client finit par parler à GenOffice sans que vous ayez à taper de commandes CLI à la main.
 
 **Essayez** Ouvrez une nouvelle discussion dans votre assistant et demandez simplement, par exemple :
 
@@ -58,7 +58,6 @@ Chaque commande est un outil. Les plus intéressantes :
 - **`render`** — un PNG par page, mis en page par le moteur de rendu de l’application, pour que l’agent regarde une diapositive au lieu de la deviner.
 - **`pdf`** — la couche de texte d’un PDF, page par page, sans lancer l’application.
 - **`info`** — métadonnées et résumé de la structure : c’est généralement l’appel le moins cher sur un fichier inconnu.
-- **`search`, `image`, `media`** — les fournisseurs configurés dans l’application, donc l’agent n’a pas besoin de ses propres clés.
 - **`merge`** — remplir un modèle `{{key}}`.
 
 ## Schémas et budget plus serré
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Pourquoi la compétence
+## Référence des ops et guides de conception
 
-Un agent qui ne connaît pas le vocabulaire des ops devine. La compétence embarque la référence et les guides de conception — le même contenu que celui qu’imprime `genoffice guide` —, si bien que l’assistant écrit des ops dont il a réellement lu la spécification. Installez-la depuis le panneau ci-dessus, ou avec `genoffice skill` depuis un terminal.
+Un agent qui ne connaît pas le vocabulaire des ops devine. GenOffice expose directement la référence des ops et les guides de conception de diapositives via l’outil `guide` et les ressources MCP `genoffice://guide/*` — le même contenu que celui qu’imprime `genoffice guide` —, si bien que le client écrit des ops conformes aux schémas exacts que l’executor valide.
 
 ## Ce qu’il atteint dans l’application
 
@@ -82,7 +81,7 @@ Le serveur ne se limite pas aux fichiers sur le disque. Tant que GenOffice tourn
 - **`open_documents`** liste tous les documents que vous avez ouverts — id, type, chemin, et s’ils ont des modifications non enregistrées —, puis lit le contenu actuel de l’un d’eux, l’enregistre sur place ou le ferme, en enregistrant d’abord, sauf si vous lui demandez de jeter.
 - **Les outils de contenu** prennent cet id (ou le chemin) comme argument `document`, si bien qu’une modification atterrit dans l’onglet que vous avez déjà ouvert et que la fenêtre bascule pour l’afficher.
 
-Deux choses restent hors de portée : il n’y a pas de panneau IA, et la boîte de dialogue de mise à jour de l’application ne s’applique pas.
+Une chose reste hors de portée : la boîte de dialogue de mise à jour de l’application ne s’applique pas.
 
 ## Le panneau Serveur HTTP local
 

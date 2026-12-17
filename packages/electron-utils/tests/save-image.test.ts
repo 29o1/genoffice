@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { decodeDataUrl, isSavableImageUrl, suggestImageFileName } from '../src/index'
+import {
+  decodeDataUrl,
+  isSavableImageUrl,
+  saveImageFromUrl,
+  suggestImageFileName,
+} from '../src/index'
 import { MAX_REMOTE_IMAGE_BYTES } from '../src/remote-image'
 
 describe('isSavableImageUrl', () => {
@@ -85,5 +90,25 @@ describe('decodeDataUrl', () => {
     expect(lookalike?.bytes.toString()).toBe('<svg>')
     const real = decodeDataUrl('data:image/png;charset=utf-8;base64,aGVsbG8=')
     expect(real?.bytes.toString()).toBe('hello')
+  })
+})
+
+describe('saveImageFromUrl SSRF guard', () => {
+  it('rejects loopback, private and link-local image URLs', async () => {
+    const blocked = [
+      'http://127.0.0.1/image.png',
+      'http://localhost/image.png',
+      'https://[::1]/image.png',
+      'http://169.254.169.254/latest/meta-data/',
+      'http://10.0.0.5/image.png',
+      'http://172.16.0.1/image.png',
+      'http://192.168.1.20/image.png',
+      'http://printer.local/image.png',
+    ]
+    for (const url of blocked) {
+      const res = await saveImageFromUrl(null, url, { title: 'Save image' })
+      expect(res.ok).toBe(false)
+      expect(res.error).toContain('blocked')
+    }
   })
 })

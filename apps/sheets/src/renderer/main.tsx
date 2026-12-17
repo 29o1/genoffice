@@ -1,21 +1,15 @@
 import ReactDOM from 'react-dom/client'
 import { htmlDir, htmlLang, type Lang } from '@genoffice/i18n'
-import { applyAiPanelPrefs, installScreenTips } from '@genoffice/ui'
+import { ErrorBoundary, installScreenTips } from '@genoffice/ui'
 
 import '@genoffice/ui/tokens.css'
 import '@genoffice/ui/screentip.css'
-import '@genoffice/ui/ai-model-picker.css'
-import '@genoffice/ui/ai-queue-strip.css'
-import '@genoffice/ui/ai-usage.css'
-import '@genoffice/ui/ai-skills.css'
 import '@genoffice/ui/color-picker.css'
 import '@genoffice/ui/dropdown.css'
 import '@genoffice/ui/ribbon-collapse.css'
 import '@genoffice/ui/ribbon-edge-scroll.css'
-import '@genoffice/ui/markdown.css'
-import '@genoffice/ui/ai-panel-prefs.css'
-import '@genoffice/ui/ai-scope-quote.css'
 import '@genoffice/ui/image-viewer.css'
+import '@genoffice/ui/error-boundary.css'
 import '@univerjs/preset-sheets-core/lib/index.css'
 
 import { App } from './App'
@@ -105,15 +99,12 @@ async function bootstrap(): Promise<void> {
       get: () => api.getMeasurementUnit!(),
       onChanged: (handler) => api.onMeasurementUnitChanged!(handler),
     })
-  await window.desktopApi
-    ?.getAiPanelPrefs?.()
-    .then(applyAiPanelPrefs)
-    .catch(() => {})
-  window.desktopApi?.onAiPanelPrefsChanged?.(applyAiPanelPrefs)
   ReactDOM.createRoot(root!).render(
-    <LocaleProvider initial={lang}>
-      <App queuedWorkbookAtBoot={queuedWorkbookAtBoot === true} />
-    </LocaleProvider>,
+    <ErrorBoundary>
+      <LocaleProvider initial={lang}>
+        <App queuedWorkbookAtBoot={queuedWorkbookAtBoot === true} />
+      </LocaleProvider>
+    </ErrorBoundary>,
   )
 }
 

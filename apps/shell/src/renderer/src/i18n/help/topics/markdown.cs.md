@@ -1,13 +1,13 @@
 # Editor Markdown
 
-Editor Markdown otevírá .md / .markdown — a .txt / .json, rovnou v zobrazení zdroje — se zdrojem a vykresleným náhledem.
+Editor Markdown otevírá .md / .markdown — a .txt / .json, rovnou v zobrazení zdroje — se zobrazeními **Vizuální**, **Rozdělené** a **Čtení**.
 
 - **Otevřít**: z domovské stránky nebo Soubor ▸ Otevřít…; funguje i z příkazové řádky.
-- **Úpravy**: úpravy v čistém textu; rozšíření GFM (tabulky, kontrolní seznamy, přeškrtnutí, automatické odkazy) se vykreslují v náhledu.
-- **Náhled**: živý; relativní zdroje, například obrázky, se načítají vedle dokumentu.
+- **Úpravy**: bohaté WYSIWYG úpravy nebo živé rozdělené zobrazení se surovým Markdownem; rozšíření GFM (tabulky, kontrolní seznamy, přeškrtnutí, automatické odkazy) se vykreslují přímo v textu.
+- **Rozšířené bloky**: zvýrazňování syntaxe Shiki pro bloky kódu, upozornění GitHub Alerts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), matematické vzorce KaTeX, diagramy Mermaid a odkazy `[[wikilinks]]` na sousední soubory.
 - **Ukládání**: věrné bajt po bajtu — BOM, znaky CRLF i přítomnost prázdného řádku na konci se zachovávají; uložení bez změn soubor nepřepíše.
-- **Najít a nahradit**: ctrl+F hledá ve zdroji; Nahradit vše zapíše výsledek.
-- **AI**: předvolená tlačítka nechají asistenta dokument přepsat, rozšířit nebo přeložit. Výběr lze skrýt před AI (viz kapitola o AI panelu).
+- **Najít a nahradit**: ctrl+F hledá v dokumentu; Nahradit vše zapíše výsledek.
+- **Režimy zobrazení**: přepínejte mezi zobrazeními **Vizuální** (`⌥⌘1` / `Ctrl+Alt+1`), **Rozdělené** (`⌥⌘2` / `Ctrl+Alt+2`) a **Čtení** (`⌥⌘3` / `Ctrl+Alt+3`), nebo otevřete surové zobrazení **Zdroj** (`⌘E` / `Ctrl+E`).
 
 ## Pruh nástrojů
 
@@ -16,7 +16,7 @@ Jeden řádek tlačítek nad editorem (nápovědy zobrazíte po najetí):
 ![Pruh nástrojů Markdown](img/md-toolbar.png)
 
 - **Soubor a historie**: Uložit, Uložit jako…, Zpět, Znovu, Najít; přepínač **Automatické ukládání** vpravo zapisuje změny na disk v pravidelných intervalech.
-- **Tlačítko AI**: otevře panel AI; vedle něj jsou předvolby přepsat / rozšířit / přeložit.
+- **Režimy zobrazení**: přepínejte mezi zobrazeními **Vizuální**, **Rozdělené** a **Čtení**, nebo přepněte surové zobrazení **Zdroj**.
 - **Styl odstavce** (rozbalovací seznam): přechod mezi základním textem a úrovněmi nadpisů.
 - **Formátování v textu**: **tučné**, _kurzíva_, ~~přeškrtnutí~~, `kód v textu`, odkaz.
 - **Seznamy**: odrážkový, číslovaný, kontrolní.

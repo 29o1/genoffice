@@ -623,27 +623,16 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
     keys: NO_CHORD,
     win: 'Ctrl+Shift+G',
   },
-  mac('thesaurus', 'tools-thesaurus', 'review', 'ribbonThesaurus', '⌃⌥⌘R / ⇧F7'),
   {
     id: 'tools-spelling',
     cmd: 'tools-spelling',
     group: 'review',
     labelKey: 'appSpellingTitle',
     keys: '⌥⌘L / F7',
-    win: 'Ctrl+Alt+L',
+    win: 'Ctrl+Alt+L / F7',
     docKeys: 'F7',
   },
   word('next-misspelling', 'spell-next', 'review', 'appScNextMisspelling', '⌥F7'),
-  // F7 is Word for Mac's Spelling and Grammar
-  {
-    id: 'proofread',
-    cmd: 'ai-proofread',
-    group: 'review',
-    labelKey: 'appScProofread',
-    keys: NO_CHORD,
-    win: 'F7',
-  },
-  word('translate-selection', 'tools-translate-selection', 'review', 'ribbonTranslate', '⌃⌥⌘T'),
   {
     id: 'update-fields',
     group: 'review',

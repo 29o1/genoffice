@@ -1,7 +1,7 @@
 /**
  * genspark-ai/genoffice#3167: "Star all files in this folder" on a Home
  * folder's menu stars the documents in it (not its subfolders'), so Home's
- * Ask AI can answer from the whole folder without starring files one by one.
+ * users can star every document in a folder without starring files one by one.
  */
 import { test, expect } from '@playwright/test'
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'

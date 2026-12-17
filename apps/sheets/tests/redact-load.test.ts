@@ -1,20 +1,18 @@
 /**
- * The load side: reading `xl/gxRedactions.json` at open — or, when that part is
- * gone, the copy of the same marks in the workbook's defined names — and what
- * the renderer does with each answer.
+ * The load side of the passive `xl/gxRedactions.json` round-trip: reading the
+ * part at open, or, when that part is gone, the copy of the same marks in the
+ * workbook's defined names.
  *
- * The load has to tell three cases apart, and only the middle one is subtle:
+ * The load has to tell three cases apart:
  *
- * - **absent** — a workbook that withholds nothing. The common case.
- * - **ok** — the marks, ready to index.
- * - **unreadable** — the record exists and this version cannot make sense of it.
+ * - **absent**: a workbook that carries no marks. The common case.
+ * - **ok**: the marks, read from the part or recovered from the mirror.
+ * - **unreadable**: the record exists and this version cannot make sense of it.
  *
- * The last one is the whole point of this file. Reading it as "no marks" is not
- * a degraded feature, it is a disclosure: `[]` answers "no cell is withheld"
- * to every read the model makes, so the model receives exactly the values the
- * reader hid, and nothing anywhere says so. The defined-name fallback exists so
- * that a file which has been through another spreadsheet program lands on `ok`
- * rather than `unreadable`, without ever weakening that rule.
+ * An unreadable record must never be reported as "no marks", otherwise the next
+ * save would silently drop marks the file still carries. The defined-name
+ * fallback exists so that a file which has been through another spreadsheet
+ * program lands on `ok` rather than `unreadable`.
  */
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,16 +27,8 @@ import {
   applyRedactionNameMirror,
   type SheetRedactionState,
 } from '@genoffice/xlsx-gateway/gateway/xlsx-redaction'
-import { NO_REDACTIONS } from '../src/renderer/ai/redact'
-import { redactionSessionFor, WITHHELD_UNKNOWN } from '../src/renderer/ai/redact-load'
-import { readCells, type WorkbookReadContext } from '../src/renderer/ai/workbook-readers'
 import { workbookRedactionsResultSchema } from '../src/shared/desktop-api'
-import type { TFunc } from '../src/renderer/i18n/locale'
 
-const SHEETS = [
-  { id: 'sh1', name: 'Customers' },
-  { id: 'sh2', name: 'Orders' },
-]
 const SHEET_ORDER = ['Customers', 'Orders']
 
 const MARK = { startRow: 1, endRow: 1, startColumn: 1, endColumn: 1, label: 'client phone' }
@@ -88,9 +78,6 @@ function cleanSnapshot(workbookXml = WORKBOOK_XML): ArchiveClient {
   return client(['[Content_Types].xml', 'xl/workbook.xml'], { 'xl/workbook.xml': workbookXml })
 }
 
-/// The renderer's translate function, stubbed to the key so tests can read it.
-const t = ((key: string) => key) as TFunc
-
 /**
  * The hop the answer really makes: main hands its `RedactionPartRead` to the
  * IPC schema, which is the shape the renderer is typed against. Running every
@@ -98,39 +85,6 @@ const t = ((key: string) => key) as TFunc
  * declare would throw here rather than in a user's session.
  */
 const overIpc = workbookRedactionsResultSchema.parse
-
-/// A demo-mode read context carrying one index, holding the real value in B2.
-function context(index: ReturnType<typeof redactionSessionFor>['index']): WorkbookReadContext {
-  const worksheet = {
-    getSheetId: () => 'sh1',
-    getSheetName: () => 'Customers',
-    getRange: () => ({ getValue: () => null }),
-  }
-  return {
-    univerRef: {
-      current: {
-        univerAPI: {
-          getActiveWorkbook: () => ({
-            getActiveSheet: () => worksheet,
-            getSheetBySheetId: () => worksheet,
-            getActiveRange: () => null,
-            getSheets: () => [worksheet],
-          }),
-        },
-      },
-    } as never,
-    lazyWorkbookRef: { current: null },
-    adapterRef: {
-      current: {
-        getSnapshot: () => ({
-          revision: 1,
-          sheets: [{ id: 'sh1', name: 'Customers', cells: { B2: { value: '13800138000' } } }],
-        }),
-      },
-    } as never,
-    redactionIndexRef: { current: index },
-  }
-}
 
 describe('reading the redaction part out of a session snapshot', () => {
   it('reports a workbook with no part and no mirror as absent', async () => {
@@ -197,20 +151,16 @@ describe('when the part is gone — the LibreOffice case', () => {
     expect(result).toEqual({ status: 'ok', states: STATES, source: 'mirror' })
   })
 
-  it('keeps the marked cell out of the model after the recovery', async () => {
-    // The end-to-end consequence: a file that went through another program is
-    // still protected. The value behind the mark never reaches a read — and the
-    // placeholder carries the label, so the model knows what it lost.
+  it('hands the recovered marks over IPC unchanged', async () => {
+    // The answer crosses the IPC schema on its way to the renderer; a `source`
+    // the schema does not declare would throw here rather than in a session.
     const result = await readWorkbookRedactionPart(cleanSnapshot(CLEAN_WORKBOOK_XML), '/snap.xlsx')
-    const session = redactionSessionFor(overIpc(result), SHEETS, t)
-    const read = readCells(context(session.index), ['B2'])
-    expect(read.B2).toEqual({ value: '{{client phone}}' })
-    expect(JSON.stringify(read)).not.toContain('13800138000')
+    expect(overIpc(result)).toEqual(result)
   })
 
-  it('still withholds everything when the mirrored names cannot be read', async () => {
-    // A mirror is a record of what was withheld too. Damaging it must not turn
-    // into "nothing is withheld" — that is the same leak, one file further along.
+  it('still reports unreadable when the mirrored names cannot be read', async () => {
+    // A mirror is a record of the marks too. Damaging it must not turn into
+    // "no marks", or the next save would drop them.
     const damaged = MIRRORED.replace('{""v"":1', '{""v"":2')
     const result = await readWorkbookRedactionPart(cleanSnapshot(damaged), '/snap.xlsx')
     expect(result.status).toBe('unreadable')
@@ -260,62 +210,5 @@ describe('when the part is gone — the LibreOffice case', () => {
       source: 'mirror',
       states: [{ sheetName: 'Clients', marks: [MARK] }],
     })
-  })
-})
-
-describe('what the renderer installs for each answer', () => {
-  it('keeps an absent part on the shared empty index', () => {
-    const session = redactionSessionFor({ status: 'absent' }, SHEETS, t)
-    expect(session.index).toBe(NO_REDACTIONS)
-    expect(session.error).toBeNull()
-    expect(session.notice).toBeNull()
-  })
-
-  it('indexes the marks by sheet id when the part reads back', () => {
-    const session = redactionSessionFor(
-      overIpc({ status: 'ok', states: STATES, source: 'part' }),
-      SHEETS,
-      t,
-    )
-    expect(session.error).toBeNull()
-    expect(session.index.labelAt('sh1', 1, 1)).toBe('client phone')
-    expect(session.index.labelAt('sh2', 1, 1)).toBeNull()
-  })
-
-  it('indexes the same marks when they came from the mirror, and says so', () => {
-    // The reader is told the file has been through another program, because
-    // saving here is what puts the part back — an action they cannot guess at.
-    const session = redactionSessionFor(
-      overIpc({ status: 'ok', states: STATES, source: 'mirror' }),
-      SHEETS,
-      t,
-    )
-    expect(session.error).toBeNull()
-    expect(session.notice).toBe('redactRecoveredFromNames')
-    expect(session.index.labelAt('sh1', 1, 1)).toBe('client phone')
-  })
-
-  it('withholds every cell when the part could not be read, and says why', () => {
-    const session = redactionSessionFor({ status: 'unreadable', error: 'version 2' }, SHEETS, t)
-    expect(session.error).toBe('version 2')
-    // Not empty: an empty index is what would let the reads through.
-    expect(session.index.isEmpty).toBe(false)
-    expect(session.index).toBe(WITHHELD_UNKNOWN)
-  })
-
-  it('shows the model a placeholder instead of the withheld value after a bad read', () => {
-    // The end-to-end consequence, stated as a test because it is the whole
-    // reason the state exists: with the part unreadable, read_cells hands over
-    // a placeholder, never 13800138000.
-    const session = redactionSessionFor({ status: 'unreadable', error: 'version 2' }, SHEETS, t)
-    const result = readCells(context(session.index), ['B2'])
-    expect(result.B2).toEqual({ value: '{{private}}' })
-    expect(JSON.stringify(result)).not.toContain('13800138000')
-  })
-
-  it('leaves a workbook that withholds nothing exactly as it was', () => {
-    const session = redactionSessionFor({ status: 'absent' }, SHEETS, t)
-    const result = readCells(context(session.index), ['B2'])
-    expect(result.B2).toEqual({ value: '13800138000' })
   })
 })

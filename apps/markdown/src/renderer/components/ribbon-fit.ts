@@ -64,7 +64,7 @@ const MOTION: RibbonMotionSpec = {
   parts: `.ribbon-group-items > :not(:has(${POPOVERS}))`,
   // every step is a class on the band itself, which the motion already reads
   steps: ':not(*)',
-  captions: '.rb-big > span:not(.rb-big-icon)',
+  captions: '.rb-view-label',
   skip: POPOVERS,
 }
 

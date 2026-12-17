@@ -1,13 +1,13 @@
 # Edytor Markdown
 
-Edytor Markdown otwiera .md / .markdown — oraz .txt / .json, od razu w widoku źródła — ze źródłem i renderowanym podglądem.
+Edytor Markdown otwiera .md / .markdown — oraz .txt / .json, od razu w widoku źródła — w widokach **Wizualny**, **Podzielony** i **Czytanie**.
 
 - **Otwórz**: ze strony głównej lub Plik ▸ Otwórz…; działa też z wiersza poleceń.
-- **Edycja**: edycja w czystym tekście; rozszerzenia GFM (tabele, listy zadań, przekreślenie, automatyczne odnośniki) są wyrenderowywane w podglądzie.
-- **Podgląd**: na żywo; zasoby względne, takie jak obrazy, rozwiązywane są obok dokumentu.
+- **Edycja**: bogata edycja WYSIWYG albo widok podzielony na żywo z surowym Markdownem; rozszerzenia GFM (tabele, listy zadań, przekreślenie, automatyczne odnośniki) są renderowane bezpośrednio w treści.
+- **Bloki rozszerzone**: podświetlanie składni Shiki dla bloków kodu, alerty GitHub (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), wzory matematyczne KaTeX, diagramy Mermaid oraz odnośniki `[[wikilinks]]` do sąsiednich plików.
 - **Zapisywanie**: wierne bajt w bajt — znacznik BOM, znaki CRLF i obecność pustej linii na końcu są zachowywane; zapis bez zmian nie przepisuje pliku.
-- **Znajdź i zamień**: ctrl+F przeszukuje źródło; Zastąp wszystko zapisuje wynik.
-- **AI**: gotowe przyciski pozwalają asystentowi przepisać, rozbudować lub przetłumaczyć dokument. Zaznaczenie można ukryć przed AI (patrz rozdział o panelu AI).
+- **Znajdź i zamień**: ctrl+F przeszukuje dokument; Zastąp wszystko zapisuje wynik.
+- **Tryby widoku**: przełączaj między widokami **Wizualny** (`⌥⌘1` / `Ctrl+Alt+1`), **Podzielony** (`⌥⌘2` / `Ctrl+Alt+2`) i **Czytanie** (`⌥⌘3` / `Ctrl+Alt+3`), albo otwórz surowy widok **Źródło** (`⌘E` / `Ctrl+E`).
 
 ## Pasek narzędzi
 
@@ -16,7 +16,7 @@ Jeden rząd przycisków nad edytorem (najedź, aby zobaczyć opisy):
 ![Pasek narzędzi Markdown](img/md-toolbar.png)
 
 - **Plik i historia**: Zapisz, Zapisz jako…, Cofnij, Ponów, Znajdź; przełącznik **Autozapisu** po prawej zapisuje zmiany na dysku w określonych odstępach czasu.
-- **Przycisk AI**: otwiera panel AI; obok są ustawienia wstępne przepisz / rozwiń / przetłumacz.
+- **Tryby widoku**: przełączaj między widokami **Wizualny**, **Podzielony** i **Czytanie**, albo przełącz surowy widok **Źródło**.
 - **Styl akapitu** (lista rozwijana): przełączanie między tekstem głównym a poziomami nagłówków.
 - **Formatowanie w tekście**: **pogrubienie**, _pochylenie_, ~~przekreślenie~~, `kod w tekście`, odnośnik.
 - **Listy**: punktowana, numerowana, lista zadań.

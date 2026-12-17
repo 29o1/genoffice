@@ -1781,20 +1781,6 @@ export function IconMultiPage(props: IconProps) {
   )
 }
 
-export function IconAiPanel(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="3" y="3.76" width="10.01" height="8.47" rx="1" />
-      <path d="M 9.39 3.76 v 8.47" />
-      <path
-        d="M 10.31 6.61 l 0.39 1 1 0.39 -1 0.39 -0.38 1 -0.38 -1 -1 -0.38 1 -0.38 z"
-        fill="currentColor"
-        stroke="none"
-      />
-    </Svg>
-  )
-}
-
 export function IconMoon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -1995,24 +1981,7 @@ export function IconDoc(props: IconProps) {
   )
 }
 
-/* ---------- AI panel ---------- */
-
-export function IconSend(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path d="M 3.01 8 12.99 3.36 10.58 12.64 7.66 9.38 z" strokeLinejoin="round" />
-      <path d="M 7.66 9.38 12.99 3.36" />
-    </Svg>
-  )
-}
-
-export function IconStop(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor" stroke="none" />
-    </Svg>
-  )
-}
+/* ---------- panel controls ---------- */
 
 export function IconGear(props: IconProps) {
   return (
@@ -2023,11 +1992,6 @@ export function IconGear(props: IconProps) {
   )
 }
 
-/** collapse the left-docked AI panel: sheets-parity glyph (16-canvas, 1.248 units =
- *  the 1.17px chrome line at 15px), self-contained so the shared Svg wrapper's pinned
- *  stroke doesn't alter its weight */
-export { IconSidebarCollapse } from '@genoffice/ui'
-
 export function IconClock(props: IconProps) {
   return (
     <Svg {...props}>
@@ -2036,19 +2000,6 @@ export function IconClock(props: IconProps) {
     </Svg>
   )
 }
-
-export function IconPaperclip(props: IconProps) {
-  return (
-    <Svg {...props}>
-      <path
-        d="M 12.5 7.28 8.18 11.6 a 3.06 3.06 0 0 1 -4.32 -4.32 l 4.5 -4.5 a 2.07 2.07 0 0 1 2.88 2.88 l -4.5 4.5 a 0.99 0.99 0 0 1 -1.44 -1.44 l 4.14 -4.14"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  )
-}
-
-export { IconNewChat } from '@genoffice/ui'
 
 /* ---------- titlebar quick access ---------- */
 
@@ -2290,10 +2241,6 @@ export function IconClose(props: IconProps) {
     </Svg>
   )
 }
-
-/** Genspark brand mark (rounded-square sparkle badge), inline so it renders
- * crisply at device resolution instead of going through <img> rasterization */
-export { GensparkMark } from '@genoffice/ui'
 
 export function IconReplace(props: IconProps) {
   return (

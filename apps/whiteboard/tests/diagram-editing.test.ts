@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankBoard, boardSchema, type ArrowShape, type Shape } from '../src/shared/board'
 import { followConnectors, removeShapes } from '../src/renderer/connectors'
 import { snapCorner, snapMove, snapTargets } from '../src/renderer/guides'
-import { relayout } from '../src/renderer/ai/diagram-layout'
+import { relayout } from '../src/renderer/layout/diagram-layout'
 
 const box = (id: string, x: number, y: number, extra: Partial<Shape> = {}): Shape =>
   ({

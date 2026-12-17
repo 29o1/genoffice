@@ -21,7 +21,7 @@ import {
   BatchTopLevelAttrStep,
   planAnchorRebase,
 } from '../src/renderer/editor/anchor-rebase'
-import { inheritFrom, inheritTableFormatting } from '../src/renderer/ai/inherit-formatting'
+import { inheritFrom, inheritTableFormatting } from '../src/renderer/doc-ops/inherit-formatting'
 import { pictureIntoLine, TABLE_TRAILING_SKIP } from '../src/renderer/editor/extensions'
 import { PERM_REGIONS_LOAD } from '../src/renderer/editor/perm-regions'
 import { SECTION_GUARD_PASS } from '../src/renderer/editor/section-edit-guard'

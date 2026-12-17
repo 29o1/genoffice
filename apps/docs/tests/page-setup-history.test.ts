@@ -7,7 +7,7 @@ import {
   type SectionSettings,
 } from '@genoffice/docx-engine'
 import { describe, expect, it } from 'vitest'
-import { dropRemovedPendingSections } from '../src/renderer/ai/pending-sections'
+import { dropRemovedPendingSections } from '../src/renderer/doc-ops/pending-sections'
 import { editorExtensions } from '../src/renderer/editor/extensions'
 import {
   pageSetupChange,

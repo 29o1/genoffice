@@ -1,6 +1,5 @@
 import type { Editor } from '@tiptap/core'
 import type { Node as PmNode } from '@tiptap/pm/model'
-import type { GrammarFinding } from '../ai/grammar'
 import { nextMisspelling, spellWords, type SpellWord } from './spell-walk'
 
 /** a part of the document with text of its own: the body, a header or footer, a text box */
@@ -15,12 +14,6 @@ export interface ProofStory {
   leave?(): void
   /** Ignore Once, Ignore All or Add to Dictionary took the word out of the check */
   dismissed(word: SpellWord): boolean
-  /** its grammar findings in reading order, at the positions of `doc` */
-  grammar?(): readonly GrammarFinding[]
-  /** takes the findings of a new check */
-  setGrammar?(findings: readonly GrammarFinding[]): void
-  /** what Ignore Once set aside here: a new check leaves those out */
-  grammarIgnored?(): ReadonlySet<string> | undefined
 }
 
 export interface StoryWord {
@@ -30,17 +23,14 @@ export interface StoryWord {
 
 type Misspelled = (word: string) => boolean
 
-export interface StoryIssue extends StoryWord {
-  grammar?: GrammarFinding
-}
+export type StoryIssue = StoryWord
 
-/** the next thing to stop on from `pos` of story `from`: a misspelled word or, with `grammar`, a finding of the story */
+/** the first misspelled word ending after `pos` of story `from`, then in the stories after it */
 export function proofIssueFrom(
   stories: readonly ProofStory[],
   from: number,
   pos: number,
   misspelled: Misspelled,
-  grammar: boolean,
 ): StoryIssue | null {
   for (let s = Math.max(from, 0); s < stories.length; s++) {
     const doc = stories[s].doc()
@@ -49,15 +39,6 @@ export function proofIssueFrom(
     const word = nextMisspelling(doc, start, doc.content.size, misspelled, (w) =>
       stories[s].dismissed(w),
     )
-    const finding = grammar
-      ? stories[s].grammar?.().find((f) => f.to > start && f.to <= doc.content.size)
-      : undefined
-    if (finding && (!word || finding.from < word.from))
-      return {
-        story: s,
-        word: { from: finding.from, to: finding.to, word: finding.quote },
-        grammar: finding,
-      }
     if (word) return { story: s, word }
   }
   return null
@@ -69,7 +50,7 @@ export const misspellingFrom = (
   from: number,
   pos: number,
   misspelled: Misspelled,
-): StoryWord | null => proofIssueFrom(stories, from, pos, misspelled, false)
+): StoryWord | null => proofIssueFrom(stories, from, pos, misspelled)
 
 /**
  * Word's Next Misspelling over every story: from the caret on in the story it is in (the word

@@ -22,7 +22,6 @@ export {
   IconRedo,
   IconCopy,
   IconSearch,
-  IconEyeOff,
   IconSpellcheck,
 } from '../../../../docs/src/renderer/components/icons'
 
@@ -262,6 +261,86 @@ export function IconBlockLink(props: IconProps) {
     <Svg {...props}>
       <path d="M2.5 4h8M2.5 7.5h5.5M2.5 11h4" />
       <path d="M9.3 12.6h-.8a2.1 2.1 0 0 1 0-4.2h.8M12.2 8.4h.8a2.1 2.1 0 0 1 0 4.2h-.8M9.6 10.5h3.1" />
+    </Svg>
+  )
+}
+
+/* ── view-mode glyphs (Rich / Split / Read) and the callout insert ── */
+
+/* a page with a heading bar and body lines: the formatted editing surface */
+export function IconViewRich(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="2.4" y="2.2" width="11.2" height="11.6" rx="1.6" />
+      <path d="M4.8 5.2h4.4M4.8 8h6.4M4.8 10.6h4.6" />
+    </Svg>
+  )
+}
+
+/* two panes side by side: source beside the rendered document */
+export function IconViewSplit(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.6" />
+      <path d="M8 2.6v10.8" />
+      <path d="M3.8 5.6h2.2M3.8 8h2.2M3.8 10.4h1.4M10 5.6h2.2M10 8h2.2" />
+    </Svg>
+  )
+}
+
+/* an open book: the distraction-free reading view */
+export function IconViewRead(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M8 4.4c-1.6-1.1-3.6-1.5-5.8-1.3v9.4c2.2-.2 4.2.2 5.8 1.3 1.6-1.1 3.6-1.5 5.8-1.3V3.1C11.6 2.9 9.6 3.3 8 4.4z" />
+      <path d="M8 4.4v9.4" />
+    </Svg>
+  )
+}
+
+/* an accent-ruled box with an info dot: a GitHub-style callout */
+export function IconCallout(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="2.2" y="2.6" width="11.6" height="10.8" rx="1.6" />
+      <path d="M4.6 2.9v10.2" />
+      <path d="M9.2 7.4v3.2" />
+      <path d="M9.2 5.2v.01" />
+    </Svg>
+  )
+}
+
+/* ── table column alignment glyphs: text lines against a left/centre/right edge ── */
+
+export function IconAlignLeft(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 4h11M2.5 7h7.5M2.5 10h9.5M2.5 13h5.5" />
+    </Svg>
+  )
+}
+
+export function IconAlignCenter(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 4h11M4.25 7h7.5M3.25 10h9.5M5.25 13h5.5" />
+    </Svg>
+  )
+}
+
+export function IconAlignRight(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 4h11M6 7h7.5M4 10h9.5M8 13h5.5" />
+    </Svg>
+  )
+}
+
+export function IconAlignClear(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M2.5 4h11M4.25 7h7.5M3.25 10h9.5M5.25 13h5.5" opacity="0.5" />
+      <path d="M3.2 3.2l9.6 9.6M12.8 3.2l-9.6 9.6" />
     </Svg>
   )
 }

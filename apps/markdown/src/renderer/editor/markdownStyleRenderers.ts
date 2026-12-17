@@ -1,4 +1,6 @@
+import { InputRule, getMarksBetween, markInputRule } from '@tiptap/core'
 import type { JSONContent, MarkdownRendererHelpers, RenderContext } from '@tiptap/core'
+import type { MarkType } from '@tiptap/pm/model'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
 import { HardBreak } from '@tiptap/extension-hard-break'
@@ -10,6 +12,7 @@ import { Table } from '@tiptap/extension-table'
 import { Plugin } from '@tiptap/pm/state'
 import { activeMarkdownStyle } from '../markdown/markdownStyle'
 import { renderingTable } from './markdownEscape'
+import { canOpenUnderscoreAfter } from './cjkEmphasis'
 
 /**
  * The stock renderers hardcode `-`, `1.`, `*`, `**`, `#`, ```` ``` ````, `---`
@@ -17,10 +20,53 @@ import { renderingTable } from './markdownEscape'
  * markdownStyle.ts); outside a style scope they produce the same output.
  */
 
+// Input rules that accept CJK neighbors: the stock rules require whitespace
+// before the opener, so typing emphasis right after CJK text or CJK punctuation
+// mid-sentence never converts. Dropping the consumed prefix keeps markInputRule
+// from deleting the character before the delimiter run.
+const BOLD_STAR_INPUT_RE = /(?<!\*)(\*\*(?!\s+\*\*)((?:[^*]+))\*\*(?!\s+\*\*))$/
+const BOLD_UNDERSCORE_INPUT_RE = /(?<!_)(__(?!\s+__)((?:[^_]+))__(?!\s+__))$/
+const ITALIC_STAR_INPUT_RE = /(?<!\*)(\*(?!\s+\*)((?:[^*]+))\*(?!\s+\*))$/
+const ITALIC_UNDERSCORE_INPUT_RE = /(?<!_)(_(?!\s+_)((?:[^_]+))_(?!\s+_))$/
+
+function guardedUnderscoreMarkInputRule(type: MarkType, find: RegExp): InputRule {
+  return new InputRule({
+    find,
+    handler: ({ state, range, match }) => {
+      const captureGroup = match[match.length - 1]
+      const fullMatch = match[0]
+      if (!captureGroup) return
+      const $from = state.doc.resolve(range.from)
+      const prevOffset = $from.parentOffset - 1
+      const prev = prevOffset >= 0 ? $from.parent.textBetween(prevOffset, $from.parentOffset) : null
+      if (!canOpenUnderscoreAfter(prev)) return null
+      const startSpaces = fullMatch.search(/\S/)
+      const textStart = range.from + fullMatch.indexOf(captureGroup)
+      const textEnd = textStart + captureGroup.length
+      const excludedMarks = getMarksBetween(range.from, range.to, state.doc)
+        .filter((item) => item.mark.type !== type && item.mark.type.excludes(type))
+        .filter((item) => item.to > textStart)
+      if (excludedMarks.length > 0) return null
+      const { tr } = state
+      if (textEnd < range.to) tr.delete(textEnd, range.to)
+      if (textStart > range.from) tr.delete(range.from + startSpaces, textStart)
+      const markEnd = range.from + startSpaces + captureGroup.length
+      tr.addMark(range.from + startSpaces, markEnd, type.create())
+      tr.removeStoredMark(type)
+    },
+  })
+}
+
 export const StyledBold = Bold.extend({
   renderMarkdown: (node, h) => {
     const strong = activeMarkdownStyle().strong
     return `${strong}${h.renderChildren(node)}${strong}`
+  },
+  addInputRules() {
+    return [
+      markInputRule({ find: BOLD_STAR_INPUT_RE, type: this.type }),
+      guardedUnderscoreMarkInputRule(this.type, BOLD_UNDERSCORE_INPUT_RE),
+    ]
   },
 })
 
@@ -28,6 +74,12 @@ export const StyledItalic = Italic.extend({
   renderMarkdown: (node, h) => {
     const em = activeMarkdownStyle().em
     return `${em}${h.renderChildren(node)}${em}`
+  },
+  addInputRules() {
+    return [
+      markInputRule({ find: ITALIC_STAR_INPUT_RE, type: this.type }),
+      guardedUnderscoreMarkInputRule(this.type, ITALIC_UNDERSCORE_INPUT_RE),
+    ]
   },
 })
 

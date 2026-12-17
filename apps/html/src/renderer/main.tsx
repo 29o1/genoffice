@@ -4,21 +4,16 @@ import App from './App'
 import { PresentView } from './PresentView'
 import { LocaleProvider } from './i18n/locale'
 import type { UiTheme } from '../shared/ipc'
-import { applyAiPanelPrefs, installScreenTips } from '@genoffice/ui'
+import { ErrorBoundary, installScreenTips } from '@genoffice/ui'
 import '@genoffice/ui/tokens.css'
 import '@genoffice/ui/screentip.css'
-import '@genoffice/ui/ai-model-picker.css'
-import '@genoffice/ui/ai-queue-strip.css'
-import '@genoffice/ui/ai-usage.css'
-import '@genoffice/ui/ai-skills.css'
 import '@genoffice/ui/dropdown.css'
 import '@genoffice/ui/find-panel.css'
 import '@genoffice/ui/color-picker.css'
 import '@genoffice/ui/ribbon-collapse.css'
 import '@genoffice/ui/ribbon-edge-scroll.css'
-import '@genoffice/ui/ai-panel-prefs.css'
-import '@genoffice/ui/ai-scope-quote.css'
 import '@genoffice/ui/image-dialogs.css'
+import '@genoffice/ui/error-boundary.css'
 import './styles.css'
 
 installScreenTips()
@@ -37,17 +32,14 @@ void (async () => {
   document.documentElement.dir = htmlDir(lang)
   applyTheme(theme)
   window.htmlApi.onThemeChanged(applyTheme)
-  await window.htmlApi
-    ?.getAiPanelPrefs?.()
-    .then(applyAiPanelPrefs)
-    .catch(() => {})
-  window.htmlApi?.onAiPanelPrefsChanged?.(applyAiPanelPrefs)
   // a present tab/window (opened by Present → New tab) renders only its owner's preview
   const params = new URLSearchParams(location.search)
   const present = params.has('present')
   createRoot(document.getElementById('root')!).render(
-    <LocaleProvider initial={lang}>
-      {present ? <PresentView title={params.get('title') ?? ''} /> : <App />}
-    </LocaleProvider>,
+    <ErrorBoundary>
+      <LocaleProvider initial={lang}>
+        {present ? <PresentView title={params.get('title') ?? ''} /> : <App />}
+      </LocaleProvider>
+    </ErrorBoundary>,
   )
 })()

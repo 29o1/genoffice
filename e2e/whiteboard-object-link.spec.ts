@@ -54,8 +54,6 @@ test('an object is given an address, which its mark opens, and which is saved wi
     })
     const opened = () =>
       app.evaluate(() => (globalThis as { __openedLinks?: string[] }).__openedLinks)
-    const ai = board.locator('button[aria-label="Genspark AI"][aria-pressed="true"]')
-    if (await ai.count()) await ai.click()
     const rect = board.locator('[data-shape="a"] rect').first()
     const mark = board.locator('[data-link="a"]')
     const panel = board.locator('.popup-link')

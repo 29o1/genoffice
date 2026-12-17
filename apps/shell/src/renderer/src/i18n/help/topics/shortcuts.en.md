@@ -32,7 +32,7 @@ Every editor has its own key bindings, and only a few of them work everywhere. T
 
 ## Word
 
-Word has a full menu bar, so the file and formatting chords below work whenever a Word tab has focus, whichever document is open. The editing chords need a loaded, editable document with the caret in the text; they do not fire while you are typing in the Find box, the AI prompt or any other field.
+Word has a full menu bar, so the file and formatting chords below work whenever a Word tab has focus, whichever document is open. The editing chords need a loaded, editable document with the caret in the text; they do not fire while you are typing in the Find box or any other field.
 
 ### File
 
@@ -227,13 +227,10 @@ Insert Endnote is a real platform split, not a rename: Word uses ⌥⌘E on the 
 | ---------------------------------- | ---------- | --------------- |
 | Track Changes                      | ⇧⌘E        | Ctrl+Shift+E    |
 | Word Count                         | —          | Ctrl+Shift+G    |
-| Proofread                          | —          | F7              |
 | Update Field                       | F9 / ⌥⇧⌘U  | F9              |
 | Toggle Field Codes                 | ⌥F9        | Alt+F9          |
-| Thesaurus                          | ⌃⌥⌘R / ⇧F7 | —               |
-| Spelling and Grammar               | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Spelling                           | ⌥⌘L / F7   | F7              |
 | Next Misspelling                   | ⌥F7        | —               |
-| Translate                          | ⌃⌥⌘T       | —               |
 | Toggle Field Code at the Selection | ⇧F9        | —               |
 | Lock Fields                        | ⌘F11 / ⌘3  | —               |
 | Unlock Fields                      | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Insert Endnote is a real platform split, not a rename: Word uses ⌥⌘E on the 
 | Edit Recipient List                | ⌃⇧E        | —               |
 | Finish & Merge                     | ⌃⇧N        | —               |
 
-F7 opens Spelling and Grammar on the Mac, as in Word, and runs the AI proofread on Windows and Linux; F9 updates fields. Once an editing restriction turns Track Changes on, it cannot be switched back off.
+F7 opens Spelling, as in Word; F9 updates fields. Once an editing restriction turns Track Changes on, it cannot be switched back off.
 
 ### View
 
@@ -419,16 +416,15 @@ GenOffice Slides is a PowerPoint-style presentation editor. Most keys do the sam
 
 ### Editing
 
-| Action                                                | macOS  | Windows / Linux |
-| ----------------------------------------------------- | ------ | --------------- |
-| New slide                                             | ⇧⌘N    | Ctrl+M          |
-| Find (not while editing text in a shape)              | ⌘F     | Ctrl+F          |
-| Annotate the selection with AI (with shapes selected) | ⌘K     | Ctrl+K          |
-| Zoom in                                               | ⌘=     | Ctrl+=          |
-| Zoom out                                              | ⌘-     | Ctrl+-          |
-| Actual size (100%)                                    | ⌘0     | Ctrl+0          |
-| Select all                                            | ⌘A     | Ctrl+A          |
-| Cycle shape selection forward / back                  | ⇥ / ⇧⇥ | Tab / Shift+Tab |
+| Action                                   | macOS  | Windows / Linux |
+| ---------------------------------------- | ------ | --------------- |
+| New slide                                | ⇧⌘N    | Ctrl+M          |
+| Find (not while editing text in a shape) | ⌘F     | Ctrl+F          |
+| Zoom in                                  | ⌘=     | Ctrl+=          |
+| Zoom out                                 | ⌘-     | Ctrl+-          |
+| Actual size (100%)                       | ⌘0     | Ctrl+0          |
+| Select all                               | ⌘A     | Ctrl+A          |
+| Cycle shape selection forward / back     | ⇥ / ⇧⇥ | Tab / Shift+Tab |
 
 New slide is the other platform split. Each platform has its own key and the other one does nothing: ⇧⌘N on macOS, Ctrl+M on Windows and Linux. ⌘M cannot do the job on macOS because that is the system Minimize key.
 
@@ -591,7 +587,7 @@ Only active when an annotation, stamp, redaction or image is selected.
 | Cancel the topmost state | Escape | Escape          |
 | Confirm the open dialog  | Enter  | Enter           |
 
-Escape unwinds one layer at a time — an open dialog first, then the AI popover, a text draft, the search panel and finally the selection itself. With the cursor in the search box, Enter and ⇧Enter step to the next and previous match, and Escape closes the panel; with the cursor in a new text note, ⌘⏎ commits it.
+Escape unwinds one layer at a time — an open dialog first, then a text draft, the search panel and finally the selection itself. With the cursor in the search box, Enter and ⇧Enter step to the next and previous match, and Escape closes the panel; with the cursor in a new text note, ⌘⏎ commits it.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ Inside the code editor or a form field, the field's own editing keys take over i
 
 | Action                            | macOS      | Windows / Linux    |
 | --------------------------------- | ---------- | ------------------ |
-| Ask AI about the element          | ⌘K         | Ctrl+K             |
 | Delete the element                | ⌫ / Delete | Backspace / Delete |
 | Previous sibling                  | ↑          | ArrowUp            |
 | Next sibling                      | ↓          | ArrowDown          |

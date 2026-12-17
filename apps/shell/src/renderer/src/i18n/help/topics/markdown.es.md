@@ -1,13 +1,13 @@
 # El editor Markdown
 
-El editor Markdown abre .md / .markdown — y .txt / .json, directo a la vista de código — con código más vista previa renderizada.
+El editor Markdown abre .md / .markdown — y .txt / .json, directo a la vista de código — con las vistas **Enriquecido**, **Dividido** y **Lectura**.
 
 - **Abrir**: desde Inicio o Archivo ▸ Abrir; la línea de comandos también funciona.
-- **Editar**: edición de texto sin formato; las extensiones GFM (tablas, listas de tareas, tachado, enlaces automáticos) se renderizan en la vista previa.
-- **Vista previa**: en vivo; los recursos relativos como las imágenes se resuelven junto al documento.
+- **Editar**: edición WYSIWYG enriquecida o vista dividida en directo con Markdown sin formato; las extensiones GFM (tablas, listas de tareas, tachado, enlaces automáticos) se renderizan en línea.
+- **Bloques enriquecidos**: resaltado de sintaxis con Shiki para bloques de código delimitados, alertas de GitHub (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), fórmulas matemáticas KaTeX, diagramas Mermaid y `[[wikilinks]]` a archivos vecinos.
 - **Guardar**: fiel byte a byte: el BOM, los CRLF y la presencia de un salto de línea final se conservan; un guardado sin cambios no reescribe el archivo.
-- **Buscar y reemplazar**: ctrl+F busca en el código fuente; Reemplazar todo lo reescribe.
-- **IA**: unos botones predefinidos permiten que el asistente reescriba, amplíe o traduzca el documento. Una selección puede ocultarse a la IA (ver el capítulo del panel de IA).
+- **Buscar y reemplazar**: ctrl+F busca en el documento; Reemplazar todo escribe los cambios.
+- **Modos de vista**: alterne entre **Enriquecido** (`⌥⌘1` / `Ctrl+Alt+1`), **Dividido** (`⌥⌘2` / `Ctrl+Alt+2`) y **Lectura** (`⌥⌘3` / `Ctrl+Alt+3`), o abra la vista **Código fuente** en crudo (`⌘E` / `Ctrl+E`).
 
 ## La barra de herramientas
 
@@ -16,7 +16,7 @@ Una fila de botones encima del editor (pase el cursor para ver las descripciones
 ![La barra de herramientas de Markdown](img/md-toolbar.png)
 
 - **Archivo e historial**: Guardar, Guardar como, Deshacer, Rehacer, Buscar; el interruptor de **Autoguardado** de la derecha escribe los cambios en el disco a intervalos.
-- **Botón de IA**: abre el panel de IA; a su lado están los preajustes de reescritura, ampliación y traducción.
+- **Modos de vista**: alterne entre las vistas **Enriquecido**, **Dividido** y **Lectura**, o active la vista **Código fuente** en crudo.
 - **Estilo de párrafo** (desplegable): cambiar entre el cuerpo del texto y los niveles de título.
 - **Formato en línea**: **Negrita**, _Cursiva_, ~~Tachado~~, `Código en línea`, enlace.
 - **Listas**: con viñetas, numerada, lista de tareas.

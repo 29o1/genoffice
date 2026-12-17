@@ -4,11 +4,11 @@ GenOffice berbicara dalam Model Context Protocol, jadi agen pemrograman dapat me
 
 ## Mendaftarkannya dari aplikasi
 
-Inilah tempatnya: **Pengaturan ▸ Integrasi**. Panel ini punya dua bagian, dan Anda bisa memakai salah satunya atau keduanya.
+Inilah tempatnya: **Pengaturan ▸ Integrasi**. Panel ini menampilkan status peluncur CLI lokal Anda dan kedua jalur koneksi MCP.
 
-**Skill-nya.** Satu baris per agen pemrograman yang ditemukan di komputer ini — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf —, masing-masing dengan **Pasang**, **Perbarui**, dan **Hapus**, ditambah **Pasang ke folder lain…**, **Unduh skill (zip)**, dan **Salin path**. Jika asisten Anda tidak ada di daftar, tunjukkan folder tempat ia membaca `SKILL.md` kepada GenOffice, atau simpan zip-nya dan biarkan asisten yang memasangnya. Skill dan MCP bisa berdampingan: asisten memilih salah satu, dan keduanya melakukan hal yang persis sama.
+**Baris perintah.** Setiap peluncuran menuliskan lokasi peluncur ke `~/.genoffice/launcher`, dan panel menampilkan perintah satu baris untuk memasukkan `genoffice` ke PATH terminal Anda bila diperlukan.
 
-**MCP.** Ada dua jalur yang ditawarkan: **Dijalankan oleh asisten (disarankan)**, tempat Anda menambahkan konfigurasi yang ditampilkan ke klien dan asisten menjalankan servernya sendiri, serta **Server HTTP lokal**, yang dijalankan aplikasi untuk Anda. Cara mana pun, asisten akhirnya berbicara dengan GenOffice dan Anda tidak pernah mengetik satu perintah pun.
+**MCP.** Ada dua jalur yang ditawarkan: **Dijalankan oleh asisten (disarankan)**, tempat Anda menambahkan konfigurasi yang ditampilkan ke klien dan asisten menjalankan servernya sendiri, serta **Server HTTP lokal**, yang dijalankan aplikasi untuk Anda. Cara mana pun, klien tetap terhubung dengan GenOffice tanpa perlu mengetik perintah CLI secara manual.
 
 **Coba sekarang** Buka obrolan baru di asisten Anda dan minta dengan bahasa biasa, misalnya:
 
@@ -58,7 +58,6 @@ Setiap perintah adalah sebuah alat. Yang menarik:
 - **`render`** — satu PNG per halaman, diletakkan oleh perender aplikasi, jadi agen bisa melihat sebuah slide alih-alih menebaknya.
 - **`pdf`** — lapisan teks sebuah PDF, halaman demi halaman, tanpa proses aplikasi.
 - **`info`** — metadata dan ringkasan struktur, yang biasanya merupakan panggilan pertama yang paling murah untuk berkas yang belum dikenal.
-- **`search`, `image`, `media`** — penyedia yang dikonfigurasi di aplikasi, jadi agen tidak memerlukan kunci sendiri.
 - **`merge`** — mengisi templat `{{key}}`.
 
 ## Skema, dan anggaran yang lebih kecil
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Mengapa perlu skill
+## Referensi op dan panduan desain
 
-Agen yang tidak mengenal kosakata op akan menebak. Skill itu membawa referensi dan panduan desain — materi yang sama dengan yang dicetak `genoffice guide` —, sehingga asisten menulis op yang spesifikasinya memang sudah dibacanya. Pasang dari panel di atas, atau dengan `genoffice skill` dari terminal.
+Agen yang tidak mengenal kosakata op akan menebak. GenOffice menyajikan referensi op dan panduan desain slide secara langsung melalui alat `guide` dan sumber daya MCP `genoffice://guide/*` — materi yang sama dengan yang dicetak `genoffice guide` — sehingga klien menulis op sesuai dengan skema persis yang divalidasi eksekutor.
 
 ## Apa yang bisa dicapainya di dalam aplikasi
 
@@ -82,7 +81,7 @@ Server itu tidak dibatasi pada berkas di disk. Selama GenOffice berjalan, agen j
 - **`open_documents`** mencantumkan setiap dokumen yang Anda buka — id, jenis, path, dan apakah ada perubahan yang belum disimpan —, lalu membaca isi terkini salah satunya, menyimpannya di tempatnya, atau menutupnya, dengan menyimpan lebih dulu kecuali Anda menyuruhnya membuang.
 - **Alat konten** mengambil id itu (atau path-nya) sebagai argumen `document`, sehingga hasil suntingan mendarat di tab yang memang sudah Anda buka, dan jendela beralih menampilkannya.
 
-Dua hal tetap di luar jangkauan: tidak ada panel AI, dan dialog pembaruan di dalam aplikasi tidak berlaku.
+Satu hal tetap di luar jangkauan: dialog pembaruan di dalam aplikasi tidak berlaku.
 
 ## Panel Server HTTP lokal
 

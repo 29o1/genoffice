@@ -17,12 +17,45 @@ type Json5Module = typeof import('json5')
 
 let loading: Promise<[WaveDromModule, Json5Module]> | null = null
 
+/** Bounded LRU cache of successful WaveDrom SVGs so remounts stay flicker-free. */
+const MAX_WAVEDROM_CACHE = 64
+const svgCache = new Map<string, DiagramResult>()
+
+export function getCachedWavedrom(source: string): DiagramResult | undefined {
+  const hit = svgCache.get(source)
+  if (!hit) return undefined
+  svgCache.delete(source)
+  svgCache.set(source, hit)
+  return hit
+}
+
+function setCachedWavedrom(source: string, result: DiagramResult): void {
+  if (!result.ok) return
+  if (svgCache.has(source)) svgCache.delete(source)
+  else if (svgCache.size >= MAX_WAVEDROM_CACHE) {
+    const oldest = svgCache.keys().next().value
+    if (oldest !== undefined) svgCache.delete(oldest)
+  }
+  svgCache.set(source, result)
+}
+
+/** Test hook: reset cached SVGs and lazy loader state. */
+export function resetWavedromCacheForTests(): void {
+  svgCache.clear()
+  loading = null
+}
+
 /** Loaded on first use so documents without timing diagrams never pay for the bundle */
 function loadWavedrom() {
-  loading ??= Promise.all([import('wavedrom'), import('json5')]).then(([wd, json5]) => [
-    wd,
-    json5.default ?? json5,
-  ])
+  if (!loading) {
+    loading = Promise.all([import('wavedrom'), import('json5')])
+      .then(([wd, json5]): [WaveDromModule, Json5Module] => [wd, json5.default ?? json5])
+      .catch((err) => {
+        // Never poison the singleton cache on a transient dynamic-import failure.
+        loading = null
+        throw err
+      })
+  }
   return loading
 }
 
@@ -34,6 +67,10 @@ export async function renderWavedrom(
 ): Promise<DiagramResult> {
   const preError = prevalidateWaveSource(source)
   if (preError) return { ok: false, error: preError }
+  if (!deps?.load) {
+    const cached = getCachedWavedrom(source)
+    if (cached) return cached
+  }
   let wavedrom: WaveDromModule
   let json5: Json5Module
   try {
@@ -57,7 +94,9 @@ export async function renderWavedrom(
   try {
     const tree = wavedrom.renderAny(++renderSeq, parsed, wavedrom.waveSkin)
     if (tree[0] !== 'svg') return { ok: false, error: 'nothing to draw' }
-    return { ok: true, svg: scopeSkinStyles(wavedrom.onml.stringify(tree)) }
+    const result: DiagramResult = { ok: true, svg: scopeSkinStyles(wavedrom.onml.stringify(tree)) }
+    if (!deps?.load) setCachedWavedrom(source, result)
+    return result
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) }
   }

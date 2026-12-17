@@ -8,7 +8,7 @@ const TOPS: readonly MenuTop[] = MENU_LAYOUT
 const MENU_COMMANDS = (Object.entries(COMMANDS) as [CommandId, CommandDef][]).filter(
   ([, def]) => def.menuKey,
 )
-const HOST_LABELS = ['menuWindow', 'menuSelectAll', 'menuNameWithAi']
+const HOST_LABELS = ['menuWindow', 'menuSelectAll']
 
 function walk(nodes: readonly MenuNode[], visit: (node: MenuNode) => void): void {
   for (const node of nodes) {
@@ -151,7 +151,7 @@ describe('slides menu layout', () => {
     const itemsOf = (top: string) => TOPS.find((t) => t.label === top)!.items
     const file = itemsOf('menuFile').filter((n) => typeof n === 'string') as string[]
     const from = file.indexOf('save-as-template')
-    expect(file.slice(from).filter((n) => n !== 'name-with-ai')).toEqual([
+    expect(file.slice(from)).toEqual([
       'save-as-template',
       'file-move',
       'file-rename',
@@ -163,13 +163,7 @@ describe('slides menu layout', () => {
       '---',
       'properties',
     ])
-    expect(itemsOf('menuTools')).toEqual([
-      'spelling',
-      'thesaurus',
-      'translate',
-      'proofing-language',
-      'autocorrect-options',
-    ])
+    expect(itemsOf('menuTools')).toEqual(['thesaurus', 'proofing-language', 'autocorrect-options'])
   })
 
   it('carries a pick only on relabelled items of one command', () => {

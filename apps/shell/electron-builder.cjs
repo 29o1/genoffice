@@ -10,8 +10,10 @@
  * electron-builder CLI loads that file automatically.
  *
  * When the variable is unset (forks, PR smoke builds, plain local packaging)
- * the publish config is omitted: electron-builder then bakes no
- * app-update.yml into the app and in-app auto-update stays disabled.
+ * publish is explicitly disabled (`publish: null`): electron-builder then
+ * bakes no app-update.yml into the app, in-app auto-update stays disabled,
+ * and a CI build with GH_TOKEN/GITHUB_TOKEN exported never crashes trying to
+ * resolve implicit GitHub publish repository metadata.
  *
  * GENOFFICE_GA4_MEASUREMENT_ID / GENOFFICE_GA4_API_SECRET — GA4 Measurement
  * Protocol credentials for anonymous usage analytics, injected the same way
@@ -24,10 +26,6 @@
  * Official release jobs inject it through extraMetadata so the endpoint stays
  * out of source. Without it, font download prompts/catalog entries are hidden;
  * users can still install local font files.
- *
- * GENOFFICE_GSK_APP_ID — the app id official packages send to the Genspark
- * model proxy as X-Genspark-App, injected through extraMetadata. Without it
- * the header is not sent.
  */
 
 // Buffer comes from node:buffer, not the global: this file is evaluated
@@ -57,7 +55,6 @@ const fontCdnUrl = normalizeHttpsBaseUrl(
   'GENOFFICE_FONT_CDN_URL',
   process.env.GENOFFICE_FONT_CDN_URL,
 )
-const gskAppId = (process.env.GENOFFICE_GSK_APP_ID || '').trim()
 
 // GENOFFICE_MAC_X64=1 — opt into packaging the Intel (x64) dmg/zip alongside
 // arm64. Off by default: Intel packages must only ever ship signed with the
@@ -143,9 +140,6 @@ const LINUX_SIDECAR =
 
 function assertExtraResourceSources() {
   for (const rel of [
-    '../../node_modules/@genspark/cli',
-    '../../node_modules/@genspark/cli/node_modules/commander',
-    '../../node_modules/ws',
     '../../node_modules/electron/dist/LICENSES.chromium.html',
     '../../node_modules/@embedpdf/pdfium/dist/pdfium.wasm',
     '../pdf/node_modules/harfbuzzjs/hb-subset.wasm',
@@ -277,21 +271,27 @@ function assertUniversalVisionOcr() {
 // extraResources entry is a single path shared by the two packs, so the
 // sidecar there must be a lipo fat binary — a host-arch-only build (the plain
 // `native:build` dev path) would silently ship an arm64 sidecar inside the
-// Intel dmg, where every workbook open fails. Runs from beforePack, dual-arch
-// mac packs only.
-function assertUniversalSidecar() {
+// Intel dmg, where every workbook open fails. Every mac pack checks the
+// sidecar exists and carries arm64; dual-arch packs also require x86_64. Runs
+// from beforePack on every mac build.
+function assertMacSidecar() {
   const sidecar = join(__dirname, '../sheets/native/xlsx-engine/target/release/xlsx-sidecar')
   if (!existsSync(sidecar)) {
     throw new Error(
-      `mac extraResources source missing: ${sidecar} (run "npm run native:build:universal -w @genoffice/sheets" first)`,
+      `mac extraResources source missing: ${sidecar} (run "npm run native:build -w @genoffice/sheets" ` +
+        'or "npm run native:build:universal -w @genoffice/sheets" first)',
     )
   }
   const archs = execFileSync('lipo', ['-archs', sidecar], { encoding: 'utf8' }).trim().split(/\s+/)
-  for (const want of ['x86_64', 'arm64']) {
+  const wanted = includeMacX64 ? ['arm64', 'x86_64'] : ['arm64']
+  for (const want of wanted) {
     if (!archs.includes(want)) {
       throw new Error(
-        `xlsx-sidecar is [${archs.join(', ')}] but both mac arch packages ship it — ` +
-          'run "npm run native:build:universal -w @genoffice/sheets" before packaging mac',
+        includeMacX64
+          ? `xlsx-sidecar is [${archs.join(', ')}] but both mac arch packages ship it — ` +
+              'run "npm run native:build:universal -w @genoffice/sheets" before packaging mac'
+          : `xlsx-sidecar is [${archs.join(', ')}] but the mac package ships arm64 — ` +
+              'run "npm run native:build -w @genoffice/sheets" on an arm64 Mac',
       )
     }
   }
@@ -588,7 +588,7 @@ const FILE_ASSOCIATIONS = [
   },
   {
     ext: 'whiteboard',
-    name: 'AI Whiteboard Document',
+    name: 'Whiteboard Document',
     role: 'Editor',
     icon: 'whiteboard',
     mimeType: 'application/x-genoffice-whiteboard',
@@ -681,12 +681,8 @@ const config = {
       from: '../../packages/pdf2docx/ocr-helper/win-ocr.exe',
       to: 'ocr/win-ocr.exe',
     },
-    {
-      from: '../../node_modules/@genspark/cli',
-      to: 'gsk/node_modules/@genspark/cli',
-    },
-    // genoffice command line: runs on the app binary with ELECTRON_RUN_AS_NODE (as
-    // the gsk CLI above already does), so the RunAsNode fuse must stay enabled.
+    // genoffice command line: runs on the app binary with ELECTRON_RUN_AS_NODE,
+    // so the RunAsNode fuse must stay enabled.
     // Layout (Resources/cli next to wasm/, native/, ocr/) is what
     // packages/cli/src/resources.ts expects.
     {
@@ -701,33 +697,16 @@ const config = {
       from: '../../packages/cli/bin/genoffice.cmd',
       to: 'cli/genoffice.cmd',
     },
-    // the CLI's version (Settings → Integrations shows it) and the agent skill
-    // the same pane installs into Claude Code / Codex / …; bytes identical to the repo file
+    // the CLI's version (Settings → Integrations shows it); bytes identical to the repo file
     {
       from: '../../packages/cli/package.json',
       to: 'cli/package.json',
-    },
-    {
-      from: '../../skills/genoffice/SKILL.md',
-      to: 'cli/skills/genoffice/SKILL.md',
-    },
-    {
-      from: '../../skills/recommended',
-      to: 'cli/skills/recommended',
     },
     // runtime deps the genoffice bundle leaves external (jsdom for the Word/Markdown
     // paths); collected by packages/cli/collect-deps.mjs during its build
     {
       from: '../../packages/cli/dist/node_modules',
       to: 'cli/node_modules',
-    },
-    {
-      from: '../../node_modules/@genspark/cli/node_modules/commander',
-      to: 'gsk/node_modules/commander',
-    },
-    {
-      from: '../../node_modules/ws',
-      to: 'gsk/node_modules/ws',
     },
   ],
   // `mimeType` is read only by the Linux target, where it becomes the
@@ -750,7 +729,7 @@ const config = {
     // electron-builder's default arch-less names (GenOffice-<v>.dmg /
     // GenOffice-<v>-mac.zip). Both zips land in one latest-mac.yml and
     // electron-updater picks by process.arch. Dual-arch packs ship the same
-    // lipo fat xlsx-sidecar (see assertUniversalSidecar above).
+    // lipo fat xlsx-sidecar (see assertMacSidecar above).
     target: [
       { target: 'dmg', arch: includeMacX64 ? ['arm64', 'x64'] : ['arm64'] },
       { target: 'zip', arch: includeMacX64 ? ['arm64', 'x64'] : ['arm64'] },
@@ -927,9 +906,9 @@ const config = {
     ensureThirdPartyNotices()
     assertModuleTreesPresent()
     ensureCliBundleCarriesAppVersion()
-    if (context.electronPlatformName === 'darwin' && includeMacX64) {
-      assertUniversalSidecar()
-      assertUniversalVisionOcr()
+    if (context.electronPlatformName === 'darwin') {
+      assertMacSidecar()
+      if (includeMacX64) assertUniversalVisionOcr()
     }
     if (context.electronPlatformName === 'win32' && !existsSync(join(__dirname, WIN_SIDECAR))) {
       throw new Error(
@@ -1001,6 +980,11 @@ if (updateUrl) {
       channel: 'latest',
     },
   ]
+} else {
+  // Explicitly disable publishing so electron-builder never falls back to
+  // implicit GitHub repository metadata (which crashes cloud CI jobs that
+  // export GH_TOKEN/GITHUB_TOKEN without a publish target).
+  config.publish = null
 }
 
 // CI's "-c.extraMetadata.version=..." CLI override deep-merges with this block,
@@ -1013,7 +997,6 @@ if (ga4MeasurementId && ga4ApiSecret) {
   }
 }
 if (fontCdnUrl) extraMetadata.genofficeFontCdn = { baseUrl: fontCdnUrl }
-if (gskAppId) extraMetadata.genofficeGskApp = { id: gskAppId }
 if (Object.keys(extraMetadata).length) config.extraMetadata = extraMetadata
 
 module.exports = config

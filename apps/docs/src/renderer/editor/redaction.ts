@@ -1,6 +1,7 @@
 import { Mark, type Editor } from '@tiptap/core'
 import { REDACT_EL } from '@genoffice/docx-engine'
-import { REDACT_MARK } from '../ai/redact'
+
+export const REDACT_MARK = 'docRedaction'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {

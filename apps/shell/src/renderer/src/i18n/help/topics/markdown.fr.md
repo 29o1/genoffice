@@ -1,13 +1,13 @@
 # L’éditeur Markdown
 
-L'éditeur Markdown ouvre .md / .markdown — et .txt / .json, directement en vue source — avec source plus aperçu rendu.
+L'éditeur Markdown ouvre .md / .markdown — et .txt / .json, directement en vue source — avec les vues **Enrichi**, **Partagé** et **Lecture**.
 
 - **Ouvrir** : depuis l’accueil ou Fichier ▸ Ouvrir ; la ligne de commande fonctionne aussi.
-- **Modifier** : édition en texte brut ; les extensions GFM (tableaux, listes de tâches, barré, liens automatiques) sont rendues dans l’aperçu.
-- **Aperçu** : en direct ; les ressources relatives comme les images se résolvent à côté du document.
+- **Modifier** : édition WYSIWYG enrichie ou vue partagée en direct avec le Markdown brut ; les extensions GFM (tableaux, listes de tâches, barré, liens automatiques) sont rendues directement dans le flux.
+- **Blocs enrichis** : coloration syntaxique Shiki pour les blocs de code délimités, alertes GitHub (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), formules mathématiques KaTeX, diagrammes Mermaid et `[[wikilinks]]` vers les fichiers voisins.
 - **Enregistrement** : fidèle octet pour octet — le BOM, les CRLF et la présence ou non d’un saut de ligne final sont préservés ; un enregistrement sans modification ne réécrit pas le fichier.
-- **Rechercher et remplacer** : ctrl+F cherche dans la source ; Remplacer tout réécrit.
-- **IA** : des boutons prédéfinis permettent à l’assistant de réécrire, de développer ou de traduire le document. Une sélection peut être masquée à l'IA (voir le chapitre du panneau IA).
+- **Rechercher et remplacer** : ctrl+F cherche dans le document ; Remplacer tout réécrit.
+- **Modes d’affichage** : basculez entre **Enrichi** (`⌥⌘1` / `Ctrl+Alt+1`), **Partagé** (`⌥⌘2` / `Ctrl+Alt+2`) et **Lecture** (`⌥⌘3` / `Ctrl+Alt+3`), ou ouvrez la vue **Source** brute (`⌘E` / `Ctrl+E`).
 
 ## La barre d’outils
 
@@ -16,7 +16,7 @@ Une rangée de boutons au-dessus de l’éditeur (survolez pour les infobulles) 
 ![La barre d’outils Markdown](img/md-toolbar.png)
 
 - **Fichier et historique** : Enregistrer, Enregistrer sous, Annuler, Rétablir, Rechercher ; l’interrupteur **Enregistrement automatique** à droite écrit les modifications sur le disque à intervalles réguliers.
-- **Bouton IA** : ouvre le panneau IA ; à côté se trouvent les prédéfinis réécriture / développement / traduction.
+- **Modes d’affichage** : basculez entre les vues **Enrichi**, **Partagé** et **Lecture**, ou activez la vue **Source** brute.
 - **Style de paragraphe** (menu déroulant) : passer du corps de texte aux niveaux de titre.
 - **Mise en forme en ligne** : **Gras**, _Italique_, ~~Barré~~, `Code en ligne`, lien.
 - **Listes** : à puces, numérotée, liste de tâches.

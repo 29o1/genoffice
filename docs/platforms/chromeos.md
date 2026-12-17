@@ -66,4 +66,4 @@ update/font-catalog endpoints; the official release injects anonymous usage
 analytics (GA4 Measurement Protocol) and an optional font catalog — the same
 behavior as the Windows/macOS/Linux desktop builds, nothing ChromeOS-specific
 is collected. No document content leaves the machine except through the
-features the user explicitly invokes (AI providers, updates, font downloads).
+features the user explicitly invokes (updates, font downloads).

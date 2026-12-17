@@ -1,10 +1,12 @@
 /// "Save Image As…" for any image the renderer displays: data URLs are decoded
-/// in place, everything else (http(s), app asset schemes) goes through
-/// net.fetch so custom protocol handlers keep enforcing their own access rules.
+/// in place, http(s) URLs pass the SSRF guard so they cannot reach loopback or
+/// private addresses, and app asset schemes go through net.fetch so custom
+/// protocol handlers keep enforcing their own access rules.
 import { writeFile } from 'node:fs/promises'
 import type { BrowserWindow } from 'electron'
 import { showSaveDialogWithMemory } from './dialog-memory'
 import { MAX_REMOTE_IMAGE_BYTES, readBodyCapped } from './remote-image'
+import { fetchWithSsrfGuard } from './safe-remote-url'
 
 const EXT_BY_MIME: Record<string, string> = {
   'image/png': 'png',
@@ -84,6 +86,15 @@ async function fetchImageBytes(url: string): Promise<{ bytes: Buffer; mime: stri
     const decoded = decodeDataUrl(url)
     if (!decoded) throw new Error('malformed or oversized data URL')
     return decoded
+  }
+  if (/^https?:/i.test(url)) {
+    const res = await fetchWithSsrfGuard(url)
+    if (!res) throw new Error('blocked: URL is not a public http(s) address')
+    if (!res.ok) throw new Error(`fetch failed: HTTP ${res.status}`)
+    return {
+      bytes: Buffer.from(await readBodyCapped(res, MAX_REMOTE_IMAGE_BYTES)),
+      mime: res.headers.get('content-type'),
+    }
   }
   const { net } = await import('electron')
   const res = await net.fetch(url)

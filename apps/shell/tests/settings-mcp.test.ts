@@ -69,7 +69,6 @@ async function renderModal(
     getDefaultSaveDir: async () => '',
     getAnalyticsEnabled: async () => true,
     getAutoSaveDefault: async () => ({ on: false, updatedAt: 0 }),
-    getAiPanelPrefs: async () => ({ fontSize: 'default', spellcheck: true }),
     getUpdateChannel: async () => 'stable',
     getAppVersion: async () => '1.0.0',
     githubStars: async () => null,

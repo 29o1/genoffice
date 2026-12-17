@@ -18,8 +18,7 @@ import {
   ungroup,
   withGroups,
 } from '../src/renderer/arrange'
-import { diagramShapes, layerNodes } from '../src/renderer/ai/diagram-layout'
-import { makeReplyShapes, parseBoardReply } from '../src/renderer/ai/board-assistant'
+import { diagramShapes, layerNodes } from '../src/renderer/layout/diagram-layout'
 
 const box = (id: string, x: number, y: number, extra: Partial<Shape> = {}): Shape =>
   ({
@@ -435,17 +434,12 @@ describe('AI diagrams', () => {
   }
 
   it('ranks nodes by depth and ignores the back edge of a loop', () => {
-    const parsed = parseBoardReply(JSON.stringify(reply))
-    expect(layerNodes(parsed.diagram!)).toEqual([['s'], ['c'], ['y', 'n']])
+    expect(layerNodes(reply.diagram)).toEqual([['s'], ['c'], ['y', 'n']])
   })
 
   it('turns a diagram reply into attached, labelled connectors and valid shapes', () => {
     let id = 0
-    const shapes = makeReplyShapes(
-      parseBoardReply(JSON.stringify(reply)),
-      { x: 0, y: 0 },
-      () => `n${++id}`,
-    )
+    const shapes = diagramShapes(reply.diagram, { x: 0, y: 0 }, () => `n${++id}`)
     const arrows = shapes.filter((s): s is ArrowShape => s.type === 'arrow')
     expect(arrows).toHaveLength(4)
     expect(arrows.every((a) => a.from && a.to && a.route === 'elbow')).toBe(true)
@@ -456,11 +450,7 @@ describe('AI diagrams', () => {
 
   it('runs a loop back beside the column instead of through the nodes between', () => {
     let id = 0
-    const shapes = makeReplyShapes(
-      parseBoardReply(JSON.stringify(reply)),
-      { x: 0, y: 0 },
-      () => `n${++id}`,
-    )
+    const shapes = diagramShapes(reply.diagram, { x: 0, y: 0 }, () => `n${++id}`)
     const nodes = shapes.filter((s) => s.type !== 'arrow')
     const back = shapes.find((s): s is ArrowShape => s.type === 'arrow' && Boolean(s.detour))
     expect(back?.detour?.side).toBe('right')
@@ -490,8 +480,8 @@ describe('AI diagrams', () => {
     }
     for (const direction of ['down', 'right']) {
       let id = 0
-      const shapes = makeReplyShapes(
-        parseBoardReply(JSON.stringify({ answer: '', diagram: { ...spec, direction } })),
+      const shapes = diagramShapes(
+        { ...spec, direction: direction as 'down' | 'right' },
         { x: 0, y: 0 },
         () => `k${++id}`,
       )
@@ -598,21 +588,6 @@ describe('AI diagrams', () => {
       ),
     )
     expect(across[0]).toEqual({ x: 350, y: 64 })
-  })
-
-  it('accepts unknown node shapes as rectangles and rejects duplicate node ids', () => {
-    const odd = { answer: '', diagram: { nodes: [{ id: 'a', text: 'A', shape: 'hexagon' }] } }
-    expect(parseBoardReply(JSON.stringify(odd)).diagram?.nodes[0].shape).toBe('rectangle')
-    const dup = {
-      answer: '',
-      diagram: {
-        nodes: [
-          { id: 'a', text: 'A' },
-          { id: 'a', text: 'B' },
-        ],
-      },
-    }
-    expect(() => parseBoardReply(JSON.stringify(dup))).toThrow()
   })
 
   it('lays out a right-pointing mind map without overlapping nodes', () => {

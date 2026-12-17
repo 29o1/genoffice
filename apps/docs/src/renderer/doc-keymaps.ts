@@ -108,7 +108,6 @@ const FCI_NAMES: Record<string, string> = {
   'mark-index-entry': 'MarkIndexEntry',
   'toa-mark-citation': 'MarkCitation',
   'tools-spelling': 'ToolsProofing',
-  'tools-thesaurus': 'ToolsThesaurus',
   'tools-hyphenation': 'ToolsHyphenation',
   'tools-language': 'ToolsLanguage',
   'word-count': 'ToolsWordCount',

@@ -32,7 +32,6 @@ import { encloseMarkClass, eqLayoutText } from './eq-layout'
 import { StreamingTailGuardExtension } from './streaming-tail-guard'
 import { SectionEditGuardExtension } from './section-edit-guard'
 import { PermRegionsExtension } from './perm-regions'
-import { AiScopeGuardExtension } from './ai-scope-guard'
 import { AnchorRebaseExtension, ANCHOR_REBASE_META } from './anchor-rebase'
 import { wrapGroupCss, type WrapPicture } from './wrap-group'
 import { linkMarkPairing } from './link-mark-pairing'
@@ -304,7 +303,6 @@ import { AutoCorrectExtension } from './autocorrect'
 import { LanguageDetectExtension } from './language-detect'
 import { autocorrectEnabled } from '../autocorrect-pref'
 import { InactiveSelectionExtension } from './inactive-selection'
-import { GrammarMarksExtension } from './grammar-marks'
 import { FieldCodesExtension } from './field-codes'
 import { GoBackExtension } from './word-keys'
 import { NumberRefsExtension } from './number-refs'
@@ -314,7 +312,6 @@ import { MergePreviewExtension } from './merge-preview'
 import { FormattingMarksExtension } from './formatting-marks'
 import { TableBorderPainterExtension } from './table-border-painter'
 import { TableStyleLayerExtension } from './table-style-apply'
-import { AiQueueAnchorsExtension } from './ai-queue-anchors'
 import { CheckboxToggleExtension } from './checkbox-toggle'
 import { DoubleClickWordExtension } from './dblclick-word'
 import { SpellMarksExtension } from './spell-marks'
@@ -8964,7 +8961,6 @@ export const textboxSubExtensions = [
   UndoRedo,
   HyphenationExtension.configure({ followDocument: true }),
   SpellIgnoreOnceExtension,
-  GrammarMarksExtension.configure({ textModeOnly: true }),
 ]
 
 /** what a text box on the page runs: its own red lines beside the text extensions */
@@ -9036,7 +9032,6 @@ const declaredExtensions = [
   PromptFocusExtension,
   SectionEditGuardExtension,
   PermRegionsExtension,
-  AiScopeGuardExtension,
   ScriptFonts,
   DocDocument,
   DocText,
@@ -9103,8 +9098,6 @@ const declaredExtensions = [
   FloatVShiftsExtension,
   FloatTableSpacingExtension,
   InactiveSelectionExtension,
-  GrammarMarksExtension,
-  AiQueueAnchorsExtension,
   CheckboxToggleExtension,
   DoubleClickWordExtension,
   TableBorderPainterExtension,

@@ -13,14 +13,12 @@ import {
   createDocsView,
   docsQueryDirty,
   markDocsNewBlank,
-  queueDocsAiContent,
   queueDocsResultDoc,
   type ResultDoc,
   requestDocsClose,
   setActiveDocsResolver,
   teardownDocsRenderer,
 } from '../../../docs/src/main/docs-main'
-import type { AiDocContent } from '../../../docs/src/shared/ipc'
 import {
   createMarkdownView,
   markdownIsDirty,
@@ -175,7 +173,7 @@ export class TabManager {
       if (this.spareSheetsView || this.shellWindow.isDestroyed()) return
       const active = this.tabs.find((t) => t.id === this.activeId)
       if (active?.kind !== 'sheets') return
-      const view = createSheetsView({ includeAiHandlers: false })
+      const view = createSheetsView()
       // registering the session made the spare the menu-action target
       setActiveSheetsWebContents(active.view?.webContents ?? null)
       // A view attached while its first page is still loading takes the
@@ -399,7 +397,6 @@ export class TabManager {
     openPath?: string,
     options?: {
       newBlank?: boolean
-      aiContent?: AiDocContent
       resultDoc?: ResultDoc
       afterTabId?: string
     },
@@ -407,7 +404,6 @@ export class TabManager {
     const view = createDocsView(openPath)
     const id = `t${this.nextId++}`
     if (options?.newBlank) markDocsNewBlank(view.webContents.id)
-    if (options?.aiContent) queueDocsAiContent(view.webContents.id, options.aiContent)
     if (options?.resultDoc) queueDocsResultDoc(view.webContents.id, options.resultDoc)
     this.shellWindow.contentView.addChildView(view)
     view.setVisible(false)
@@ -432,9 +428,7 @@ export class TabManager {
   openSheetsTab(openPath?: string, options?: { newBlank?: boolean }): string {
     if (options?.newBlank) setSheetsNewBlank()
     const spare = this.takeSpareSheetsView()
-    const view =
-      spare?.view ??
-      createSheetsView({ includeAiHandlers: false, openingWorkbook: Boolean(openPath) })
+    const view = spare?.view ?? createSheetsView({ openingWorkbook: Boolean(openPath) })
     // bind the path to this tab's webContents: a multi-select Open creates
     // several sheets tabs in one loop, so a single global path would be
     // overwritten before the earlier tabs consume it
@@ -453,7 +447,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'sheets',
       view,
-      title: openPath ? basename(openPath) : this.untitled('sheets', 'AI Sheets'),
+      title: openPath ? basename(openPath) : this.untitled('sheets', 'Sheets'),
       filePath: openPath,
     })
     this.activateTab(id)
@@ -471,7 +465,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'slides',
       view,
-      title: openPath ? basename(openPath) : this.untitled('slides', 'AI Slides'),
+      title: openPath ? basename(openPath) : this.untitled('slides', 'Slides'),
       filePath: openPath,
     })
     this.activateTab(id)
@@ -541,7 +535,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'markdown',
       view,
-      title: openPath ? basename(openPath) : this.untitled('markdown', 'AI Markdown'),
+      title: openPath ? basename(openPath) : this.untitled('markdown', 'Markdown'),
       filePath: openPath,
     })
     this.activateTab(id)
@@ -595,7 +589,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'html',
       view,
-      title: openPath ? basename(openPath) : this.untitled('html', 'AI HTML'),
+      title: openPath ? basename(openPath) : this.untitled('html', 'HTML'),
       filePath: openPath,
     })
     this.activateTab(id)
@@ -614,7 +608,7 @@ export class TabManager {
       lastActiveAt: Date.now(),
       kind: 'html',
       view,
-      title: title || this.untitled('html', 'AI HTML'),
+      title: title || this.untitled('html', 'HTML'),
       present: true,
     })
     this.activateTab(id)
@@ -717,7 +711,7 @@ export class TabManager {
     this.onChanged()
   }
 
-  /** an untitled document named itself before its first save (html: from the first AI request) */
+  /** an untitled document named itself before its first save */
   setTabTitleFor(webContentsId: number, title: string): void {
     const tab = this.tabs.find((t) => t.view?.webContents.id === webContentsId)
     if (!tab || tab.filePath || tab.title === title) return
@@ -1174,7 +1168,7 @@ function createViewFor(kind: TabKind, filePath: string | undefined): WebContents
     case 'docs':
       return createDocsView(filePath)
     case 'sheets': {
-      const view = createSheetsView({ includeAiHandlers: false, openingWorkbook: true })
+      const view = createSheetsView({ openingWorkbook: true })
       queueWorkbookForView(view.webContents, filePath)
       return view
     }

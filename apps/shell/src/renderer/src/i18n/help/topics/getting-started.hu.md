@@ -17,7 +17,7 @@ Az ablak három részből áll:
 
 Az alábbiak bármelyike megfelel:
 
-- Kattints egy gyorslétrehozó kártyára a **Kezdőképernyő** [Gyors kezdés](help://getting-started) szakaszában (AI Docs, AI Sheets, AI Slides, ...).
+- Kattints egy gyorslétrehozó kártyára a **Kezdőképernyő** [Gyors kezdés](help://getting-started) szakaszában (Docs, Sheets, Slides, ...).
 - **Fájl ▸ Új** menü: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML vagy PDF.
 - Húzz egy fájlt az ablakra, vagy kattints rá duplán a fájlkezelődben (ha a GenOffice az alapértelmezett alkalmazás hozzá).
 
@@ -88,5 +88,4 @@ Ne feledd, hogy **a ⌥⌘0 a Docsban a Normál stílust, a Sheetsben pedig a K�
 
 - Hol vannak a fájlok: [A kezdőképernyő](help://home-screen).
 - Sok megnyitott fájl kezelése: [Lapok és ablakkezelés](help://tabs-and-windows).
-- Ha az AI végezze el a munkát: [Az AI-asszisztenspanel](help://ai-panel).
 - Nyelv, téma, alapértelmezett alkalmazások: [Beállítások, nyelv, téma és MCP-integrációk](help://settings-integrations).

@@ -293,7 +293,7 @@ describe('open_documents on a whiteboard tab', () => {
     const read = vi.fn(async () => ({ title: 'Plan', count: 0, objects: [] }))
     const { call } = await controlWith([board], { whiteboard: { read, save } })
     const listed = (await call({ action: 'list' })).documents as { id: string; type: string }[]
-    expect(listed).toMatchObject([{ id: 'w1', type: 'AI Whiteboard', kind: 'whiteboard' }])
+    expect(listed).toMatchObject([{ id: 'w1', type: 'Whiteboard', kind: 'whiteboard' }])
     expect((await call({ action: 'read', target: 'w1' })).content).toEqual({
       title: 'Plan',
       count: 0,

@@ -8,8 +8,6 @@ Laman Utama ialah halaman permulaan GenOffice: bar navigasi di kiri, senarai fai
 
 - **Terkini**: fail yang baru dibuka oleh anda. Setiap baris dicap dengan waktunya — hari ini, semalam atau tarikh.
 - **Berbintang**: fail yang anda tandakan dengan bintang. Halakan kursor ke baris fail dan klik bintang untuk menambah atau membuangnya. **Alih ke kumpulan** dalam menu ⋯ menyusun fail berbintang ke kumpulan bernama; paparan Berbintang menapis mengikutnya.
-- **Ask AI**: panel pangkalan pengetahuan — ajukan soalan dan terima jawapan yang memetik fail anda yang berbintang (lihat bawah).
-- **Genspark Projects**: selepas anda log masuk ke akaun Genspark, ia memaparkan projek yang anda cipta di web dengan Genspark AI. Klik satu untuk menyuntingnya terus dalam pelayar. Carian, isihan mengikut masa, muat semula dan muat lagi disokong.
 - **Folder**: direktori yang anda tambah ke bar sisi dengan **Tambah folder…**, atau yang anda seret masuk daripada pengurus fail. Setiap satu menjadi lokasi yang boleh dibuka, boleh dicipta subdirektori di dalamnya, boleh dinamakan semula dan boleh dibuang; lokasi yang menjadi luar talian ditandakan sebagai tidak tersedia dan boleh dibuang daripada senarai. **Folder baharu** mencipta satu lagi.
 
 Tiada entri Tong sampah di sini. Fail yang dipadam akan masuk ke tong sampah sistem, dan memulihkannya ialah urusan sistem pengendalian.
@@ -40,32 +38,18 @@ Kotak carian di atas menapis dua perkara serentak:
 
 ## Kad mula pantas
 
-Kad di atas senarai menubuhkan dokumen baharu dalam satu langkah. Klik pada kad akan mencipta fail jenis tersebut dan membuka editornya. Anda boleh terus menulis, atau membiarkan AI menyediakan draf untuk anda. Setiap editor mempunyai **butang AI** pada reben dan **Tanya AI** dalam menu konteks pilihan.
+Kad di atas senarai mencipta dokumen baharu dalam satu langkah. Mengklik kad akan mencipta fail jenis tersebut dan membuka editornya supaya anda boleh terus mula menulis.
 
 Fail baharu akan mendarat dalam folder yang sedang dipilih dalam bar sisi. Jika tiada apa-apa yang dipilih, ia akan ke folder lalai.
 
 Apa yang setiap kad lakukan:
 
-- **AI Docs** (.docx): dokumen teks kosong dalam editor Docs. Fail hanya ditulis ke cakera semasa **simpanan pertama**. Dokumen baharu dibuka dengan panel AI dikembangkan, dan anda boleh matikan melalui Tetapan → "Buka panel AI dalam dokumen baharu".
-- **AI Sheets** (.xlsx): hamparan kosong dalam editor Sheets. Sebelum anda simpan, tiada fail wujud pada cakera; nama itu dikhaskan untuk simpanan pertama. Selepas penjanaan AI yang pertama, fail tersebut juga boleh dinamakan semula secara automatik berdasarkan kandungannya.
-- **AI Slides** (.pptx): persembahan kosong dalam editor Slides.
-- **AI Markdown** (.md): dokumen Markdown kosong dalam editor Markdown.
-- **AI HTML** (.html): laman web kosong dalam editor HTML.
-- **AI PDF** (.pdf): berbeza daripada yang lain. Ia **segera** mencipta PDF kosong satu halaman yang sebenar dalam folder sasaran, kemudian membukanya sebagai fail biasa. Editor PDF beroperasi pada fail sebenar. Kad ini sesuai untuk membuat anotasi, redact atau menambah teks, dan semasa simpanan pertama fail itu boleh dinamakan semula secara automatik berdasarkan kandungannya.
+- **Docs** (.docx): dokumen teks kosong dalam editor Docs. Fail hanya ditulis ke cakera semasa **simpanan pertama**.
+- **Sheets** (.xlsx): hamparan kosong dalam editor Sheets. Sebelum anda simpan, tiada fail wujud pada cakera; nama itu dikhaskan untuk simpanan pertama.
+- **Slides** (.pptx): persembahan kosong dalam editor Slides.
+- **Markdown** (.md): dokumen Markdown kosong dalam editor Markdown.
+- **HTML** (.html): laman web kosong dalam editor HTML.
+- **PDF** (.pdf): berbeza daripada yang lain. Ia **segera** mencipta PDF kosong satu halaman yang sebenar dalam folder sasaran, kemudian membukanya sebagai fail biasa. Editor PDF beroperasi pada fail sebenar. Kad ini sesuai untuk membuat anotasi, redact atau menambah teks.
 - **Buka Fail Setempat**: pemilih fail sistem untuk Word (.docx/.doc), Excel (.xlsx/.xlsm/.xls/.csv/.tsv), PowerPoint (.pptx/.ppt), PDF, Markdown (.md/.markdown) dan laman web (.html/.htm). Pelbagai fail boleh dipilih, dan setiap fail mendapat tabnya sendiri. Fail teks (.txt, .json) turut dibuka di sini — ia masuk ke paparan sumber penyunting Markdown.
 
 > Petua: Fail ▸ Baharu pada bar menu mencipta jenis dokumen yang sama. Pintasan ⌘N/Ctrl+N secara lalai mencipta dokumen teks. Menyeret fail ke dalam tingkap akan membukanya.
-
-## Tanya pangkalan pengetahuan anda
-
-- Bintangi fail dahulu (jenis apa pun yang aplikasi baca); kepala panel mengira korpus, dan pangkalan kosong menjemput anda membintangi sesuatu.
-- Jawapan memetik fail sumbernya; klik petikan untuk membuka fail dalam penyuntingnya.
-- Perlu log masuk Genspark. Perbualan hanya hidup dalam ingatan — menutup aplikasi mengakhirinya.
-- Carian berjalan pada indeks fail setempat, seperti carian Laman Utama; fail yang hilang gugur senyap daripada korpus.
-- Kumpulan hanya menyusun senarai Berbintang — pangkalan pengetahuan sentiasa merangkumi semua fail berbintang.
-
-## Projek awan (Genspark Projects)
-
-- Kegunaan kali pertama memerlukan anda log masuk ke akaun Genspark melalui aliran kod peranti. GenOffice memaparkan satu kod, dan anda melengkapkan log masuk dalam pelayar.
-- Senarai projek disegerakkan dengan web. Arahan Buka dalam pelayar membawa anda ke sana untuk menyambung.
-- Tidak log masuk tidak menjejaskan sebarang fungsi setempat.

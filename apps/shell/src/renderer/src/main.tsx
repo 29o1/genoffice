@@ -6,12 +6,10 @@ import { LocaleProvider } from './locale'
 import '@genoffice/ui/tokens.css'
 import '@genoffice/ui/screentip.css'
 import '@genoffice/ui/dropdown.css'
-import '@genoffice/ui/ai-model-picker.css'
-import '@genoffice/ui/ai-usage.css'
-import '@genoffice/ui/ai-skills.css'
+import '@genoffice/ui/error-boundary.css'
 import './home.css'
 import './tabbar.css'
-import { installScreenTips } from '@genoffice/ui'
+import { ErrorBoundary, installScreenTips } from '@genoffice/ui'
 
 installScreenTips()
 
@@ -25,7 +23,7 @@ document.body.classList.add(IS_MAC ? 'mac' : 'overlay-title-bar')
 // resolve the persisted language, first-run flag, and theme before first paint
 // so the UI never flashes (home showing briefly before the onboarding overlay)
 void Promise.all([
-  window.aiOffice.getLanguage(),
+  window.aiOffice.getLanguage().catch(() => 'en' as const),
   // if the flag is unreadable, skip onboarding rather than block the home screen
   window.aiOffice.onboardingSeen().catch(() => true),
   window.aiOffice.getTheme().catch(() => 'system' as const),
@@ -53,15 +51,17 @@ void Promise.all([
   )
   createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <LocaleProvider initial={lang}>
-        {isHelp ? (
-          <React.Suspense fallback={<div className="boot" />}>
-            <HelpScreen />
-          </React.Suspense>
-        ) : (
-          <AppFrame initialOnboardingSeen={onboardingSeen} />
-        )}
-      </LocaleProvider>
+      <ErrorBoundary>
+        <LocaleProvider initial={lang}>
+          {isHelp ? (
+            <React.Suspense fallback={<div className="boot" />}>
+              <HelpScreen />
+            </React.Suspense>
+          ) : (
+            <AppFrame initialOnboardingSeen={onboardingSeen} />
+          )}
+        </LocaleProvider>
+      </ErrorBoundary>
     </React.StrictMode>,
   )
 })

@@ -74,4 +74,30 @@ describe('buildPrintHtml', () => {
     expect(rules).toContain('tr')
     expect(rules).not.toContain('table')
   })
+
+  it('strips dark Shiki inline colors from code blocks while preserving font emphasis', () => {
+    const html = buildPrintHtml(
+      editorRoot(
+        '<div class="md-codeblock"><pre><code>' +
+          '<span data-shiki="1" style="color: #ff7b72">const</span> ' +
+          '<span data-shiki="1" style="color: #8b949e; font-style: italic">// comment</span>' +
+          '<span style="color: #79c0ff; font-weight: 600">42</span>' +
+          '</code></pre></div>',
+      ),
+      'Dark Code',
+    )
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const spans = [...doc.querySelectorAll<HTMLElement>('pre code span')]
+    expect(spans).toHaveLength(3)
+    expect(html).not.toContain('#ff7b72')
+    expect(html).not.toContain('#8b949e')
+    expect(html).not.toContain('#79c0ff')
+    expect(html).not.toContain('data-shiki')
+    // Color-only span loses its style attribute completely; emphasis spans keep font styles.
+    expect(spans[0]!.getAttribute('style')).toBeNull()
+    expect(spans[1]!.style.color).toBe('')
+    expect(spans[1]!.style.fontStyle).toBe('italic')
+    expect(spans[2]!.style.color).toBe('')
+    expect(spans[2]!.style.fontWeight).toBe('600')
+  })
 })

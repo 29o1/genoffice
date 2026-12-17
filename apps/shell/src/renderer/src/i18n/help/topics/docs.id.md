@@ -16,8 +16,8 @@ Tab: **Beranda / Sisipkan / Gambar / Tata Letak / Desain / Referensi / Tinjau / 
 
   ![Tab Referensi](img/docs-references.png)
 
-- **Tinjau**: **Editor** memeriksa seluruh dokumen untuk ejaan, tata bahasa, dan tanda baca; **Terjemahkan**; pemeriksaan ejaan; komentar (**Komentar dengan AI** mengerjakan yang masih terbuka); lacak perubahan dengan tampilan Semua Markup / Markup Sederhana, terima/tolak, dan **Ringkasan revisi AI**; jumlah kata; **Bandingkan** dengan berkas lain; **Proteksi Dokumen**.
-- **Tampilan**: lima cara melihat berkas — **Tata Letak Cetak**, **Tata Letak Web**, **Kerangka**, **Mode Baca** dan **Pratinjau Halaman**; perkecil/perbesar/100 %/lebar halaman/satu halaman; **Panel AI**; **Mode Gelap**; penggaris, garis kisi, dan panel navigasi; **Tab Baru**, **Pisahkan** dan **Beralih Tab**; **dialog pintasan papan tikik** yang bisa dicari.
+- **Tinjau**: pemeriksaan ejaan; komentar; lacak perubahan dengan tampilan Semua Markup / Markup Sederhana dan terima/tolak; jumlah kata; **Bandingkan** dengan berkas lain; **Proteksi Dokumen**.
+- **Tampilan**: lima cara melihat berkas — **Tata Letak Cetak**, **Tata Letak Web**, **Kerangka**, **Mode Baca** dan **Pratinjau Halaman**; perkecil/perbesar/100 %/lebar halaman/satu halaman; **Mode Gelap**; penggaris, garis kisi, dan panel navigasi; **Tab Baru**, **Pisahkan** dan **Beralih Tab**; **dialog pintasan papan tikik** yang bisa dicari.
   - **Mode Gelap** menggelapkan halaman dan kanvas di sekitarnya, tidak pernah pita — pemisahan ala Word antara permukaan penyuntingan gelap dan jendela gelap. Pilihan ini diingat, dan dalam segala hal menang di atas tema aplikasi.
   - **Pisahkan** membuka panel kedua di bawah yang menggulir secara mandiri dan mencerminkan yang pertama; tutup dengan × pada tepinya.
   - **Cerita** di tab Tampilan adalah permukaan penulisan satu kolom tanpa hiasan halaman, untuk menulis tanpa format dokumen; bilah bawah menyediakan **Daftar / Fokus / Tinggalkan Cerita**, dan Fokus menjaga baris yang sedang Anda tulis tetap di tengah jendela sementara sisanya meredup.
@@ -44,7 +44,6 @@ Klik kanan di mana saja pada isi dokumen — menu menyesuaikan dengan yang Anda 
 - **Papan klip**: potong / salin / tempel / **tempel sebagai teks biasa**. **Tempel dan Cocokkan Format** di menu Edit menempel teks biasa tanpa mengurai Markdown.
 - **Font, paragraf**: ubah keluarga dan ukuran font, tebal/miring/garis bawah, perataan/indentasi/spasi tanpa harus membuka pita.
 - **Sinonim**: menampilkan sinonim untuk kata yang dipilih; klik salah satu untuk mengganti.
-- **Terjemahkan** (AI): terjemahkan bagian yang dipilih ke bahasa target (Inggris, Tionghoa Sederhana, Jepang, Korea, Prancis, Jerman, Spanyol, ...) lewat panel AI.
 - **Komentar Baru**: lampirkan komentar pada bagian yang dipilih.
 - **Ejaan** (pada kata yang salah eja): pengganti yang disarankan, abaikan semua, tambahkan ke kamus, atur bahasa pemeriksaan.
 - **Hyperlink**: buka / edit / salin tautan / hapus hyperlink.
@@ -64,11 +63,6 @@ Klik kanan di mana saja pada isi dokumen — menu menyesuaikan dengan yang Anda 
 
 - Kompresi tanda baca dan pemenggalan baris kinsoku sesuai dengan Word; konversi lebar penuh/setengah.
 - Kandidat font mencakup nama keluarga CJK yang umum di Windows dan macOS.
-
-## AI
-
-- Tombol AI pada pita dan panel samping: tulis ulang, perluas, terjemahkan, ringkas, sisipkan tabel, ditambah instruksi bebas.
-- Setiap giliran AI menyimpan snapshot lebih dulu; gulir balik dari daftar versi, dan pengguliran balik itu sendiri bisa dibatalkan.
 
 ## Menyimpan dan mengekspor
 

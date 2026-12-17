@@ -38,7 +38,6 @@ const WORD_CHORDS: [string[], string][] = [
   [['Insert', 'Equation…'], 'Ctrl+='],
   [['Format', 'Format Object…'], 'Shift+Cmd+1'],
   [['Format', 'Selection Pane…'], 'Alt+Cmd+U'],
-  [['Tools', 'Thesaurus…'], 'Ctrl+Alt+Cmd+R'],
   [['Table', 'Delete', 'Rows'], 'Ctrl+Cmd+X'],
 ]
 
@@ -200,11 +199,6 @@ test('each Word for Mac menu shortcut shows on its item and runs from the keyboa
     await page.keyboard.press('Alt+Meta+KeyU')
     await expect(selectionPane).toBeHidden()
 
-    // the caret is in no word: Thesaurus asks for one
-    await caretIn(page, '')
-    await page.keyboard.press('Control+Alt+Meta+KeyR')
-    await expect(status).toContainText('Select a word or a short phrase first')
-
     // Delete Rows is greyed out outside a table, and the key does nothing there
     const rows = page.locator('.doc-page table tr')
     await expect(rows).toHaveCount(2)
@@ -305,7 +299,7 @@ test('the table-cell and picture right-click menus carry Word’s groups', async
     await cellA1.click({ button: 'right' })
     await menu.waitFor({ timeout: 15_000 })
     await page.screenshot({ path: test.info().outputPath('table-cell-menu.png') })
-    // Word's cell menu and nothing else, but for the item that withholds a selection from AI
+    // Word's cell menu groups
     expect(await menuOutline(page)).toEqual([
       'Cut',
       'Copy',
@@ -323,8 +317,6 @@ test('the table-cell and picture right-click menus carry Word’s groups', async
       'Text Direction…',
       'Cell Alignment',
       'Table Properties…',
-      '---',
-      'Hide the selection from AI',
       '---',
       'New Comment',
     ])

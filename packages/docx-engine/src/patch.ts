@@ -12,7 +12,9 @@ import {
   cleanMoveRangeMarkers,
   resolvePropChangeXml,
 } from './revision-xml'
-import { REDACT_EL, REDACT_NS, REDACT_PREFIX } from '@genoffice/agent-core/redact-range'
+const REDACT_NS = 'https://genspark.ai/genoffice/redaction/2026'
+const REDACT_PREFIX = 'go'
+const REDACT_EL = `${REDACT_PREFIX}:redact`
 import {
   applyImageWrap,
   generateParagraphXml,

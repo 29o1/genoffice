@@ -4,11 +4,11 @@ GenOffice speaks the Model Context Protocol, so a coding agent can read, write a
 
 ## Registering it from the app
 
-**Settings ▸ Integrations** is the place to do this. The pane has two halves, and you can use either or both.
+**Settings ▸ Integrations** is the place to do this. The pane shows your local CLI launcher status and both MCP connection routes.
 
-**The skill.** One row per coding agent found on this machine — Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf — each with **Install**, **Update** and **Uninstall**, plus **Install into another folder…**, **Download skill (zip)** and **Copy path**. If your assistant is not listed, point GenOffice at a folder it reads `SKILL.md` from, or save the zip and let the assistant install it. The skill and MCP can sit side by side: the assistant picks one, and they do exactly the same things.
+**Command line.** Every launch writes the launcher location to `~/.genoffice/launcher`, and the pane shows the one-line command to put `genoffice` on your terminal's PATH if needed.
 
-**MCP.** Two routes are offered: **Started by the assistant (recommended)**, where you add the shown config to your client and the assistant launches the server itself, and **Local HTTP server**, which the app runs for you. Either way the assistant ends up talking to GenOffice and you never type a command.
+**MCP.** Two routes are offered: **Started by the assistant (recommended)**, where you add the shown config to your client and the assistant launches the server itself, and **Local HTTP server**, which the app runs for you. Either way the client ends up talking to GenOffice without typing CLI commands by hand.
 
 **Try it** Open a new chat in your assistant and ask in plain words, for example:
 
@@ -58,7 +58,6 @@ Every command is a tool. The interesting ones:
 - **`render`** — one PNG per page, laid out by the app's renderer, so the agent can look at a slide rather than guess at it.
 - **`pdf`** — a PDF's text layer, page by page, with no app process.
 - **`info`** — metadata and a structure summary, which is usually the cheapest first call on an unfamiliar file.
-- **`search`, `image`, `media`** — the providers configured in the app, so the agent does not need its own keys.
 - **`merge`** — fill a `{{key}}` template.
 
 ## Schemas, and a smaller budget
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Why the skill
+## Op reference and design guides
 
-An agent that does not know the op vocabulary will guess. The skill carries the reference and the design guides — the same material `genoffice guide` prints — so the assistant writes ops whose spec it has actually read. Install it from the pane at the top, or with `genoffice skill` from a terminal.
+An agent that does not know the op vocabulary will guess. GenOffice exposes the op reference and slide design guides directly through the `guide` tool and `genoffice://guide/*` MCP resources — the same material `genoffice guide` prints — so the client writes ops against the exact schemas the executor validates.
 
 ## What it can reach in the app
 
@@ -82,7 +81,7 @@ The server is not limited to files on disk. While GenOffice is running, the agen
 - **`open_documents`** lists every document you have open — id, type, path, and whether it has unsaved changes — then reads one's live content, saves it in place, or closes it, saving first unless you ask it to discard.
 - **The content tools** take that id (or path) as their `document` argument, so an edit lands in the tab you already have open and the window switches to show it.
 
-Two things stay out of reach: there is no AI panel, and the in-app update dialog does not apply.
+One thing stays out of reach: the in-app update dialog does not apply.
 
 ## The Local HTTP server panel
 

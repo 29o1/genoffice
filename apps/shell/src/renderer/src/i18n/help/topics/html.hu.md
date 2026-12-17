@@ -3,11 +3,10 @@
 A HTML-szerkesztő két módban nyitja meg a .html / .htm fájlokat: **előnézet** (a megjelenített oldal) és **forrás**.
 
 - **Előnézet**: valódi megjelenítés; a relatív stíluslapok és képek a fájl mellől töltődnek be.
-- **Előnézet-vizsgáló**: kattintással jelölj ki egy elemet, dupla kattintással szerkesztheted a szövegét a helyén, az eszköztárról törölheted, és a kijelölt elemről kérdezhetsz az AI-tól.
+- **Előnézet-vizsgáló**: kattintással jelölj ki egy elemet, dupla kattintással szerkesztheted a szövegét a helyén, vagy törölheted az eszköztárról.
 - **Forrás mód**: a HTML szerkesztése; a ctrl+F a keresés; az Összes cseréje elmenti az átírt kódot.
 - **Mentés**: bájthű (a BOM/CRLF/záró újsor megmarad); a módosítás nélküli mentés nem írja újra a fájlt.
 - **Nagyítás**: a ctrl+görgő / csippentés nagyítja és kicsinyíti az előnézetet; az előnézetben a ctrl+Z visszavonja az utolsó szerkesztést.
-- **Elrejtés az AI elől**: forrás módban kattints jobb gombbal egy kijelölésre — elemek tartalmára, attribútumértékekre, szkriptekben lévő sztringekre —, és a modell helyőrzőt lát helyette; a megjelenített oldal sosem változik (részletek az AI-panel fejezetében).
 
 ## Az eszköztár
 
@@ -21,7 +20,6 @@ Kattints az előnézet bármelyik elemére, és fölötte megjelenik egy lebegő
 - **Beszúrás**: címsor, bekezdés, táblázat, kép (hivatkozással) és más elemek.
 - **Képműveletek** (kép kijelölésekor): kivágás, **háttér eltávolítása**, csere, képarány zárolása.
 - **Elemműveletek** (elem kijelölésekor az előnézet-vizsgálóban): törlés, duplikálás, mozgatás fel/le.
-- **AI gomb**: megnyitja az AI-panelt; a kijelölt elemről közvetlenül kérdezhetsz.
 
 ## Exportálás
 

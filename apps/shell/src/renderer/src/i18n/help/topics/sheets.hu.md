@@ -19,7 +19,7 @@ A Sheets egy Excelhez hasonló szerkesztő; a számítás egy különálló Rust
 - **Lapelrendezés**: téma színei és betűtípusai, a rácsvonalak/fejlécek nyomtatásának kapcsolói, oldaltörés-előnézet.
 - **Képletek**: AutoSzum és függvények beszúrása, nevek definiálása (kijelölésből is), hivatkozás-előzmények/-követők nyomon követése, a Figyelőablak, munkalap/munkafüzet újraszámolása.
 - **Adatok**: rendezés és szűrés (köztük a speciális szűrő és a szűrő törlése), szöveg oszlopokba, munkafüzetek egyesítése, az összes frissítése.
-- **Véleményezés**: megjegyzések böngészése (megjelenítés, előző/következő), fordítás, valamint egy **Védelem** csoport — **Lapvédelem**, **Munkafüzet védelme** és **Tartományok szerkesztésének engedélyezése**.
+- **Véleményezés**: megjegyzések böngészése (megjelenítés, előző/következő), valamint egy **Védelem** csoport — **Lapvédelem**, **Munkafüzet védelme** és **Tartományok szerkesztésének engedélyezése**.
   - A védelem a .xlsx fájlba íródik, és az alkalmazás által beállított védelemhez nincs jelszó, így ugyanez a gomb **Védelem feloldása …** feliratúvá változik, és visszavonja azt. Egy másik programban beállított, _jelszóval_ is védett védelmet innen nem lehet eltávolítani.
   - A két védelmi gomb azonnal érvénybe lép — nincs megszakítható párbeszédpanel, csak egy állapotsori megjegyzés arról, hogy a védelem mentéskor íródik a fájlba.
   - A **Tartományok szerkesztésének engedélyezése** megjelöli azokat a cellákat, amelyek szerkeszthetők maradnak, miközben a munkalap többi része zárolva van.
@@ -88,13 +88,6 @@ A Képletek lap, gombonként:
 - **Az alsó állapotsoron**: kiválaszthatod, mely statisztikákat mutassa az állapotsor (átlag / darabszám / összeg, ...); a választás megmarad.
 - **Egy alul lévő munkalapfülön**: munkalapok hozzáadása / átnevezése / törlése / színezése / elrejtése (az Univer lapmenüje).
 - A felső lapsáv helyi menüjéről a [Lapok és ablakkezelés](help://tabs-and-windows) cikk szól.
-
-## AI
-
-- Az oldalsáv AI-panelje: jelölj ki egy tartományt, és adj utasítást köznyelven (formázd át, generálj adatokat, írj képleteket).
-- Csatolj fájlokat a prompthoz a 📎 gombbal, vagy húzd őket a panelre; a kérdéssel együtt elmennek, a képek pedig miniatűrként jelennek meg a válaszban.
-- A válasz hivatkozhat egy cellára — kattints a hivatkozásra, és a rács odaugrik.
-- Az AI módosításai visszavonhatók a panelről.
 
 ## Mentés és exportálás
 

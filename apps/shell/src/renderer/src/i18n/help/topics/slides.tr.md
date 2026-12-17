@@ -47,12 +47,6 @@ Menü nereye sağ tıkladığınıza göre değişir:
 - Asıl slaytlar ve düzenler: yazı tiplerini, yer tutucuları ve arka planları birleştirin; yeni slaytlar seçilen düzeni devralır.
 - Tema renkleri ve yazı tipleri temayı izler.
 
-## AI ile oluşturma
-
-- Giriş'teki AI Slides kartı: bir konu veya ana hat verin, AI sunuyu oluştursun; bulut oluşturma başarısız olursa yerel oluşturmaya geri düşer.
-- Ardından AI paneliyle ayarlamaya devam edin.
-- Bir metin seçimine ya da resim/video/ses öğesine sağ tıklayın ▸ **Seçimi AI'dan gizle** ile onu modelin gözünden uzak tutun (ayrıntılar AI paneli bölümünde); gizli içerik taşıyan bir slayt otomatik ekran görüntüsü denetimini atlar.
-
 ## Sunma ve dışa aktarma
 
 - **PDF'ye Dışa Aktar**: gizli bir pencerede sayfa sayfa tarama, ilerleme ve büyük sunular için zaman aşımı gözcüsüyle.

@@ -285,13 +285,12 @@ for (const layout of LAYOUTS) {
 }
 
 for (const layout of LAYOUTS) {
-  test(`at the minimum window width every tab fits or scrolls under its edge arrow, and the AI group stays on the band (${layout.name})`, async () => {
+  test(`at the minimum window width every tab fits or scrolls under its edge arrow (${layout.name})`, async () => {
     test.setTimeout(180_000)
     const { app, page, dir } = await openDeck({ width: 720, height: 700 }, layout.platform)
     try {
       const band = page.locator('.ribbon-body')
-      const aiGroup = page.locator('.ribbon-body [data-rbgroup="ai"]')
-      await expect(aiGroup.locator('button').first()).toBeVisible({ timeout: 15_000 })
+      await expect(band.locator('button').first()).toBeVisible({ timeout: 15_000 })
       const width = await page.evaluate(() => window.innerWidth)
       expect(width).toBeLessThanOrEqual(760)
 
@@ -320,19 +319,6 @@ for (const layout of LAYOUTS) {
       await page.locator('.stage-wrap').first().click()
       await page.keyboard.type('ab')
       const editor = page.locator('.slide-text-editor')
-      await expect(editor).toBeFocused()
-
-      // the four AI controls are on the band itself, not behind a group button
-      await expect(aiGroup.locator('button')).toHaveText([
-        'Genspark AI',
-        'AI Beautify',
-        'AI Fact Check',
-        'AI Image',
-      ])
-      const beautify = aiGroup.locator('button', { hasText: 'AI Beautify' })
-      await beautify.scrollIntoViewIfNeeded()
-      await expect(beautify).toBeInViewport()
-      await expect(beautify).toBeEnabled()
       await expect(editor).toBeFocused()
     } finally {
       app.process().kill('SIGKILL')

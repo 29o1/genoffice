@@ -1,6 +1,6 @@
 # Ligne de commande et agents
 
-Chaque installation livre une commande `genoffice` qui pilote les mêmes moteurs que la fenêtre : les mêmes analyseurs, le même rédacteur, le même moteur de rendu. Un fichier enregistré par l’application et un fichier écrit par la commande sont le même fichier, et un contrôle que le panneau IA de l’application valide, la commande le valide aussi.
+Chaque installation livre une commande `genoffice` qui pilote les mêmes moteurs que la fenêtre : les mêmes analyseurs, le même rédacteur, le même moteur de rendu. Un fichier enregistré par l’application et un fichier écrit par la commande sont le même fichier.
 
 ```sh
 genoffice --help          # every command
@@ -17,23 +17,19 @@ macOS et Windows l'embarquent dans le bundle de l'app. Pour l'appeler par son no
 
 ## Les commandes à connaître
 
-| Commande          | Ce qu’elle fait                                                                                                                                                                                                                                                                          |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`            | Ouvrir un document dans l’application ; démarre l’application si elle ne tourne pas.                                                                                                                                                                                                     |
-| `selection`       | Ce que l’utilisateur a sélectionné dans ce fichier à l’instant, tant que l’application tourne — le pointeur vers « celui-ci » / « ici ». Renvoie une plage de blocs, une plage de la feuille, des éléments de diapositive ou une page, selon l’éditeur dans lequel se trouve le fichier. |
-| `convert`         | Convertir entre formats avec les moteurs de l’application.                                                                                                                                                                                                                               |
-| `create`          | Créer un document à partir de contenu structuré.                                                                                                                                                                                                                                         |
-| `render`          | Un PNG par page, tel que le moteur de rendu le met en page.                                                                                                                                                                                                                              |
-| `pdf`             | Lire la couche de texte d’un PDF page par page, sans lancer l’application.                                                                                                                                                                                                               |
-| `info`            | Métadonnées et résumé de la structure d’un document.                                                                                                                                                                                                                                     |
-| `search`          | Recherche web ou d’images via le fournisseur configuré dans l’application.                                                                                                                                                                                                               |
-| `image` / `media` | Générer une image, ou décrire un fichier image, vidéo ou audio et lui poser des questions.                                                                                                                                                                                               |
-| `merge`           | Remplir les espaces réservés `{{key}}` d’un modèle `.docx`, `.pptx` ou `.xlsx`.                                                                                                                                                                                                          |
-| `capabilities`    | Indiquer quelles fonctions cloud sont configurées sur cette machine.                                                                                                                                                                                                                     |
-| `guide`           | La référence des ops et les guides de conception, générés à partir des définitions mêmes contre lesquelles l’executor valide : ils ne peuvent donc pas diverger de ce que `apply` accepte. `--json` renvoie le tout avec le schéma de chaque op.                                         |
-| `install-cli`     | Placer `genoffice` sur le `PATH`.                                                                                                                                                                                                                                                        |
-| `skill`           | Lister les agents de programmation trouvés sur cette machine et y installer ou mettre à jour la compétence GenOffice.                                                                                                                                                                    |
-| `mcp`             | Exposer chaque commande comme un outil Model Context Protocol. Voir **Connecter un agent de codage**.                                                                                                                                                                                    |
+| Commande      | Ce qu’elle fait                                                                                                                                                                                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`        | Ouvrir un document dans l’application ; démarre l’application si elle ne tourne pas.                                                                                                                                                                                                     |
+| `selection`   | Ce que l’utilisateur a sélectionné dans ce fichier à l’instant, tant que l’application tourne — le pointeur vers « celui-ci » / « ici ». Renvoie une plage de blocs, une plage de la feuille, des éléments de diapositive ou une page, selon l’éditeur dans lequel se trouve le fichier. |
+| `convert`     | Convertir entre formats avec les moteurs de l’application.                                                                                                                                                                                                                               |
+| `create`      | Créer un document à partir de contenu structuré.                                                                                                                                                                                                                                         |
+| `render`      | Un PNG par page, tel que le moteur de rendu le met en page.                                                                                                                                                                                                                              |
+| `pdf`         | Lire la couche de texte d’un PDF page par page, sans lancer l’application.                                                                                                                                                                                                               |
+| `info`        | Métadonnées et résumé de la structure d’un document.                                                                                                                                                                                                                                     |
+| `merge`       | Remplir les espaces réservés `{{key}}` d’un modèle `.docx`, `.pptx` ou `.xlsx`.                                                                                                                                                                                                          |
+| `guide`       | La référence des ops et les guides de conception, générés à partir des définitions mêmes contre lesquelles l’executor valide : ils ne peuvent donc pas diverger de ce que `apply` accepte. `--json` renvoie le tout avec le schéma de chaque op.                                         |
+| `install-cli` | Placer `genoffice` sur le `PATH`.                                                                                                                                                                                                                                                        |
+| `mcp`         | Exposer chaque commande comme un outil Model Context Protocol. Voir **Connecter un agent de codage**.                                                                                                                                                                                    |
 
 ## Édition : documents, tableurs, présentations
 
@@ -45,7 +41,7 @@ genoffice slides apply deck.pptx --ops ops.json --dry-run
 genoffice docs apply brief.docx --ops ops.json
 ```
 
-`--dry-run` rapporte ce qu’un lot ferait et n’écrit rien : c’est le moyen bon marché de vérifier une spec avant qu’elle ne s’applique. Le panneau IA de l’application s’exécute exactement sur ces ops, donc tout ce que vous pouvez lui demander se script.
+`--dry-run` rapporte ce qu’un lot ferait et n’écrit rien : c’est le moyen bon marché de vérifier une spec avant qu’elle ne s’applique. Toute modification acceptée par les moteurs de documents peut être scriptée et validée localement.
 
 ## Model Context Protocol
 
@@ -53,4 +49,4 @@ genoffice docs apply brief.docx --ops ops.json
 
 ## Ce que la commande ne fait pas
 
-Elle lit et écrit le fichier. Ce n’est pas l’application : il n’y a pas de fenêtre, et la boîte de dialogue de mise à jour de l’application ne s’applique pas. Tout ce qui a besoin de la fenêtre — le panneau IA, le contrôle QC d’une diapositive rendue — attend que vous ouvriez le fichier. `genoffice render` vous donne les pixels sans elle, et `genoffice slides` audite la mise en page d’un diaporama tout seul.
+Elle lit et écrit le fichier. Ce n’est pas l’application : il n’y a pas de fenêtre, et la boîte de dialogue de mise à jour de l’application ne s’applique pas. L’édition interactive se fait toujours dans la fenêtre ; `genoffice render` vous donne les pixels sans elle, et `genoffice slides` audite la mise en page d’un diaporama tout seul.

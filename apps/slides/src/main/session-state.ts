@@ -67,14 +67,12 @@ export interface Session {
   fitWidthPx: number
   undoStack: HistorySnapshot[]
   redoStack: HistorySnapshot[]
-  /** Nested history transaction used to collapse an AI tool/run into one undo step. */
+  /** Nested history transaction used to collapse a multi-step tool run into one undo step. */
   historyBatch?: {
     depth: number
     undoStart: number
     before: HistorySnapshot
   }
-  /** Rollback points for the AI panel's Snapshots list, keyed by id (one per AI run that edited the deck). */
-  aiSnapshots?: Map<number, HistorySnapshot>
   /** Grid and Guides choices made in this session, re-applied after a history jump */
   view?: {
     snapToGrid?: boolean
@@ -319,7 +317,6 @@ export function endHistoryBatch(session: Session): HistorySnapshot | null {
   return batch.before
 }
 
-/** Preserve the old deck and its history when AI replaces the entire presentation. */
 export function carryHistoryForReplacement(
   previous: Session | undefined,
   replacement: Session,
@@ -329,30 +326,7 @@ export function carryHistoryForReplacement(
   replacement.undoStack = previous.undoStack
   replacement.redoStack = previous.redoStack
   replacement.historyBatch = previous.historyBatch
-  replacement.aiSnapshots = previous.aiSnapshots
   scheduleHistoryNotify(replacement)
-}
-
-const MAX_AI_SNAPSHOTS = 20
-let nextAiSnapshotId = 1
-
-/** Register a rollback point (stored as its own copy; `snap` typically also sits on the undo stack). */
-export function registerAiSnapshot(session: Session, snap: HistorySnapshot): number {
-  const map = (session.aiSnapshots ??= new Map())
-  const id = nextAiSnapshotId++
-  map.set(id, cloneSnapshot(snap))
-  while (map.size > MAX_AI_SNAPSHOTS) map.delete(map.keys().next().value as number)
-  return id
-}
-
-/** Roll the deck back to a registered AI snapshot; the pre-rollback state becomes one undo step. */
-export function restoreAiSnapshot(session: Session, id: number): boolean {
-  const snap = session.aiSnapshots?.get(id)
-  if (!snap) return false
-  pushHistory(session)
-  restoreSnapshot(session, snap)
-  session.aiSnapshots?.delete(id)
-  return true
 }
 
 export function restoreSnapshot(session: Session, snap: HistorySnapshot): void {
@@ -383,8 +357,7 @@ export function restoreSnapshot(session: Session, snap: HistorySnapshot): void {
  */
 export function settleStaleHistoryBatch(session: Session): void {
   while (session.historyBatch) {
-    const collapsed = endHistoryBatch(session)
-    if (collapsed) registerAiSnapshot(session, collapsed)
+    endHistoryBatch(session)
   }
 }
 
@@ -581,7 +554,6 @@ export function pruneMediaSources(session: Session): void {
     ...session.redoStack,
     ...(session.previewRedo ?? []),
     ...(session.historyBatch ? [session.historyBatch.before] : []),
-    ...(session.aiSnapshots?.values() ?? []),
   ]
   const retained = new Set(session.opened.archive.entries.values())
   for (const snapshot of snapshots)

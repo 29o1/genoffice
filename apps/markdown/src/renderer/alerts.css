@@ -1,0 +1,269 @@
+/* GitHub alert / callout blocks (`> [!NOTE]` ...), see editor/alertBlock.ts.
+ *
+ * Every color is a custom property; raw color literals appear only on
+ * `--md-alert-*` declaration lines. Each type sets two per-block variables
+ * (accent, tint) that the shared rules below consume. */
+
+:root {
+  --md-alert-note-accent: #0969da;
+  --md-alert-note-bg: rgb(9 105 218 / 6%);
+  --md-alert-tip-accent: #1a7f37;
+  --md-alert-tip-bg: rgb(26 127 55 / 6%);
+  --md-alert-important-accent: #8250df;
+  --md-alert-important-bg: rgb(130 80 223 / 6%);
+  --md-alert-warning-accent: #9a6700;
+  --md-alert-warning-bg: rgb(212 167 44 / 9%);
+  --md-alert-caution-accent: #cf222e;
+  --md-alert-caution-bg: rgb(207 34 46 / 6%);
+  --md-alert-menu-bg: #ffffff;
+  --md-alert-menu-border: rgb(208 215 222 / 90%);
+  --md-alert-menu-shadow: rgb(31 35 40 / 12%);
+  --md-alert-menu-hover-bg: rgb(175 184 193 / 20%);
+  --md-alert-menu-ink: #1f2328;
+  --md-alert-badge-hover-bg: rgb(175 184 193 / 22%);
+  --md-alert-focus-ring: rgb(9 105 218 / 35%);
+}
+
+[data-theme='dark'] {
+  --md-alert-note-accent: #4493f8;
+  --md-alert-note-bg: rgb(68 147 248 / 8%);
+  --md-alert-tip-accent: #3fb950;
+  --md-alert-tip-bg: rgb(63 185 80 / 8%);
+  --md-alert-important-accent: #ab7df8;
+  --md-alert-important-bg: rgb(171 125 248 / 8%);
+  --md-alert-warning-accent: #d29922;
+  --md-alert-warning-bg: rgb(210 153 34 / 9%);
+  --md-alert-caution-accent: #f85149;
+  --md-alert-caution-bg: rgb(248 81 73 / 8%);
+  --md-alert-menu-bg: #161b22;
+  --md-alert-menu-border: rgb(61 68 77 / 90%);
+  --md-alert-menu-shadow: rgb(1 4 9 / 50%);
+  --md-alert-menu-hover-bg: rgb(110 118 129 / 26%);
+  --md-alert-menu-ink: #e6edf3;
+  --md-alert-badge-hover-bg: rgb(110 118 129 / 26%);
+  --md-alert-focus-ring: rgb(56 139 253 / 45%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    --md-alert-note-accent: #4493f8;
+    --md-alert-note-bg: rgb(68 147 248 / 8%);
+    --md-alert-tip-accent: #3fb950;
+    --md-alert-tip-bg: rgb(63 185 80 / 8%);
+    --md-alert-important-accent: #ab7df8;
+    --md-alert-important-bg: rgb(171 125 248 / 8%);
+    --md-alert-warning-accent: #d29922;
+    --md-alert-warning-bg: rgb(210 153 34 / 9%);
+    --md-alert-caution-accent: #f85149;
+    --md-alert-caution-bg: rgb(248 81 73 / 8%);
+    --md-alert-menu-bg: #161b22;
+    --md-alert-menu-border: rgb(61 68 77 / 90%);
+    --md-alert-menu-shadow: rgb(1 4 9 / 50%);
+    --md-alert-menu-hover-bg: rgb(110 118 129 / 26%);
+    --md-alert-menu-ink: #e6edf3;
+    --md-alert-badge-hover-bg: rgb(110 118 129 / 26%);
+    --md-alert-focus-ring: rgb(56 139 253 / 45%);
+  }
+}
+
+/* an explicit light document page (and light paper themes) keep light alerts */
+html[data-doc-theme='light'] .doc-page,
+html[data-markdown-theme='notion-light'] .doc-page,
+html[data-markdown-theme='blubook'] .doc-page,
+html[data-markdown-theme='newsprint'] .doc-page {
+  --md-alert-note-accent: #0969da;
+  --md-alert-note-bg: rgb(9 105 218 / 6%);
+  --md-alert-tip-accent: #1a7f37;
+  --md-alert-tip-bg: rgb(26 127 55 / 6%);
+  --md-alert-important-accent: #8250df;
+  --md-alert-important-bg: rgb(130 80 223 / 6%);
+  --md-alert-warning-accent: #9a6700;
+  --md-alert-warning-bg: rgb(212 167 44 / 9%);
+  --md-alert-caution-accent: #cf222e;
+  --md-alert-caution-bg: rgb(207 34 46 / 6%);
+  --md-alert-menu-bg: #ffffff;
+  --md-alert-menu-border: rgb(208 215 222 / 90%);
+  --md-alert-menu-shadow: rgb(31 35 40 / 12%);
+  --md-alert-menu-hover-bg: rgb(175 184 193 / 20%);
+  --md-alert-menu-ink: #1f2328;
+  --md-alert-badge-hover-bg: rgb(175 184 193 / 22%);
+  --md-alert-focus-ring: rgb(9 105 218 / 35%);
+}
+
+/* dark paper themes win over a light UI or data-doc-theme='light' */
+html[data-markdown-theme='notion-dark'] .doc-page,
+html[data-markdown-theme='drake-dark'] .doc-page,
+html[data-markdown-theme='nord'] .doc-page {
+  --md-alert-note-accent: #4493f8;
+  --md-alert-note-bg: rgb(68 147 248 / 8%);
+  --md-alert-tip-accent: #3fb950;
+  --md-alert-tip-bg: rgb(63 185 80 / 8%);
+  --md-alert-important-accent: #ab7df8;
+  --md-alert-important-bg: rgb(171 125 248 / 8%);
+  --md-alert-warning-accent: #d29922;
+  --md-alert-warning-bg: rgb(210 153 34 / 9%);
+  --md-alert-caution-accent: #f85149;
+  --md-alert-caution-bg: rgb(248 81 73 / 8%);
+  --md-alert-menu-bg: #161b22;
+  --md-alert-menu-border: rgb(61 68 77 / 90%);
+  --md-alert-menu-shadow: rgb(1 4 9 / 50%);
+  --md-alert-menu-hover-bg: rgb(110 118 129 / 26%);
+  --md-alert-menu-ink: #e6edf3;
+  --md-alert-badge-hover-bg: rgb(110 118 129 / 26%);
+  --md-alert-focus-ring: rgb(56 139 253 / 45%);
+}
+
+/* per-type wiring: the shared rules read --md-alert-accent / --md-alert-bg */
+.md-alert-note {
+  --md-alert-accent: var(--md-alert-note-accent);
+  --md-alert-bg: var(--md-alert-note-bg);
+}
+.md-alert-tip {
+  --md-alert-accent: var(--md-alert-tip-accent);
+  --md-alert-bg: var(--md-alert-tip-bg);
+}
+.md-alert-important {
+  --md-alert-accent: var(--md-alert-important-accent);
+  --md-alert-bg: var(--md-alert-important-bg);
+}
+.md-alert-warning {
+  --md-alert-accent: var(--md-alert-warning-accent);
+  --md-alert-bg: var(--md-alert-warning-bg);
+}
+.md-alert-caution {
+  --md-alert-accent: var(--md-alert-caution-accent);
+  --md-alert-bg: var(--md-alert-caution-bg);
+}
+
+.md-alert {
+  position: relative;
+  margin: 0.8em 0;
+  padding: 0.5em 1em 0.55em;
+  border-left: 0.25em solid var(--md-alert-accent);
+  border-radius: 6px;
+  background: var(--md-alert-bg);
+}
+
+.md-alert-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.2em;
+  user-select: none;
+}
+
+.md-alert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0 0 0 -0.35em;
+  padding: 0.1em 0.35em;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-alert-accent);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.md-alert-badge:hover:not(:disabled) {
+  background: var(--md-alert-badge-hover-bg);
+}
+
+.md-alert-badge:focus-visible {
+  outline: 2px solid var(--md-alert-focus-ring);
+  outline-offset: 1px;
+}
+
+.md-alert-caret {
+  flex: 0 0 auto;
+  width: 0.85em;
+  height: 0.85em;
+  fill: currentColor;
+  opacity: 0.65;
+}
+
+/* Read mode (and any non-editable editor): the badge is a plain label */
+.md-alert-badge:disabled,
+.editor-scroll.view-read .md-alert-badge,
+.view-read .md-alert-badge,
+.ProseMirror[contenteditable='false'] .md-alert-badge {
+  cursor: default;
+  pointer-events: none;
+}
+
+.md-alert-badge:disabled .md-alert-caret,
+.editor-scroll.view-read .md-alert-caret,
+.view-read .md-alert-caret,
+.ProseMirror[contenteditable='false'] .md-alert-caret,
+.editor-scroll.view-read .md-alert-menu,
+.view-read .md-alert-menu,
+.ProseMirror[contenteditable='false'] .md-alert-menu {
+  display: none;
+}
+
+.md-alert-icon {
+  flex: 0 0 auto;
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+}
+
+.md-alert-body > :first-child {
+  margin-top: 0;
+}
+
+.md-alert-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* type switcher */
+.md-alert-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: -0.35em;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 10em;
+  padding: 4px;
+  border: 1px solid var(--md-alert-menu-border);
+  border-radius: 8px;
+  background: var(--md-alert-menu-bg);
+  box-shadow: 0 8px 24px var(--md-alert-menu-shadow);
+}
+
+.md-alert-menu[hidden] {
+  display: none;
+}
+
+.md-alert-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.3em 0.6em;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--md-alert-menu-ink);
+  font: inherit;
+  font-size: 0.92em;
+  text-align: start;
+  cursor: pointer;
+}
+
+.md-alert-menu-item .md-alert-icon {
+  color: var(--md-alert-accent);
+}
+
+.md-alert-menu-item:hover,
+.md-alert-menu-item:focus-visible {
+  background: var(--md-alert-menu-hover-bg);
+  outline: none;
+}
+
+.md-alert-menu-item[aria-checked='true'] {
+  font-weight: 600;
+}

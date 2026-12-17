@@ -14,7 +14,7 @@ export interface EditTarget {
 }
 
 export function readEditTarget(editor: Editor | null): EditTarget {
-  // another view (the AI panel, a dialog window) owns the focus: its state is not ours to judge
+  // another view (a panel, a dialog window) owns the focus: its state is not ours to judge
   if (!document.hasFocus()) return { hasSelection: true, editable: true, field: true }
   const active = document.activeElement
   if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {

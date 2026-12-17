@@ -14,7 +14,6 @@ const TIPTAP_DEDUPE = [
   '@tiptap/extension-image',
   '@tiptap/suggestion',
   '@tiptap/markdown',
-  '@tiptap/extension-highlight',
   '@tiptap/extension-code-block',
 ]
 

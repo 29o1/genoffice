@@ -230,15 +230,15 @@ export async function atomicWriteVia(
 }
 
 /**
- * Atomic replacement for small userData JSON state files (recents, stars, AI
+ * Atomic replacement for small userData JSON state files (recents, stars,
  * settings). Same retry + in-place fallback as atomicWriteFile; the retry
  * sleeps block the caller, which is acceptable for a few KB under a transient
  * Windows lock.
  *
- * `mode` restricts the file's permissions (e.g. 0o600 for the AI settings
- * file, whose BYOK keys must not be readable by other local accounts): it
- * applies at creation so the rename lands the restricted file, and the
- * in-place fallback passes it too. Ignored on platforms without POSIX modes.
+ * `mode` restricts the file's permissions (e.g. 0o600 for the settings file,
+ * whose credentials must not be readable by other local accounts): it applies
+ * at creation so the rename lands the restricted file, and the in-place
+ * fallback passes it too. Ignored on platforms without POSIX modes.
  */
 export function writeJsonAtomic(filePath: string, value: unknown, mode?: number): void {
   mkdirSync(dirname(filePath), { recursive: true })
@@ -266,6 +266,9 @@ export function writeJsonAtomic(filePath: string, value: unknown, mode?: number)
   } catch (error) {
     if (isRetryableRename(error)) {
       writeFileSync(filePath, json, { encoding: 'utf8', ...(mode ? { mode } : {}) })
+      // writeFileSync's mode only applies when it creates the file; an existing
+      // file keeps its looser bits, so tighten the fallback target explicitly.
+      if (mode !== undefined && process.platform !== 'win32') chmodSync(filePath, mode)
       removeTemp()
       return
     }

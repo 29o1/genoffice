@@ -7,13 +7,15 @@
 // text, zh-UI matchers), as are the AI prompt guides (runtime resources that
 // legitimately show CJK examples), translated READMEs under an i18n directory,
 // and the language-switcher line that names those translations.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const HAN = /[\u3400-\u9fff]/
 
-const git = spawnSync('git', ['ls-files'], { encoding: 'utf8' })
+const git = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+  encoding: 'utf8',
+})
 if (git.status !== 0) {
   console.error(git.stderr)
   process.exit(git.status ?? 1)
@@ -21,13 +23,16 @@ if (git.status !== 0) {
 const root = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).stdout.trim()
 
 const violations = []
-for (const file of git.stdout.trim().split('\n')) {
+for (const file of new Set(git.stdout.trim().split('\n'))) {
+  if (!file) continue
   const isCode = /\.(ts|tsx|mjs|cjs|js|rs)$/.test(file)
   const isHashCode = /\.(py|sh)$/.test(file)
   const isDoc =
     /\.(md|html?)$/.test(file) && !file.includes('/ai/prompts/') && !file.includes('/i18n/')
   if (!isCode && !isHashCode && !isDoc) continue
-  const lines = readFileSync(join(root, file), 'utf8').split('\n')
+  const fullPath = join(root, file)
+  if (!existsSync(fullPath)) continue
+  const lines = readFileSync(fullPath, 'utf8').split('\n')
   lines.forEach((line, index) => {
     const text = isDoc
       ? line

@@ -131,8 +131,6 @@ const STATES: Array<[string[], string]> = [
   [[...ASIAN, 'Horizontal in Vertical…'], '11100'],
   [[...ASIAN, 'Combine Characters…'], '11100'],
   [[...ASIAN, 'Two Lines in One…'], '11100'],
-  [['Tools', 'Thesaurus…'], '11100'],
-  [['Tools', 'Translate', 'Translate Selection'], '11100'],
   [['Table', 'Formula…'], '11110'],
   [['Table', 'Split Table'], '00110'],
   [['Edit', 'Find', 'Replace…'], '11111'],
@@ -340,7 +338,7 @@ test('a right-click inside selected cells keeps them, so Merge Cells, Cut and Co
             )?.querySelector('.ctx-label')?.textContent ?? ''),
       ),
     )
-    expect(outline.filter((label) => label !== 'Hide the selection from AI')).toEqual([
+    expect(outline).toEqual([
       'Cut',
       'Copy',
       'Paste',
@@ -475,15 +473,13 @@ test('a read-only document keeps Replace… and Thesaurus… live; neither chang
     // a protected document does not hold a selection for long, so it is made again on each try
     const paths = [
       ['Edit', 'Find', 'Replace…'],
-      ['Tools', 'Thesaurus…'],
-      ['Tools', 'Translate', 'Translate Selection'],
       ['Table', 'Formula…'],
       ['Insert', 'Date and Time…'],
     ]
     await expect(async () => {
       await selectWord(page, 'Plain')
       expect(await selectionKind(page)).toBe('text')
-      expect(await enabledOf(app, paths)).toEqual([true, true, false, false, false])
+      expect(await enabledOf(app, paths)).toEqual([true, false, false])
     }).toPass({ timeout: 30_000 })
 
     // Replace… opens the Find panel, which has no replacing to offer here
@@ -493,13 +489,6 @@ test('a read-only document keeps Replace… and Thesaurus… live; neither chang
     await expect(find.getByRole('button', { name: /Replace/ })).toHaveCount(0)
     await page.keyboard.press('Escape')
 
-    // Thesaurus… asks about the selected word in the AI panel
-    await expect(async () => {
-      await selectWord(page, 'Plain')
-      await clickMenu(app, ['Tools', 'Thesaurus…'])
-      await expect(page.locator('.ai-dock')).not.toHaveClass(/collapsed/, { timeout: 2_000 })
-      await expect(page.locator('.ai-dock')).toContainText('synonyms', { timeout: 2_000 })
-    }).toPass({ timeout: 30_000 })
     await expect(plain(page)).toHaveText('Plain paragraph here')
     expect(readFileSync(docPath).equals(before)).toBe(true)
   } finally {

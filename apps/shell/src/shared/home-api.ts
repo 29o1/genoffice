@@ -1,51 +1,5 @@
-import type {
-  AiChatResponse,
-  AiCustomProtocol,
-  AiMediaProviderConfig,
-  AiMediaProviderId,
-  AiMediaProviderMeta,
-  AiProviderMeta,
-  AiSearchProviderId,
-  AiSearchProviderMeta,
-  AiSettings,
-  AiStreamChunk,
-  AiStreamRequest,
-  CodexModelCatalog,
-} from '@genoffice/ai-provider'
 import type { UpdateChannel, UpdateUiState } from './update-api'
-import type {
-  AttachmentInfo,
-  CliContext,
-  CliRunRequest,
-  CliRunResult,
-  KbFileInfo,
-  KbReadPage,
-  KbSearchHit,
-} from '@genoffice/agent-core'
-import type { AiPanelPrefs } from '@genoffice/ui/ai-panel-prefs'
 import type { MeasurementUnit, MeasurementUnitState } from '@genoffice/ui/measurement'
-
-export interface AttachmentAddResult {
-  accepted: AttachmentInfo[]
-  /** per-file rejection messages, already localized by the main process */
-  rejected: string[]
-}
-
-export interface AttachmentReadResult {
-  ok: boolean
-  error?: string
-  totalChars?: number
-  text?: string
-  offset?: number
-}
-
-export interface AttachmentImageResult {
-  ok: boolean
-  /** raw base64 (no data: URL prefix) */
-  base64?: string
-  mime?: string
-  error?: string
-}
 
 /** UI language; kept self-contained here (mirrors Lang in @genoffice/i18n) */
 
@@ -191,57 +145,6 @@ export interface FileSearchHit extends RecentEntry {
   needles: string[]
 }
 
-/**
- * The decision-model routes the app can call. Several vendors publish more
- * than one size or generation behind the same URL, and the difference is only
- * the `model` in the body — but they are listed separately rather than folded
- * into one option with a model picker, because picking the wrong one costs
- * real money per call and a dropdown that names them is the safer surface.
- */
-export type DecisionEndpoint =
-  | 'openrouter'
-  | 'direct'
-  | 'perplexity'
-  | 'perplexity-v12'
-  | 'perplexity-flash'
-  | 'liquid'
-  | 'liquid-ultra'
-  | 'openai'
-  | 'gemini'
-  | 'cloudflare'
-  | 'cloudflare-flash'
-  | 'kev'
-  | 'rizzo'
-  | 'custom'
-
-export function isCloudflareEndpoint(endpoint: DecisionEndpoint): boolean {
-  return endpoint === 'cloudflare' || endpoint === 'cloudflare-flash'
-}
-
-/** home search options persisted in app-settings.json under `fileSearch` */
-export interface FileSearchSettings {
-  /** send the top local hits to a decision model for reranking; default off */
-  rerank: boolean
-  endpoint: DecisionEndpoint
-  /** one API key per endpoint; local endpoints (kev/rizzo/custom) may stay empty */
-  keys: Record<DecisionEndpoint, string>
-  /** `custom` endpoint only: base URL of a /v1/systemone-compatible server */
-  customBaseUrl: string
-  /** `custom` endpoint only: model id the server expects */
-  customModel: string
-  /** `cloudflare`/`cloudflare-flash` only: Workers AI account id */
-  cloudflareAccountId: string
-  /** `cloudflare`/`cloudflare-flash` only: Workers AI model path, e.g. @cf/cloudflare/clef */
-  cloudflareModel: string
-}
-
-export interface FileSearchRerank {
-  /** paths in the decision model's order, most relevant first; paths not judged keep their local order after these */
-  order: string[]
-  /** calibrated 0–2 relevance per judged path */
-  scores: Record<string, number>
-}
-
 export interface FileSearchPage {
   hits: FileSearchHit[]
   total: number
@@ -263,77 +166,19 @@ export interface DefaultAppStatus {
   manualOnly: boolean
 }
 
-export interface UserSkillEntry {
-  name: string
-  description: string
-  relevant: boolean
-}
-
 export interface HomeApi {
   /** unified recents across document types, newest first (paged) */
   recents(query?: RecentQuery): Promise<RecentPage>
   /** search indexed files by name, folder and content */
   searchFiles(query: FileSearchQuery): Promise<FileSearchPage>
-  /** decision-model order for the hits currently shown (≤ 20 paths); null when reranking is off or unavailable */
-  rerankSearch(query: { q: string; paths: string[] }): Promise<FileSearchRerank | null>
-  getFileSearchSettings(): Promise<FileSearchSettings>
-  setFileSearchSettings(patch: Partial<FileSearchSettings>): Promise<FileSearchSettings>
-  /** one two-document judgement against the (possibly unsaved) settings */
-  testFileSearchRerank(settings: FileSearchSettings): Promise<{ ok: boolean; error?: string }>
   /** starred files (independent of the recent list), newest first (paged) */
   starred(query?: RecentQuery): Promise<RecentPage>
   /** starred group names that currently have at least one file, in creation order */
   starredGroups(): Promise<string[]>
   /** put each starred path into `group` (null = remove from its group) */
   setStarredGroup(paths: string[], group: string | null): Promise<void>
-  /** stat a specific set of paths (project view); unstat-able files come back flagged `missing` */
-  statPaths(paths: string[]): Promise<RecentEntry[]>
   /** star / unstar a file */
   toggleStar(path: string): Promise<void>
-  // ---- knowledge-base ask panel: the reader's starred corpus, askable ----
-  /** the starred corpus as the AI's knowledge base */
-  kbList(): Promise<KbFileInfo[]>
-  /** the skills the user installed into GenOffice */
-  skillsList(): Promise<UserSkillEntry[]>
-  /** one installed skill's body, by name */
-  skillText(name: string): Promise<string>
-  /** open Settings › Integrations (the skills list) */
-  openSkillsSettings(): Promise<void>
-  /** full-text search over the corpus */
-  kbSearch(query: { q: string; limit?: number }): Promise<KbSearchHit[]>
-  /** one page of a corpus file's parsed text (path must be in kbList) */
-  kbRead(path: string, offset: number): Promise<KbReadPage>
-  /** let this view read a corpus file as an attachment (path must be in kbList) */
-  kbGrantMention(path: string): Promise<boolean>
-  /** write the AI's markdown as a new .md / .docx in the save folder; resolves to its path */
-  kbCreateDocument(request: {
-    title: string
-    format: 'md' | 'docx'
-    content: string
-  }): Promise<{ path: string }>
-  /** the work and output directories the Ask AI CLI tools use for one conversation */
-  kbCliContext(sessionId: string): Promise<CliContext>
-  /** run the bundled genoffice CLI for one conversation (confined; see main/home-cli.ts);
-   *  `sources` are the attached files whose folders the CLI may read */
-  kbRunCli(
-    sessionId: string,
-    request: CliRunRequest & { sources?: string[] },
-  ): Promise<CliRunResult>
-  /** chat attachments: the files:* handlers Docs registers in the shell main process */
-  pickAttachments(): Promise<AttachmentAddResult | null>
-  addAttachmentPaths(paths: string[]): Promise<AttachmentAddResult>
-  addPastedImage(data: ArrayBuffer, ext: string): Promise<AttachmentAddResult>
-  readAttachment(path: string, offset: number, maxChars: number): Promise<AttachmentReadResult>
-  readAttachmentImage(path: string): Promise<AttachmentImageResult>
-  /** the user's AI provider settings (shared with every app's panel) */
-  aiGetSettings(): Promise<AiSettings>
-  /** one streamed model turn over the shared ai:stream handler */
-  aiStream(request: AiStreamRequest): Promise<void>
-  aiStreamCancel(requestId: string): Promise<void>
-  /** subscribe to stream chunks; returns unsubscribe */
-  onAiStream(handler: (chunk: AiStreamChunk) => void): () => void
-  /** Genspark login state (the default provider's auth source) */
-  aiGskStatus(): Promise<{ loggedIn: boolean; email?: string }>
   /** open an existing file, routing to the right module by extension */
   openHelp(): Promise<void>
   openPath(path: string, opts?: { page?: number }): Promise<void>
@@ -404,18 +249,8 @@ export interface HomeApi {
   /** background checks download quietly and install on quit instead of showing the card (default off) */
   getSilentInstallUpdate(): Promise<boolean>
   setSilentInstallUpdate(on: boolean): Promise<void>
-  /** Genspark account status (gsk login state; to be upgraded to a signup/account system later) */
-  accountStatus(): Promise<AccountStatus>
-  /** start Genspark login (opens the browser; accountStatus flips to logged-in on completion); returns whether the launch succeeded */
-  accountLogin(): Promise<boolean>
-  /** progress events for the login started via accountLogin; returns an unsubscribe */
-  onAccountLogin(handler: (ev: AccountLoginEvent) => void): () => void
-  /** a tab asked for the settings modal (composer model chip → AI Model section) */
+  /** open the settings modal */
   onOpenSettings(handler: (target: { section: string }) => void): () => void
-  /** re-open the pending login auth URL in the default browser (rescue when auto-open failed) */
-  openLoginUrl(): Promise<void>
-  /** log out (clears the saved API key; the login state is shared globally with the gsk CLI) */
-  accountLogout(): Promise<void>
   /** app version (from package.json / electron app.getVersion) */
   getAppVersion(): Promise<string>
   /** live updater state (null until an update was first seen); Settings → About */
@@ -489,10 +324,6 @@ export interface HomeApi {
   setPdfDefaultZoom(zoom: PdfDefaultZoom): Promise<PdfDefaultZoom>
   /** persist; broadcasts 'app:author-name-changed' (the effective name) to all web contents */
   setAuthorName(value: string): Promise<AuthorNameSetting>
-  /** AI panel text size + chat-input spellcheck (persisted in userData/app-settings.json) */
-  getAiPanelPrefs(): Promise<AiPanelPrefs>
-  /** merge + persist; broadcasts 'app:ai-panel-prefs-changed' to all web contents */
-  setAiPanelPrefs(patch: Partial<AiPanelPrefs>): Promise<AiPanelPrefs>
   /** effective default save folder for new/untitled files (configured in userData/app-settings.json, falls back to <Documents>/GenOffice) */
   getDefaultSaveDir(): Promise<string>
   /** directory picker to change the default save folder; resolves to the new folder, or null when canceled or the pick was unusable */
@@ -505,10 +336,6 @@ export interface HomeApi {
   onThemeChanged(handler: (theme: UiTheme) => void): () => void
   /** document page theme switched anywhere (broadcast from the main process) */
   onDocumentThemeChanged(handler: (theme: DocTheme) => void): () => void
-  /** open the GenTeam community page in the default browser */
-  openGenTeam(): Promise<void>
-  /** open the Genspark credit-usage page in the default browser */
-  openCreditUsage(): Promise<void>
   /** open the public GitHub repository in the default browser */
   openGitHubRepo(): Promise<void>
   /** current stargazer count of the public repo (null while offline / rate-limited) */
@@ -518,49 +345,6 @@ export interface HomeApi {
   starPromptShouldShow(): Promise<StarPromptShow>
   /** user reacted to the star prompt; 'starred' resolves it permanently */
   starPromptAction(action: StarPromptAction): Promise<void>
-  /** locally stored full cloud project list (instant; null when no store or logged out) */
-  cloudProjectsCached(): Promise<CloudProjectsSnapshot | null>
-  /** sync the full list from Genspark and return it (1 request when nothing changed); null when the sync failed */
-  cloudProjectsSync(): Promise<CloudProjectsSnapshot | null>
-  /** open a cloud project (relative '/agents?id=...' URL) in the default browser */
-  openCloudProject(projectUrl: string): Promise<void>
-  /** AI settings (userData/ai-settings.json, shared by every editor); the genspark key never appears here */
-  getAiSettings(): Promise<AiSettings>
-  /** persist AI settings; every renderer gets ai:settings-changed and re-reads */
-  setAiSettings(settings: AiSettings): Promise<void>
-  /** ai-settings.json was rewritten by any renderer (composer model chip, another window) */
-  onAiSettingsChanged(handler: () => void): () => void
-  /** provider catalog with each fixed endpoint's default base URL (empty for genspark/custom) */
-  getAiProviders(): AiCatalogEntry[]
-  /** live Codex model catalog discovered through the current or overridden app-server */
-  getCodexModels(cliPath?: string): Promise<CodexModelCatalog>
-  /** live model list advertised by a user-hosted endpoint, probed on the route its declared protocol speaks; empty when it cannot answer */
-  getCustomModels(
-    baseUrl: string,
-    apiKey?: string,
-    api?: AiCustomProtocol,
-  ): Promise<CodexModelCatalog>
-  /** one-shot round trip against the given (possibly unsaved) settings — the settings-UI connection test */
-  testAiSettings(settings: AiSettings): Promise<AiChatResponse>
-  /** image generation / media analysis provider catalog */
-  getAiMediaProviders(): AiMediaProviderMeta[]
-  /** credential check for a (possibly unsaved) media provider; genspark reports the gsk login state */
-  testAiMediaSettings(input: {
-    provider: AiMediaProviderId
-    config: AiMediaProviderConfig
-  }): Promise<{ ok: boolean; error?: string }>
-  /** web search provider catalog */
-  getAiSearchProviders(): AiSearchProviderMeta[]
-  /** one minimal query against the given key (genspark reports the gsk login state) */
-  testAiSearchSettings(input: {
-    provider: AiSearchProviderId
-    apiKey: string
-  }): Promise<{ ok: boolean; error?: string }>
-}
-
-export interface AiCatalogEntry extends AiProviderMeta {
-  /** default endpoint for fixed-endpoint providers ('' = model-dependent or user-supplied) */
-  defaultBaseUrl: string
 }
 
 /** 'starred' = went to GitHub or said "already starred" (never prompt again);
@@ -572,47 +356,6 @@ export interface StarPromptShow {
   show: boolean
   /** lifetime documents opened — drives the personalized card title */
   docOpens: number
-}
-
-export type CloudProjectKind = 'docs' | 'sheets' | 'slides'
-
-/** a Genspark web project shown in the home cloud section */
-export interface CloudProjectEntry {
-  projectId: string
-  title: string
-  /** module kind derived from the API project type ('docs_agent' → 'docs') */
-  kind: CloudProjectKind | 'other'
-  /** creation time, ms since epoch (0 when unparsable) */
-  ctimeMs: number
-  /** relative genspark.ai URL ('/agents?id=...') */
-  projectUrl: string
-}
-
-/** full local copy of the cloud project list; filtering/paging are client-side */
-export interface CloudProjectsSnapshot {
-  /** false when gsk is unavailable (CLI missing or not logged in) */
-  available: boolean
-  /** all projects, newest first */
-  projects: CloudProjectEntry[]
-  /** ms epoch of the last successful sync (0 when never synced) */
-  syncedAt: number
-}
-
-export interface AccountStatus {
-  /** gsk is installed and logged in */
-  loggedIn: boolean
-  email?: string
-  /** remaining Genspark credits (absent when the balance query failed) */
-  creditBalance?: number
-}
-
-/** login flow progress pushed from main (gsk login CLI output) */
-export interface AccountLoginEvent {
-  phase: 'launched' | 'url' | 'success' | 'error'
-  url?: string
-  expiresInSec?: number
-  /** 'network' | 'expired' | raw CLI error text */
-  error?: string
 }
 
 export interface RenameResult {
@@ -687,12 +430,7 @@ export const HOME_CHANNELS = {
   openHelp: 'home:open-help',
   recents: 'home:recents',
   searchFiles: 'home:search-files',
-  rerankSearch: 'home:rerank-search',
-  getFileSearchSettings: 'home:get-file-search-settings',
-  setFileSearchSettings: 'home:set-file-search-settings',
-  testFileSearchRerank: 'home:test-file-search-rerank',
   starred: 'home:starred',
-  statPaths: 'home:stat-paths',
   toggleStar: 'home:toggle-star',
   unstarPaths: 'home:unstar-paths',
   starFolderFiles: 'home:star-folder-files',
@@ -731,12 +469,7 @@ export const HOME_CHANNELS = {
   setAutoUpdateCheck: 'home:set-auto-update-check',
   getSilentInstallUpdate: 'home:get-silent-install-update',
   setSilentInstallUpdate: 'home:set-silent-install-update',
-  accountStatus: 'home:account-status',
-  accountLogin: 'home:account-login',
-  accountLoginEvent: 'home:account-login-event',
   openSettings: 'home:open-settings',
-  accountLoginOpenUrl: 'home:account-login-open-url',
-  accountLogout: 'home:account-logout',
   getAppVersion: 'home:get-app-version',
   onboardingSeen: 'home:onboarding-seen',
   setOnboardingSeen: 'home:set-onboarding-seen',
@@ -770,19 +503,12 @@ export const HOME_CHANNELS = {
   getPdfDefaultZoom: 'home:get-pdf-default-zoom',
   setPdfDefaultZoom: 'home:set-pdf-default-zoom',
   setAuthorName: 'home:set-author-name',
-  getAiPanelPrefs: 'home:get-ai-panel-prefs',
-  setAiPanelPrefs: 'home:set-ai-panel-prefs',
   getDefaultSaveDir: 'home:get-default-save-dir',
   getDefaultAppStatus: 'home:get-default-app-status',
   setDefaultApp: 'home:set-default-app',
   pickDefaultSaveDir: 'home:pick-default-save-dir',
-  openGenTeam: 'home:open-genteam',
-  openCreditUsage: 'home:open-credit-usage',
   openGitHubRepo: 'home:open-github-repo',
   githubStars: 'home:github-stars',
   starPromptShouldShow: 'home:star-prompt-should-show',
   starPromptAction: 'home:star-prompt-action',
-  cloudProjects: 'home:cloud-projects',
-  cloudProjectsCached: 'home:cloud-projects-cached',
-  openCloudProject: 'home:open-cloud-project',
 } as const

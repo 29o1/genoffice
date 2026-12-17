@@ -258,6 +258,11 @@ function dragHandlePlugin(editor: Editor): Plugin {
 
       return {
         update(_view, prevState) {
+          if (!view.editable) {
+            hideHandle()
+            hideMenu()
+            return
+          }
           // any doc change invalidates the menu's captured position
           if (!prevState.doc.eq(view.state.doc)) hideMenu()
         },

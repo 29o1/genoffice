@@ -10,7 +10,7 @@ import type { OpenDocument } from './docx'
 import type {
   AiPageSetupAccess,
   AiSectionState,
-} from '../../../../apps/docs/src/renderer/ai/page-setup'
+} from '../../../../apps/docs/src/renderer/doc-ops/page-setup'
 import type { SavePlan } from '../../../../apps/docs/src/renderer/editor/convert'
 
 const SECT_PR = /<w:sectPr[^>]*\/>|<w:sectPr[\s\S]*?<\/w:sectPr>/

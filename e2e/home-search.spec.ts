@@ -99,14 +99,6 @@ test.describe('home file search', () => {
       await expect(rows).toHaveCount(1)
       await expect(page.locator('.search-path .search-hit')).toHaveText('Finance')
 
-      // the Jev link beside the result count lands on the Jev reranking block of Settings
-      await page.locator('.recents-heading .search-jev-link').click()
-      await expect(page.locator('.set-nav-item.active')).toHaveText('AI Media & Search')
-      await expect(
-        page.locator('.set-pane-subhead', { hasText: 'Local file search' }),
-      ).toBeInViewport()
-      await page.locator('.set-close').click()
-
       // Escape clears; ⌘F / Ctrl+F focuses
       await box.press('Escape')
       await expect(box).toHaveValue('')

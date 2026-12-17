@@ -32,7 +32,7 @@ Her düzenleyicinin kendi tuş atamaları vardır ve bunlardan yalnızca birkaç
 
 ## Word
 
-Word'ün tam bir menü çubuğu vardır; bu yüzden aşağıdaki dosya ve biçimlendirme bileşimleri, hangi belge açık olursa olsun, bir Word sekmesi odaktayken çalışır. Düzenleme bileşimleri, imleci metinde olan yüklü ve düzenlenebilir bir belge ister; Bul kutusuna, AI istemine veya başka bir alana yazarken tetiklenmezler.
+Word'ün tam bir menü çubuğu vardır; bu yüzden aşağıdaki dosya ve biçimlendirme bileşimleri, hangi belge açık olursa olsun, bir Word sekmesi odaktayken çalışır. Düzenleme bileşimleri, imleci metinde olan yüklü ve düzenlenebilir bir belge ister; Bul kutusuna veya başka bir alana yazarken tetiklenmezler.
 
 ### Dosya
 
@@ -227,13 +227,10 @@ Son Not Ekle gerçek bir platform ayrımıdır, yeniden adlandırma değil: Word
 | ----------------------------- | ---------- | --------------- |
 | Değişiklikleri İzle           | ⇧⌘E        | Ctrl+Shift+E    |
 | Sözcük Sayısı                 | —          | Ctrl+Shift+G    |
-| Düzelti                       | —          | F7              |
 | Alanı Güncelle                | F9 / ⌥⇧⌘U  | F9              |
 | Alan Kodlarını Aç/Kapat       | ⌥F9        | Alt+F9          |
-| Eş Anlamlılar                 | ⌃⌥⌘R / ⇧F7 | —               |
-| Yazım ve Dil Bilgisi          | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Yazım Denetimi                | ⌥⌘L / F7   | F7              |
 | Sonraki Yazım Hatası          | ⌥F7        | —               |
-| Çevir                         | ⌃⌥⌘T       | —               |
 | Seçili Alanın Kodunu Aç/Kapat | ⇧F9        | —               |
 | Alanları Kilitle              | ⌘F11 / ⌘3  | —               |
 | Alanların Kilidini Aç         | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Son Not Ekle gerçek bir platform ayrımıdır, yeniden adlandırma değil: Word
 | Alıcı Listesini Düzenle       | ⌃⇧E        | —               |
 | Bitir ve Birleştir            | ⌃⇧N        | —               |
 
-F7, Mac'te Word'deki gibi Yazım ve Dil Bilgisi'ni açar, Windows ve Linux'ta AI düzeltisini çalıştırır; F9 alanları günceller. Bir düzenleme kısıtlaması Değişiklikleri İzle'yi açtığında artık geri kapatılamaz.
+F7, Word'deki gibi Yazım Denetimi'ni açar; F9 alanları günceller. Bir düzenleme kısıtlaması Değişiklikleri İzle'yi açtığında artık geri kapatılamaz.
 
 ### Görünüm
 
@@ -419,16 +416,15 @@ macOS'te ⌘W, Windows ve Linux'ta Ctrl+W (veya Ctrl+F4), PowerPoint'te olduğu 
 
 ### Düzenleme
 
-| Eylem                                             | macOS  | Windows / Linux |
-| ------------------------------------------------- | ------ | --------------- |
-| Yeni slayt                                        | ⇧⌘N    | Ctrl+M          |
-| Bul (şekil içinde metin düzenlerken değil)        | ⌘F     | Ctrl+F          |
-| Seçime AI ile açıklama ekle (şekiller seçiliyken) | ⌘K     | Ctrl+K          |
-| Yakınlaştır                                       | ⌘=     | Ctrl+=          |
-| Uzaklaştır                                        | ⌘-     | Ctrl+-          |
-| Gerçek boyut (%100)                               | ⌘0     | Ctrl+0          |
-| Tümünü seç                                        | ⌘A     | Ctrl+A          |
-| Şekil seçimini ileri / geri döndür                | ⇥ / ⇧⇥ | Tab / Shift+Tab |
+| Eylem                                      | macOS  | Windows / Linux |
+| ------------------------------------------ | ------ | --------------- |
+| Yeni slayt                                 | ⇧⌘N    | Ctrl+M          |
+| Bul (şekil içinde metin düzenlerken değil) | ⌘F     | Ctrl+F          |
+| Yakınlaştır                                | ⌘=     | Ctrl+=          |
+| Uzaklaştır                                 | ⌘-     | Ctrl+-          |
+| Gerçek boyut (%100)                        | ⌘0     | Ctrl+0          |
+| Tümünü seç                                 | ⌘A     | Ctrl+A          |
+| Şekil seçimini ileri / geri döndür         | ⇥ / ⇧⇥ | Tab / Shift+Tab |
 
 Yeni slayt diğer platform ayrımıdır. Her platformun kendi tuşu vardır ve diğeri hiçbir şey yapmaz: macOS'te ⇧⌘N, Windows ve Linux'ta Ctrl+M. ⌘M macOS'te bu işi yapamaz, çünkü o sistemin Simge Durumuna Küçült tuşudur.
 
@@ -591,7 +587,7 @@ Yalnızca bir açıklama, damga, karartma veya görsel seçiliyken etkindir.
 | En üstteki durumu iptal et    | Escape | Escape          |
 | Açık iletişim kutusunu onayla | Enter  | Enter           |
 
-Escape katmanları teker teker çözer — önce açık iletişim kutusu, sonra AI açılır penceresi, bir metin taslağı, arama paneli ve en sonunda seçimin kendisi. İmleç arama kutusundayken Enter ve ⇧Enter sonraki ve önceki eşleşmeye geçer, Escape paneli kapatır; imleç yeni bir metin notundayken ⌘⏎ onu onaylar.
+Escape katmanları teker teker çözer — önce açık iletişim kutusu, sonra bir metin taslağı, arama paneli ve en sonunda seçimin kendisi. İmleç arama kutusundayken Enter ve ⇧Enter sonraki ve önceki eşleşmeye geçer, Escape paneli kapatır; imleç yeni bir metin notundayken ⌘⏎ onu onaylar.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ Kod düzenleyicisinin veya bir form alanının içinde bunun yerine alanın kend
 
 | Eylem                     | macOS      | Windows / Linux    |
 | ------------------------- | ---------- | ------------------ |
-| Öğe hakkında AI'ya sor    | ⌘K         | Ctrl+K             |
 | Öğeyi sil                 | ⌫ / Delete | Backspace / Delete |
 | Önceki kardeş             | ↑          | ArrowUp            |
 | Sonraki kardeş            | ↓          | ArrowDown          |

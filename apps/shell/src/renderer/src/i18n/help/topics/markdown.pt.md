@@ -1,13 +1,13 @@
 # O editor Markdown
 
-O editor Markdown abre .md / .markdown — e .txt / .json, direto na visão de código — com código mais prévia renderizada.
+O editor Markdown abre .md / .markdown — e .txt / .json, direto na visão de código — com as vistas **Formatado**, **Dividido** e **Leitura**.
 
 - **Abrir**: a partir do Início ou de Arquivo ▸ Abrir…; também funciona a partir da linha de comandos.
-- **Editar**: edição de texto simples; as extensões GFM (tabelas, listas de tarefas, rasurado, ligações automáticas) são renderizadas na pré-visualização.
-- **Pré-visualização**: em tempo real; os recursos relativos, como imagens, são resolvidos ao lado do documento.
+- **Editar**: edição WYSIWYG formatada ou vista dividida em tempo real com Markdown bruto; as extensões GFM (tabelas, listas de tarefas, rasurado, ligações automáticas) são renderizadas diretamente no texto.
+- **Blocos avançados**: realce de sintaxe Shiki para blocos de código delimitados, alertas do GitHub (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), fórmulas matemáticas KaTeX, diagramas Mermaid e `[[wikilinks]]` para arquivos irmãos.
 - **Salvar**: fiel byte a byte — o BOM, o CRLF e a presença de uma quebra de linha no fim do arquivo são preservados; um salvamento sem alterações não reescreve o arquivo.
-- **Pesquisar e substituir**: o ctrl+F pesquisa no código; Substituir grava o resultado de volta.
-- **IA**: botões prontos deixam o assistente reescrever, desenvolver ou traduzir o documento. Uma seleção pode ser ocultada da IA (veja o capítulo do painel de IA).
+- **Pesquisar e substituir**: o ctrl+F pesquisa no documento; Substituir grava o resultado de volta.
+- **Modos de exibição**: alterne entre **Formatado** (`⌥⌘1` / `Ctrl+Alt+1`), **Dividido** (`⌥⌘2` / `Ctrl+Alt+2`) e **Leitura** (`⌥⌘3` / `Ctrl+Alt+3`), ou abra a vista **Código-fonte** bruta (`⌘E` / `Ctrl+E`).
 
 ## A barra de ferramentas
 
@@ -16,7 +16,7 @@ Uma fila de botões por cima do editor (passe o cursor para ver as dicas):
 ![A barra de ferramentas do Markdown](img/md-toolbar.png)
 
 - **Arquivo e histórico**: Salvar, Salvar Como…, Desfazer, Refazer, Localizar; o interruptor de **Salvamento automático** à direita grava as alterações periodicamente no disco.
-- **Botão de IA**: abre o painel de IA; ao lado ficam as opções de reescrever / desenvolver / traduzir.
+- **Modos de exibição**: alterne entre as vistas **Formatado**, **Dividido** e **Leitura**, ou ative a vista **Código-fonte** bruta.
 - **Estilo de parágrafo** (menu suspenso): alterna entre o texto do corpo e os vários níveis de título.
 - **Formatação na linha**: **negrito**, _itálico_, ~~tachado~~, `código embutido`, ligação.
 - **Listas**: lista com marcadores, lista numerada, lista de tarefas.

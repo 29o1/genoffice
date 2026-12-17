@@ -1,13 +1,13 @@
 # Trình soạn thảo Markdown
 
-Trình soạn Markdown mở .md / .markdown — và .txt / .json, thẳng vào chế độ mã nguồn — với mã nguồn cùng xem trước đã render.
+Trình soạn thảo Markdown mở .md / .markdown — và .txt / .json, thẳng vào chế độ mã nguồn — với các chế độ xem **Định dạng**, **Chia đôi** và **Đọc**.
 
 - **Mở**: từ Trang chủ hoặc File ▸ Mở; dòng lệnh cũng dùng được.
-- **Chỉnh sửa**: chỉnh sửa văn bản thuần; các mở rộng GFM (bảng, danh sách công việc, gạch ngang, liên kết tự động) hiển thị trong bản xem trước.
-- **Xem trước**: theo thời gian thực; các tài nguyên tương đối như hình ảnh được phân giải cạnh tài liệu.
+- **Chỉnh sửa**: soạn thảo WYSIWYG có định dạng hoặc chế độ xem chia đôi trực tiếp cùng Markdown thô; các phần mở rộng GFM (bảng, danh sách công việc, gạch ngang, liên kết tự động) hiển thị trực tiếp ngay trong dòng.
+- **Khối nâng cao**: tô sáng cú pháp Shiki cho khối mã có rào chắn, GitHub Alerts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), công thức toán học KaTeX, sơ đồ Mermaid và `[[wikilinks]]` tới các tệp cùng thư mục.
 - **Lưu**: trung thành từng byte — BOM, CRLF và việc có dấu xuống dòng ở cuối hay không đều được giữ; lưu mà không sửa gì sẽ không ghi lại tệp.
-- **Tìm và thay thế**: ctrl+F tìm trong mã nguồn; Thay thế tất cả ghi lại vào tệp.
-- **AI**: các nút mẫu cho phép trợ lý viết lại, mở rộng hoặc dịch tài liệu. Vùng chọn có thể ẩn khỏi AI (xem chương bảng AI).
+- **Tìm và thay thế**: ctrl+F tìm trong tài liệu; Thay thế tất cả ghi lại vào tệp.
+- **Chế độ xem**: chuyển đổi giữa **Định dạng** (`⌥⌘1` / `Ctrl+Alt+1`), **Chia đôi** (`⌥⌘2` / `Ctrl+Alt+2`) và **Đọc** (`⌥⌘3` / `Ctrl+Alt+3`), hoặc mở chế độ xem **Mã nguồn** thô (`⌘E` / `Ctrl+E`).
 
 ## Thanh công cụ
 
@@ -16,7 +16,7 @@ Một hàng nút phía trên trình soạn thảo ( rê chuột để xem chú t
 ![Thanh công cụ Markdown](img/md-toolbar.png)
 
 - **Tệp và lịch sử**: Lưu, Lưu dưới dạng, Hoàn tác, Làm lại, Tìm kiếm; công tắc **Tự động lưu** ở bên phải ghi thay đổi xuống đĩa theo định kỳ.
-- **Nút AI**: mở bảng AI; bên cạnh là các nút mẫu viết lại / mở rộng / dịch.
+- **Chế độ xem**: chuyển đổi giữa các chế độ xem **Định dạng**, **Chia đôi** và **Đọc**, hoặc bật/tắt chế độ xem **Mã nguồn** thô.
 - **Kiểu đoạn văn** (thả xuống): chuyển giữa văn bản thường và các cấp tiêu đề.
 - **Định dạng trong dòng**: **In đậm**, _In nghiêng_, ~~Gạch ngang~~, `Mã nội dòng`, liên kết.
 - **Danh sách**: dấu đầu dòng, đánh số, danh sách công việc.

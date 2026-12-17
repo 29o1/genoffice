@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const hu = {
-  redactMenuLabel: 'Kijelölés elrejtése az AI elől',
-  redactDialogDesc:
-    'A szavak a dokumentumban és a fájlban maradnak; a modell helyettük az alábbi helyőrzőt látja. Nevezd el úgy, hogy a modell tudja, mit helyettesít.',
-  redactDialogScope:
-    'Az elrejtés ennél az alkalmazásnál az AI-ra vonatkozik. A CLI, az MCP-eszközök és a felület nélküli exportálás közvetlenül olvassa a fájlt, így ezek a szavak számukra láthatók maradnak.',
-  redactDialogPlaceholder: 'Helyőrző neve, pl. ügyfél telefonszáma',
-  redactCancel: 'Mégse',
-  redactInsert: 'Elrejtés',
   diskChangedMsg: 'A fájlt egy másik program módosította.',
   diskConflictMsg: 'A fájl a lemezen megváltozott; a mentés felülírja azokat a módosításokat.',
   diskReload: 'Újratöltés',
@@ -52,7 +44,7 @@ export const hu = {
   inspectHint:
     'Kattints az előnézetben egy elemre a kijelöléshez, a szöveg szerkesztéséhez kattints duplán',
   nodeDynamic:
-    'Ezt az elemet az oldal szkriptje hozta létre, így nincs forrása; a forrásban vagy az AI-val szerkesztheted',
+    'Ezt az elemet az oldal szkriptje hozta létre, és nincs forrása; szerkeszd a forrásszerkesztőben',
   nodeDynamicShort: 'szkriptgenerált',
   nodeDirty:
     'Az oldal szkriptje módosította ezt az elemet; a forrásba írt szerkesztéseket a szkript felülírhatja',
@@ -68,7 +60,6 @@ export const hu = {
   openExternal: 'A hivatkozás megnyílt a böngésződben',
   save: 'Mentés (⌘S)',
   saveAs: 'Mentés másként…',
-  aiNameFile: 'Névadás AI-val…',
   ribbonCollapse: 'Menüszalag összecsukása',
   ribbonExpand: 'Menüszalag kibontása',
   ribbonGroupInsert: 'Beszúrás',

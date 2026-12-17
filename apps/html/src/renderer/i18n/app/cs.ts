@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const cs = {
-  redactMenuLabel: 'Skrýt výběr před AI',
-  redactDialogDesc:
-    'Slova zůstanou v dokumentu i v souboru; model uvidí jen zástupný symbol. Pojmenujte ho, aby věděl, co zastupuje.',
-  redactDialogScope:
-    'Skrýtí se týká jen AI v této aplikaci. CLI, nástroje MCP a headless export čtou soubor přímo a tato slova stále vidí.',
-  redactDialogPlaceholder: 'Název zástupného symbolu, např. telefon zákazníka',
-  redactCancel: 'Zrušit',
-  redactInsert: 'Skrýt',
   diskChangedMsg: 'Tento soubor změnil jiný program.',
   diskConflictMsg: 'Tento soubor se na disku změnil; uložení tyto změny přepíše.',
   diskReload: 'Znovu načíst',
@@ -41,7 +33,7 @@ export const cs = {
   previewNeedsSave: 'Relativní obrázky a styly se v náhledu zobrazí po uložení souboru',
   inspectHint: 'Klepnutím na prvek v náhledu ho vyberete, poklepáním upravíte text',
   nodeDynamic:
-    'Tento prvek vytvořil skript stránky a nemá zdroj; upravte ho přes zdrojový kód nebo AI',
+    'Tento prvek vytvořil skript stránky a nemá zdroj; upravte ho v editoru zdrojového kódu',
   nodeDynamicShort: 'vytvořeno skriptem',
   nodeDirty: 'Skript stránky tento prvek změnil; úpravy zapsané do zdroje může skript přepsat',
   nodeDirtyShort: 'změněno skriptem',
@@ -56,7 +48,6 @@ export const cs = {
   openExternal: 'Odkaz byl otevřen v prohlížeči',
   save: 'Uložit (⌘S)',
   saveAs: 'Uložit jako…',
-  aiNameFile: 'Pojmenovat pomocí AI…',
   ribbonCollapse: 'Sbalit pás karet',
   ribbonExpand: 'Rozbalit pás karet',
   ribbonGroupInsert: 'Vložit',

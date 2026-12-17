@@ -1,14 +1,6 @@
 import type { zh } from './zh'
 
 export const tr = {
-  redactMenuLabel: "Seçimi AI'dan gizle",
-  redactDialogDesc:
-    'Sözcükler belgede ve dosyada kalır; model bunun yerine aşağıdaki yer tutucuyu görür. Modelin neyi temsil ettiğini bilmesi için bir ad verin.',
-  redactDialogScope:
-    "Gizleme bu uygulamanın AI'sını kapsar. CLI, MCP araçları ve arka plan dışa aktarma dosyayı doğrudan okur ve bu sözcükleri görmeye devam eder.",
-  redactDialogPlaceholder: 'Yer tutucu adı, ör. müşteri telefonu',
-  redactCancel: 'İptal',
-  redactInsert: 'Gizle',
   diskChangedMsg: 'Bu dosya başka bir program tarafından değiştirildi.',
   diskConflictMsg: 'Bu dosya diskte değişti; kaydetmek bu değişikliklerin üzerine yazacak.',
   diskReload: 'Yeniden yükle',
@@ -52,7 +44,7 @@ export const tr = {
   previewNeedsSave: 'Göreli görseller ve stiller dosya kaydedildikten sonra önizlemede görünür',
   inspectHint: 'Seçmek için önizlemede bir öğeye tıklayın, metni düzenlemek için çift tıklayın',
   nodeDynamic:
-    'Bu öğe sayfa betiği tarafından oluşturuldu ve kaynağı yok; kaynak veya AI üzerinden düzenleyin',
+    'Bu öğe sayfa betiği tarafından oluşturuldu ve kaynağı yok; kaynak düzenleyicisinde düzenleyin',
   nodeDynamicShort: 'betik tarafından oluşturuldu',
   nodeDirty:
     'Sayfa betiği bu öğeyi değiştirdi; kaynağa yazılan düzenlemeler betik tarafından geçersiz kılınabilir',
@@ -68,7 +60,6 @@ export const tr = {
   openExternal: 'Bağlantı tarayıcınızda açıldı',
   save: 'Kaydet (⌘S)',
   saveAs: 'Farklı Kaydet…',
-  aiNameFile: 'AI ile adlandır',
   ribbonCollapse: "Şerit'i daralt",
   ribbonExpand: "Şerit'i genişlet",
   ribbonGroupInsert: 'Ekle',

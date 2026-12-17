@@ -44,9 +44,9 @@ import {
   isContentControlLock,
   type ContentControlSpec,
 } from '@genoffice/docx-engine'
-import type { FloatSpec } from '../../../../apps/docs/src/renderer/ai/floating-ops'
-import type { AiNotesAccess, NoteKind } from '../../../../apps/docs/src/renderer/ai/note-ops'
-import type { AiCommentsAccess } from '../../../../apps/docs/src/renderer/ai/tools'
+import type { FloatSpec } from '../../../../apps/docs/src/renderer/doc-ops/floating-ops'
+import type { AiNotesAccess, NoteKind } from '../../../../apps/docs/src/renderer/doc-ops/note-ops'
+import type { AiCommentsAccess } from '../../../../apps/docs/src/renderer/doc-ops/tools'
 import { ensureDom } from '../dom'
 import type { PathContext } from '../fs'
 import type { BatchMode } from '../batch'
@@ -94,18 +94,18 @@ async function docsModules() {
     import('@tiptap/core'),
     import('../../../../apps/docs/src/renderer/editor/extensions'),
     import('../../../../apps/docs/src/renderer/editor/convert'),
-    import('../../../../apps/docs/src/renderer/ai/protocol'),
-    import('../../../../apps/docs/src/renderer/ai/ops'),
-    import('../../../../apps/docs/src/renderer/ai/tools'),
+    import('../../../../apps/docs/src/renderer/doc-ops/protocol'),
+    import('../../../../apps/docs/src/renderer/doc-ops/ops'),
+    import('../../../../apps/docs/src/renderer/doc-ops/tools'),
     import('../../../../apps/docs/src/renderer/i18n/locale'),
     import('../../../../apps/docs/src/renderer/editor/comments'),
     import('../../../../apps/docs/src/renderer/editor/hf-text'),
     import('../../../../apps/docs/src/renderer/editor/revisions'),
-    import('../../../../apps/docs/src/renderer/ai/page-setup'),
-    import('../../../../apps/docs/src/renderer/ai/revision-ops'),
-    import('../../../../apps/docs/src/renderer/ai/floating-ops'),
-    import('../../../../apps/docs/src/renderer/ai/note-ops'),
-    import('../../../../apps/docs/src/renderer/ai/table-ops'),
+    import('../../../../apps/docs/src/renderer/doc-ops/page-setup'),
+    import('../../../../apps/docs/src/renderer/doc-ops/revision-ops'),
+    import('../../../../apps/docs/src/renderer/doc-ops/floating-ops'),
+    import('../../../../apps/docs/src/renderer/doc-ops/note-ops'),
+    import('../../../../apps/docs/src/renderer/doc-ops/table-ops'),
     import('../../../../apps/docs/src/renderer/editor/field-results'),
   ])
   locale.setModuleLang('en')

@@ -48,12 +48,7 @@ test('objects copied on one whiteboard paste onto another', async () => {
   try {
     const first = await waitForPageWithUrl(launched.app, '://whiteboard/')
     const shell = await waitForPageWithUrl(launched.app, 'shell/out')
-    const closeAi = async (board: typeof first) => {
-      const ai = board.locator('button[aria-label="Genspark AI"][aria-pressed="true"]')
-      if (await ai.count()) await ai.click()
-    }
     await expect(first.locator('[data-shape]')).toHaveCount(3)
-    await closeAi(first)
 
     await shell.evaluate((path) => window.aiOffice.openPath(path), target)
     let second = first
@@ -71,7 +66,6 @@ test('objects copied on one whiteboard paste onto another', async () => {
     const menu = second.getByRole('menu')
     const canvas = second.locator('svg.canvas')
     await expect(shapes).toHaveCount(1)
-    await closeAi(second)
 
     // nothing has been copied anywhere yet
     await canvas.click({ button: 'right', position: { x: 60, y: 60 } })

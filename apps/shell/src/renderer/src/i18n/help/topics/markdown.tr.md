@@ -1,13 +1,13 @@
 # Markdown düzenleyicisi
 
-Markdown düzenleyicisi .md / .markdown dosyalarını — ve doğrudan kaynak görünümünde .txt / .json dosyalarını — kaynak + işlenmiş önizleme deneyimiyle açar.
+Markdown düzenleyicisi .md / .markdown dosyalarını — ve doğrudan kaynak görünümünde .txt / .json dosyalarını — **Zengin**, **Bölünmüş** ve **Okuma** görünümleriyle açar.
 
 - **Açma**: Giriş'ten veya Dosya ▸ Aç'tan; CLI de çalışır.
-- **Düzenleme**: düz metin düzenleme; GFM uzantıları (tablolar, görev listeleri, üstü çizili, otomatik bağlantılar) önizlemede işlenir.
-- **Önizleme**: canlı; görseller gibi göreli varlıklar belgenin yanında çözümlenir.
+- **Düzenleme**: zengin WYSIWYG düzenleme veya ham Markdown ile canlı bölünmüş görünüm; GFM uzantıları (tablolar, görev listeleri, üstü çizili, otomatik bağlantılar) satır içinde işlenir.
+- **Zengin bloklar**: çitli kod blokları için Shiki sözdizimi vurgulama, GitHub Uyarıları (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), KaTeX matematik formülleri, Mermaid diyagramları ve aynı klasördeki dosyalara `[[wikilinks]]` bağlantıları.
 - **Kaydetme**: bayt düzeyinde sadık — BOM, CRLF ve sondaki satır sonunun varlığı korunur; değiştirilmemiş bir kaydetme dosyayı yeniden yazmaz.
-- **Bul ve değiştir**: ctrl+F kaynakta arar; Tümünü Değiştir geri yazar.
-- **AI**: hazır düğmeler, yardımcının belgeyi yeniden yazmasını, genişletmesini veya çevirmesini sağlar. Bir seçim AI'dan gizlenebilir (bkz. AI paneli bölümü).
+- **Bul ve değiştir**: ctrl+F belgede arar; Tümünü Değiştir geri yazar.
+- **Görünüm modları**: **Zengin** (`⌥⌘1` / `Ctrl+Alt+1`), **Bölünmüş** (`⌥⌘2` / `Ctrl+Alt+2`) ve **Okuma** (`⌥⌘3` / `Ctrl+Alt+3`) arasında geçiş yapın veya ham **Kaynak** görünümünü (`⌘E` / `Ctrl+E`) açın.
 
 ## Araç çubuğu
 
@@ -16,7 +16,7 @@ Düzenleyicinin üstünde tek sıra düğme (ipuçları için üzerine gelin):
 ![Markdown araç çubuğu](img/md-toolbar.png)
 
 - **Dosya ve geçmiş**: Kaydet, Farklı Kaydet, Geri Al, Yinele, Bul; sağdaki **Otomatik Kaydet** anahtarı değişiklikleri bir zamanlayıcıyla diske yazar.
-- **AI düğmesi**: AI panelini açar; yanında yeniden yaz / genişlet / çevir hazır ayarları bulunur.
+- **Görünüm modları**: **Zengin**, **Bölünmüş** ve **Okuma** görünümleri arasında geçiş yapın veya ham **Kaynak** görünümünü açıp kapatın.
 - **Paragraf stili** (açılır liste): gövde metni ile başlık düzeyleri arasında geçiş yapın.
 - **Satır içi biçimlendirme**: **kalın**, _italik_, ~~üstü çizili~~, `satır içi kod`, bağlantı.
 - **Listeler**: madde işaretli, numaralı, görev listesi.

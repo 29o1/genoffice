@@ -16,8 +16,8 @@ Lapok: **Kezdőlap / Beszúrás / Rajzolás / Elrendezés / Tervezés / Hivatkoz
 
   ![A Hivatkozások lap](img/docs-references.png)
 
-- **Véleményezés**: a a **Szerkesztő** az egész dokumentumot átnézi helyesírás, nyelvtan és központozás szempontjából; **Fordítás**; helyesírás-ellenőrzés; megjegyzések (az **AI-megjegyzések megoldása** végigmegy a nyitottakon); változáskövetés Összes jelölés / Egyszerű jelölés nézettel, elfogadás/elutasítás, és a **Módosítások AI-összefoglalása**; szavak száma; **Összehasonlítás** másik fájllal; **Dokumentum védelme**.
-- **Nézet**: öt mód a fájl megtekintésére — **Nyomtatási elrendezés**, **Webes elrendezés**, **Vázlat**, **Olvasó mód** és **Oldal-előnézet**; kicsinyítés/nagyítás/100%/oldalszélesség/egy oldal; **AI-panel**; **Sötét mód**; vonalzó, rácsvonalak és a navigációs panel; **Új lap**, **Felosztás** és **Váltás lapok között**; a kereshető **billentyűparancs-ablak**.
+- **Véleményezés**: helyesírás-ellenőrzés; megjegyzések; változáskövetés Összes jelölés / Egyszerű jelölés nézettel és elfogadás/elutasítás; szavak száma; **Összehasonlítás** másik fájllal; **Dokumentum védelme**.
+- **Nézet**: öt mód a fájl megtekintésére — **Nyomtatási elrendezés**, **Webes elrendezés**, **Vázlat**, **Olvasó mód** és **Oldal-előnézet**; kicsinyítés/nagyítás/100%/oldalszélesség/egy oldal; **Sötét mód**; vonalzó, rácsvonalak és a navigációs panel; **Új lap**, **Felosztás** és **Váltás lapok között**; a kereshető **billentyűparancs-ablak**.
   - A **Sötét mód** besötétíti az oldalt és a körülötte lévő vásznat, de sosem a menüszalagot — ugyanúgy, ahogy a Wordben is különválik a sötét szerkesztőfelület és a sötét ablak. A választás megmarad, és minden esetben elsőbbséget élvez az alkalmazás témájával szemben.
   - A **Felosztás** egy második panelt nyit alul, amely önállóan görget, és az elsőt tükrözi; a szélén lévő ×-szel zárható be.
   - A **Történet** a Nézet lapon egyetlen oszlopos írófelület oldaldíszek nélkül, a dokumentum formázása nélküli íráshoz; az alsó sáv a **Lista / Fókusz / Kilépés a történetből** gombokat adja, a Fókusz pedig az ablak közepén tartja azt a sort, ahol éppen írsz, miközben a többi elsötétül.
@@ -44,7 +44,6 @@ Kattints jobb gombbal bárhol a szövegtörzsben — a menü attól függ, amire
 - **Vágólap**: kivágás / másolás / beillesztés / **beillesztés egyszerű szövegként**. a Szerkesztés menü **Beillesztés a formátum egyeztetésével** parancsa Markdown-elemzés nélkül illeszt be egyszerű szöveget.
 - **Betűtípus, bekezdés**: betűtípus és méret, félkövér/dőlt/aláhúzott, igazítás/behúzás/sorköz módosítása a menüszalag használata nélkül.
 - **Szinonimák**: felsorolja a kijelölt szó szinonimáit; kattints az egyikre a cseréhez.
-- **Fordítás** (AI): a kijelölés lefordítása a célnyelvre (angol, egyszerűsített kínai, japán, koreai, francia, német, spanyol, ...) az AI-panelen keresztül.
 - **Új megjegyzés**: megjegyzés csatolása a kijelöléshez.
 - **Helyesírás** (elírt szónál): javasolt javítások, az összes kihagyása, felvétel a szótárba, a nyelvi ellenőrzés nyelvének beállítása.
 - **Hivatkozás**: megnyitás / szerkesztés / hivatkozás másolása / hivatkozás eltávolítása.
@@ -64,11 +63,6 @@ Kattints jobb gombbal bárhol a szövegtörzsben — a menü attól függ, amire
 
 - Az írásjel-tömörítés és a kinsoku sortörés megegyezik a Wordével; teljes és fél szélességű karakterek közötti átalakítás.
 - A betűtípus-jelöltek lefedik a Windows és a macOS gyakori CJK betűtípus-neveit.
-
-## AI
-
-- AI-gomb a menüszalagon és az oldalsáv: átfogalmazás, bővítés, fordítás, összefoglalás, táblázatbeszúrási előbeállítások, valamint szabad szöveges utasítások.
-- Minden AI-kör előtt pillanatkép készül; a verziólistáról visszaállhatsz, és maga a visszaállítás is visszavonható.
 
 ## Mentés és exportálás
 

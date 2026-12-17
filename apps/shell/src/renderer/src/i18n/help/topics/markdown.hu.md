@@ -1,13 +1,13 @@
 # A Markdown-szerkesztő
 
-A Markdown-szerkesztő .md / .markdown — illetve .txt / .json fájlokat nyit meg — ez utóbbiakat egyből forrásnézetben —, forrásszerkesztéssel és formázott előnézettel.
+A Markdown-szerkesztő .md / .markdown — illetve .txt / .json fájlokat nyit meg — ez utóbbiakat egyből forrásnézetben —, **Formázott**, **Osztott** és **Olvasó** nézetekkel.
 
 - **Megnyitás**: a Kezdőképernyőről vagy a Fájl ▸ Megnyitás paranccsal; a CLI-ből is megy.
-- **Szerkesztés**: egyszerű szövegszerkesztés; a GFM-bővítmények (táblázatok, teendőlisták, áthúzott szöveg, automatikus hivatkozások) megjelennek az előnézetben.
-- **Előnézet**: élő; a relatív hivatkozású erőforrások, például a képek a dokumentum mellől töltődnek be.
+- **Szerkesztés**: formázott WYSIWYG-szerkesztés vagy élő osztott nézet nyers Markdownnal; a GFM-bővítmények (táblázatok, teendőlisták, áthúzott szöveg, automatikus hivatkozások) közvetlenül a szövegben jelennek meg.
+- **Bővített blokkok**: Shiki szintaxiskiemelés a kódblokkokhoz, GitHub-figyelmeztetések (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), KaTeX matematikai képletek, Mermaid-diagramok és `[[wikilinks]]` hivatkozások a szomszédos fájlokra.
 - **Mentés**: bájthű — a BOM, a CRLF és a záró soremelés megléte is megmarad; a módosítás nélküli mentés nem írja újra a fájlt.
-- **Keresés és csere**: a ctrl+F a forrásszövegben keres; az Összes cseréje visszaírja a módosítást a fájlba.
-- **AI**: az előre beállított gombokkal az asszisztens átírhatja, kibővítheti vagy lefordíthatja a dokumentumot. A kijelölés elrejthető az AI elől (lásd az AI-panel fejezetét).
+- **Keresés és csere**: a ctrl+F a dokumentumban keres; az Összes cseréje visszaírja a módosítást a fájlba.
+- **Nézetmódok**: válts a **Formázott** (`⌥⌘1` / `Ctrl+Alt+1`), **Osztott** (`⌥⌘2` / `Ctrl+Alt+2`) és **Olvasó** (`⌥⌘3` / `Ctrl+Alt+3`) nézetek között, vagy nyisd meg a nyers **Forrás** nézetet (`⌘E` / `Ctrl+E`).
 
 ## Az eszköztár
 
@@ -16,7 +16,7 @@ Egy sornyi gomb a szerkesztő fölött (a súgószövegekhez vidd fölé az egé
 ![A Markdown eszköztár](img/md-toolbar.png)
 
 - **Fájl és előzmények**: Mentés, Mentés másként, Visszavonás, Újra, Keresés; a jobb oldali **Automatikus mentés** kapcsoló időzítővel írja lemezre a módosításokat.
-- **AI-gomb**: megnyitja az AI-panelt; mellette az átírás / bővítés / fordítás előbeállításai találhatók.
+- **Nézetmódok**: válts a **Formázott**, **Osztott** és **Olvasó** nézetek között, vagy kapcsold be a nyers **Forrás** nézetet.
 - **Bekezdésstílus** (legördülő lista): válthatsz a szövegtörzs és a címsorszintek között.
 - **Karakterformázás**: **félkövér**, _dőlt_, ~~áthúzott~~, `inline code`, hivatkozás.
 - **Listák**: felsorolás, számozás, teendőlista.

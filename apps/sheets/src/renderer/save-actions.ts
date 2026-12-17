@@ -66,22 +66,20 @@ export interface SaveContext {
   univerRef: { readonly current: UniverRuntime | null }
   lazyWorkbookRef: { readonly current: LazyWorkbookState | null }
   setMessage: (message: string) => void
-  /** `continueChat`: the reopen is a session swap over the same document, so
-      the AI conversation carries on rather than rehydrating from the store. */
+  /** `sameWorkbook`: the reopen is a session swap over the same document, so
+      open comment threads stay in place across the reload. */
   openLazyWorkbook: (
     opened: WorkbookFile,
-    opts?: { continueChat?: boolean; onInitialRangeLoaded?: () => void },
+    opts?: { sameWorkbook?: boolean; onInitialRangeLoaded?: () => void },
   ) => void | Promise<boolean>
   /** pending-edit badge; the reopen resets it to 0 before late edits are carried over */
   setPendingEdits?: (count: number) => void
   /** live cell readout, for the cached values of formulas an MCP batch wrote (optional in tests) */
   readCells?: (addresses: string[], sheetId: string) => Record<string, CellState>
   /**
-   * The cells the reader withheld from the model, keyed by sheet name as the
-   * package part is. A save carries them even when nothing else is pending: a
-   * workbook whose only change is a newly withheld cell is still one that has
-   * to be written, and a save that dropped the marks would leave the file
-   * claiming nothing is hidden.
+   * The redacted cell marks persisted in the file, keyed by sheet name as the
+   * package part is. A save carries them even when nothing else is pending so
+   * existing marks are never dropped on save.
    */
   redactionStates?: () => readonly SheetRedactionState[] | null
   /** The marks differ from the ones the file was opened with. */
@@ -861,7 +859,7 @@ export async function handleSave(
       ...(quiet ? { quiet: true } : {}),
       ...(keepsSession ? { keepSession: true } : {}),
       ...(csvContent === undefined ? {} : { csvContent }),
-      // a name the reader (or the model, via the ribbon) chose for the dialog
+      // a default filename chosen for the Save As dialog
       ...(defaultName === undefined ? {} : { defaultName }),
       // MCP explicit-path save: main skips the Save-As dialog for these
       ...(explicitTarget
@@ -1046,7 +1044,7 @@ async function reopenCarryingLateEdits(
   cellsAtSave: JournalCellSnapshot,
   file: WorkbookFile,
 ): Promise<boolean> {
-  if ((await ctx.openLazyWorkbook(file, { continueChat: true })) === false) return false
+  if ((await ctx.openLazyWorkbook(file, { sameWorkbook: true })) === false) return false
   const next = ctx.lazyWorkbookRef.current
   if (!next || next === state) return true
   if (carryLateJournalCells(state.editJournal, cellsAtSave, next.editJournal) > 0) {

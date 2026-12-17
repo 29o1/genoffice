@@ -1,13 +1,13 @@
 # De Markdown-editor
 
-De Markdown-editor opent .md / .markdown — en .txt / .json, rechtstreeks in de bronweergave — met bron plus gerenderde voorbeeld.
+De Markdown-editor opent .md / .markdown — en .txt / .json, rechtstreeks in de bronweergave — met de weergaven **Opgemaakt**, **Gesplitst** en **Lezen**.
 
 - **Openen**: vanaf Start of Bestand ▸ Openen…; de opdrachtregel werkt ook.
-- **Bewerken**: bewerken in platte tekst; GFM-uitbreidingen (tabellen, takenlijsten, doorhaling, automatische koppelingen) worden in het voorbeeld weergegeven.
-- **Voorbeeld**: live; relatieve bronnen zoals afbeeldingen worden naast het document opgezocht.
+- **Bewerken**: rijke WYSIWYG-bewerking of live gesplitste weergave met ruwe Markdown; GFM-uitbreidingen (tabellen, takenlijsten, doorhaling, automatische koppelingen) worden direct in de tekst weergegeven.
+- **Rijke blokken**: Shiki-syntaxisaccentuering voor omheinde codeblokken, GitHub Alerts (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), KaTeX-wiskundeformules, Mermaid-diagrammen en `[[wikilinks]]` naar bestanden in dezelfde map.
 - **Opslaan**: bytegetrouw — BOM, CRLF en de aanwezigheid van een afsluitende lege regel blijven behouden; opslaan zonder wijzigingen schrijft het bestand niet opnieuw.
-- **Zoeken en vervangen**: ctrl+F zoekt in de bron; Alles vervangen schrijft het resultaat terug.
-- **AI**: voorinstellingsknoppen laten de assistent het document herschrijven, uitbreiden of vertalen. Een selectie kan voor de AI verborgen worden (zie het hoofdstuk over het AI-paneel).
+- **Zoeken en vervangen**: ctrl+F zoekt in het document; Alles vervangen schrijft het resultaat terug.
+- **Weergavemodi**: schakel tussen **Opgemaakt** (`⌥⌘1` / `Ctrl+Alt+1`), **Gesplitst** (`⌥⌘2` / `Ctrl+Alt+2`) en **Lezen** (`⌥⌘3` / `Ctrl+Alt+3`), of open de ruwe weergave **Bron** (`⌘E` / `Ctrl+E`).
 
 ## De werkbalk
 
@@ -16,7 +16,7 @@ Eén rij knoppen boven de editor (zweef voor tooltips):
 ![De Markdown-werkbalk](img/md-toolbar.png)
 
 - **Bestand en geschiedenis**: Opslaan, Opslaan als…, Ongedaan maken, Opnieuw, Zoeken; de schakelaar **Automatisch opslaan** rechts schrijft wijzigingen op een timer naar schijf.
-- **AI-knop**: opent het AI-paneel; ernaast staan de voorinstellingen herschrijven / uitbreiden / vertalen.
+- **Weergavemodi**: schakel tussen de weergaven **Opgemaakt**, **Gesplitst** en **Lezen**, of schakel de ruwe weergave **Bron** in of uit.
 - **Alineastijl** (keuzelijst): wisselen tussen bodytekst en de verschillende kopniveaus.
 - **Tekstopmaak**: **vet**, _cursief_, ~~doorhaling~~, `inline code`, koppeling.
 - **Lijsten**: opsomming, genummerd, takenlijst.

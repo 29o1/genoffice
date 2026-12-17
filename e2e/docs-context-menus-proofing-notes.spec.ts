@@ -505,7 +505,7 @@ test('a footnote: its text and its mark go to each other, open the options and c
   }
 })
 
-test('a tracked change is named at the top of the menu, and Tools > Translate Selection takes the caret word', async () => {
+test('a tracked change is named at the top of the context menu and can be accepted or rejected', async () => {
   test.setTimeout(240_000)
   const scene = await openScene('docs-ctx-tracked')
   const { page, app, docPath } = scene
@@ -543,28 +543,6 @@ test('a tracked change is named at the top of the menu, and Tools > Translate Se
     expect(xml).not.toContain('<w:del ')
     expect(xml).toContain('inserted words')
     expect(xml).toContain('deleted words')
-
-    // a bare caret inside a word: the Tools item translates that word, as the right-click one does
-    const word = await settledCentreOf(page, 'Last')
-    await page.mouse.click(word.x, word.y)
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          type Sel = { empty: boolean; $from: { parent: { textContent: string } } }
-          type Hook = { editor: { state: { selection: Sel } } }
-          const { selection } = (window as unknown as { __aidocs: Hook }).__aidocs.editor.state
-          return selection.empty && selection.$from.parent.textContent
-        }),
-      )
-      .toBe('Last line')
-    await app.evaluate(({ Menu }) => {
-      const tools = Menu.getApplicationMenu()?.items.find((item) => item.label === 'Tools')
-      const translate = tools?.submenu?.items.find((item) => item.label === 'Translate')
-      translate?.submenu?.items.find((item) => item.label === 'Translate Selection')?.click()
-    })
-    await expect(page.locator('.ai-dock')).not.toHaveClass(/collapsed/)
-    await expect(page.locator('.ai-dock')).toContainText('"Last"')
-    expect(await page.locator('.status-msg').textContent()).not.toContain('Select the text')
   } finally {
     await closeScene(scene, 'docs-ctx-tracked')
   }

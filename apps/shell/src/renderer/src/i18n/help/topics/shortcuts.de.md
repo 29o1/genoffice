@@ -32,7 +32,7 @@ Jeder Editor hat eigene Tastenbelegungen, und nur wenige davon funktionieren üb
 
 ## Word
 
-Word hat eine vollständige Menüleiste, daher funktionieren die Datei- und Formatierungstasten unten, sobald ein Word-Tab den Fokus hat, egal welches Dokument geöffnet ist. Die Bearbeitungstasten brauchen ein geladenes, bearbeitbares Dokument mit dem Cursor im Text; sie lösen nicht aus, während Sie im Suchfeld, in der KI-Eingabe oder in einem anderen Feld tippen.
+Word hat eine vollständige Menüleiste, daher funktionieren die Datei- und Formatierungstasten unten, sobald ein Word-Tab den Fokus hat, egal welches Dokument geöffnet ist. Die Bearbeitungstasten brauchen ein geladenes, bearbeitbares Dokument mit dem Cursor im Text; sie lösen nicht aus, während Sie im Suchfeld oder in einem anderen Feld tippen.
 
 ### Datei
 
@@ -227,13 +227,10 @@ Endnote einfügen ist eine echte Plattformtrennung, keine Umbenennung: Word verw
 | -------------------------------------- | ---------- | --------------- |
 | Änderungen verfolgen                   | ⇧⌘E        | Ctrl+Shift+E    |
 | Wörterzählung                          | —          | Ctrl+Shift+G    |
-| Korrekturlesen                         | —          | F7              |
 | Feld aktualisieren                     | F9 / ⌥⇧⌘U  | F9              |
 | Feldfunktionen ein-/ausblenden         | ⌥F9        | Alt+F9          |
-| Thesaurus                              | ⌃⌥⌘R / ⇧F7 | —               |
-| Rechtschreibung und Grammatik          | ⌥⌘L / F7   | Ctrl+Alt+L      |
+| Rechtschreibung                        | ⌥⌘L / F7   | F7              |
 | Nächster Rechtschreibfehler            | ⌥F7        | —               |
-| Übersetzen                             | ⌃⌥⌘T       | —               |
 | Feldfunktion an der Auswahl umschalten | ⇧F9        | —               |
 | Felder sperren                         | ⌘F11 / ⌘3  | —               |
 | Feldsperre aufheben                    | ⇧⌘F11 / ⌘4 | —               |
@@ -243,7 +240,7 @@ Endnote einfügen ist eine echte Plattformtrennung, keine Umbenennung: Word verw
 | Empfängerliste bearbeiten              | ⌃⇧E        | —               |
 | Fertig stellen und zusammenführen      | ⌃⇧N        | —               |
 
-F7 öffnet auf dem Mac wie in Word Rechtschreibung und Grammatik und startet unter Windows und Linux das KI-Korrekturlesen; F9 aktualisiert die Felder. Sobald eine Bearbeitungseinschränkung die Änderungsverfolgung einschaltet, lässt sie sich nicht wieder abschalten.
+F7 öffnet wie in Word die Rechtschreibung; F9 aktualisiert die Felder. Sobald eine Bearbeitungseinschränkung die Änderungsverfolgung einschaltet, lässt sie sich nicht wieder abschalten.
 
 ### Ansicht
 
@@ -423,7 +420,6 @@ GenOffice Slides ist ein Präsentationseditor im Stil von PowerPoint. Die meiste
 | ----------------------------------------------------- | ------ | --------------- |
 | Neue Folie                                            | ⇧⌘N    | Ctrl+M          |
 | Suchen (nicht beim Bearbeiten von Text in einer Form) | ⌘F     | Ctrl+F          |
-| Auswahl mit KI kommentieren (mit ausgewählten Formen) | ⌘K     | Ctrl+K          |
 | Vergrößern                                            | ⌘=     | Ctrl+=          |
 | Verkleinern                                           | ⌘-     | Ctrl+-          |
 | Originalgröße (100 %)                                 | ⌘0     | Ctrl+0          |
@@ -591,7 +587,7 @@ Nur aktiv, wenn eine Anmerkung, ein Stempel, eine Schwärzung oder ein Bild ausg
 | Obersten Zustand abbrechen | Escape | Escape          |
 | Offenen Dialog bestätigen  | Enter  | Enter           |
 
-Escape windet eine Ebene nach der anderen ab — zuerst ein offener Dialog, dann das KI-Einblendmenü, ein Textentwurf, das Suchfeld und schließlich die Auswahl selbst. Steht der Cursor im Suchfeld, springen Enter und `⇧Enter` zum nächsten beziehungsweise vorherigen Treffer, und Escape schließt das Feld; steht der Cursor in einer neuen Textnotiz, übernimmt `⌘⏎` sie.
+Escape windet eine Ebene nach der anderen ab — zuerst ein offener Dialog, dann ein Textentwurf, das Suchfeld und schließlich die Auswahl selbst. Steht der Cursor im Suchfeld, springen Enter und `⇧Enter` zum nächsten beziehungsweise vorherigen Treffer, und Escape schließt das Feld; steht der Cursor in einer neuen Textnotiz, übernimmt `⌘⏎` sie.
 
 ## Markdown
 
@@ -668,7 +664,6 @@ Im Code-Editor oder in einem Formularfeld übernehmen stattdessen die eigenen Be
 
 | Aktion                                     | macOS      | Windows / Linux    |
 | ------------------------------------------ | ---------- | ------------------ |
-| Die KI nach dem Element fragen             | ⌘K         | Ctrl+K             |
 | Element löschen                            | ⌫ / Delete | Backspace / Delete |
 | Vorheriges Geschwisterelement              | ↑          | ArrowUp            |
 | Nächstes Geschwisterelement                | ↓          | ArrowDown          |

@@ -8,6 +8,7 @@ import { openMathCreate } from './mathEdit'
 import { MERMAID_TEMPLATE } from './mermaid'
 import { WAVEDROM_TEMPLATE } from './wavedrom'
 import { insertFootnote } from './footnote'
+import { ALERT_TYPES, type AlertType } from './alertBlock'
 import { uiOp, type MdOp } from './ops'
 
 export interface SlashItem {
@@ -42,6 +43,57 @@ function slashOp(op: MdOp) {
 
 function clear(editor: Editor, range: Range): void {
   editor.chain().focus().deleteRange(range).run()
+}
+
+const ALERT_SLASH_LABELS: Record<AlertType, StringKey> = {
+  note: 'alertNote',
+  tip: 'alertTip',
+  important: 'alertImportant',
+  warning: 'alertWarning',
+  caution: 'alertCaution',
+}
+
+const ALERT_SLASH_KEYWORDS: Record<AlertType, string[]> = {
+  note: ['info'],
+  tip: ['hint', 'idea'],
+  important: ['key'],
+  warning: ['warn', 'attention'],
+  caution: ['danger', 'error'],
+}
+
+/** drop the typed "/query", then wrap the caret's block in an alert of `type` */
+function alertItem(
+  id: string,
+  type: AlertType,
+  labelKey: StringKey,
+  keywords: string[],
+): SlashItem {
+  return {
+    id,
+    labelKey,
+    keywords,
+    run: (e, r) => {
+      clear(e, r)
+      e.chain().focus().setAlert(type).run()
+    },
+  }
+}
+
+/** `/note` ... `/caution`, each also found by `/callout` and `/alert` */
+function alertSlashItems(): SlashItem[] {
+  return [
+    // the generic entry: a note, retyped later from the badge
+    alertItem('callout', 'note', 'insertCallout', ['alert', 'admonition', '[!']),
+    ...ALERT_TYPES.map((type) =>
+      alertItem(type, type, ALERT_SLASH_LABELS[type], [
+        'callout',
+        'alert',
+        'admonition',
+        `[!${type}]`,
+        ...ALERT_SLASH_KEYWORDS[type],
+      ]),
+    ),
+  ]
 }
 
 export function buildSlashItems(extra?: { insertImage?: () => void }): SlashItem[] {
@@ -142,6 +194,7 @@ export function buildSlashItems(extra?: { insertImage?: () => void }): SlashItem
         insertFootnote(e)
       },
     },
+    ...alertSlashItems(),
   ]
   if (extra?.insertImage) {
     items.push({

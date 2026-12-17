@@ -582,7 +582,6 @@ describe('story view Focus: the dim ranges', () => {
 describe('story view frame: the chrome leaves and Focus dims', () => {
   it('the ribbon and the panes are hidden in the story frame', () => {
     expect(blocksFor('.story-chrome .ribbon')).toContain('display: none')
-    expect(blocksFor('.story-chrome .ai-dock')).toContain('display: none')
     expect(blocksFor('.story-chrome .nav-pane')).toContain('display: none')
     expect(blocksFor('.story-chrome .comments-pane')).toContain('display: none')
   })

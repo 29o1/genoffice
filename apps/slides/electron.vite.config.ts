@@ -101,7 +101,6 @@ export default defineConfig({
           '@genoffice/pptx-ops',
           '@genoffice/pptx-render',
           '@genoffice/pipelines',
-          '@genoffice/ai-search',
           '@genoffice/file-parse',
           '@genoffice/xlsx-gateway',
           '@genoffice/electron-utils',

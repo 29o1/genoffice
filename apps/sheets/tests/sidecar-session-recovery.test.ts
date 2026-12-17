@@ -42,13 +42,6 @@ const reopenWorkbook = vi.fn(async (path: string) => ({
   sheets: [],
 }))
 
-/// The merge-source open, which recovery must never reach for: it opens a
-/// second, read-only input session (re-running the csv/xls import) that
-/// nothing would own or close.
-const openWorkbooksForMerge = vi.fn(async (paths: string[]) => [
-  { sessionId: 'merge-source', path: paths[0], sheets: [] },
-])
-
 function state(
   path: string | null = '/books/report.xlsx',
   journalCells?: Map<string, { hasValue: boolean; value: string }>,
@@ -105,9 +98,8 @@ describe('a sidecar crash no longer strands the grid on a dead session', () => {
   beforeEach(() => {
     readWorkbookRange.mockClear()
     reopenWorkbook.mockClear()
-    openWorkbooksForMerge.mockClear()
     vi.stubGlobal('window', {
-      desktopApi: { readWorkbookRange, reopenWorkbook, openWorkbooksForMerge },
+      desktopApi: { readWorkbookRange, reopenWorkbook },
     })
   })
 
@@ -126,7 +118,6 @@ describe('a sidecar crash no longer strands the grid on a dead session', () => {
     // The NORMAL open path, not the merge-source open: a crash re-open is
     // re-opening this workbook, not opening a second read-only input.
     expect(reopenWorkbook).toHaveBeenCalledWith('/books/report.xlsx')
-    expect(openWorkbooksForMerge).not.toHaveBeenCalled()
     expect(readWorkbookRange.mock.calls.at(-1)![0].sessionId).toBe(FRESH)
     expect(result?.screen.cells).toEqual([{ row: 0, column: 0, value: 'ok' }])
     expect(lazy.file.sessionId).toBe(FRESH)
@@ -227,9 +218,8 @@ describe('a deliberate teardown is not a crash', () => {
   beforeEach(() => {
     readWorkbookRange.mockClear()
     reopenWorkbook.mockClear()
-    openWorkbooksForMerge.mockClear()
     vi.stubGlobal('window', {
-      desktopApi: { readWorkbookRange, reopenWorkbook, openWorkbooksForMerge },
+      desktopApi: { readWorkbookRange, reopenWorkbook },
     })
   })
 
@@ -248,7 +238,6 @@ describe('a deliberate teardown is not a crash', () => {
     // replacement session then overwrote state.file.sessionId, leaving the
     // merge session alive and unowned, on every save that raced a read.
     expect(reopenWorkbook).not.toHaveBeenCalled()
-    expect(openWorkbooksForMerge).not.toHaveBeenCalled()
     expect(lazy.file.sessionId).toBe(STALE)
   })
 
@@ -257,7 +246,6 @@ describe('a deliberate teardown is not a crash', () => {
     await expect(readSheetRangeMapped(lazy, 's1', RANGE, sheetMeta)).rejects.toThrow(SESSION_GONE)
 
     expect(reopenWorkbook).not.toHaveBeenCalled()
-    expect(openWorkbooksForMerge).not.toHaveBeenCalled()
     expect(lazy.file.sessionId).toBe(STALE)
   })
 

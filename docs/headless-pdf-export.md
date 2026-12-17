@@ -50,7 +50,7 @@ renderer bundle never pulls in `node:` builtins.
 
 `apps/shell/src/main/headless-export.ts` validates the paths and routes by
 extension to one hidden-window exporter per module
-(`exportDocsPdfHeadless`, `exportSheetsPdfHeadless`, …). Each exporter:
+(`exportDocsHeadless`, `exportSheetsPdfHeadless`, …). Each exporter:
 
 1. creates a `show: false` BrowserWindow with that module's normal preload,
    sandbox and `backgroundThrottling: false`;

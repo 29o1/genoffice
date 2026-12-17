@@ -178,18 +178,7 @@ jobs:
       - name: Check Word truths coverage
         run: npm run check:word-truths
 
-      # skills/*/SKILL.md ship to users' agent directories; a body change
-      # without a metadata.version bump would never be offered as an update.
-      - name: Check skill versions
-        env:
-          FORMAT_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            FORMAT_BASE_REF=$(git rev-parse HEAD^1)
-          fi
-          npm run check:skill-version
-
-      # Whole-tree, not changed-files: every one of the manual's 21 languages
+      # Whole-tree, not changed-files: every one of the manual's 23 languages
       # has to match the English article's structure. A language that quietly
       # falls behind is exactly what no reviewer sees, and it is invisible in a
       # diff — the change that causes it looks like an ordinary translation.

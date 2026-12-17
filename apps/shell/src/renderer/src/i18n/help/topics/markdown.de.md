@@ -1,13 +1,13 @@
 # Der Markdown-Editor
 
-Der Markdown-Editor öffnet .md / .markdown — und .txt / .json, direkt in der Quelltextansicht — mit Quelltext plus gerenderter Vorschau.
+Der Markdown-Editor öffnet .md / .markdown — und .txt / .json, direkt in der Quelltextansicht — mit den Ansichten **Formatiert**, **Geteilt** und **Lesen**.
 
 - **Öffnen**: über die Startseite oder Datei ▸ Öffnen; auch die Kommandozeile funktioniert.
-- **Bearbeiten**: Bearbeitung als reiner Text; GFM-Erweiterungen (Tabellen, Aufgabenlisten, Durchgestrichen, automatische Links) werden in der Vorschau gerendert.
-- **Vorschau**: in Echtzeit; relative Ressourcen wie Bilder werden neben dem Dokument aufgelöst.
+- **Bearbeiten**: formatierte WYSIWYG-Bearbeitung oder geteilte Live-Ansicht mit rohem Markdown; GFM-Erweiterungen (Tabellen, Aufgabenlisten, Durchgestrichen, automatische Links) werden direkt im Text gerendert.
+- **Erweiterte Blöcke**: Shiki-Syntaxhervorhebung für umzäunte Codeblöcke, GitHub-Hinweise (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`), KaTeX-Matheformeln, Mermaid-Diagramme und `[[wikilinks]]` zu benachbarten Dateien.
 - **Speichern**: bytegetreu — BOM, CRLF und das Vorhandensein eines abschließenden Zeilenumbruchs bleiben erhalten; ein Speichern ohne Änderung schreibt die Datei nicht neu.
-- **Suchen und Ersetzen**: Strg+F durchsucht den Quelltext; „Alle ersetzen“ schreibt zurück.
-- **KI**: Voreinstellungs-Schaltflächen lassen den Assistenten das Dokument umformulieren, ausbauen oder übersetzen. Eine Auswahl lässt sich vor der KI verbergen (siehe Kapitel zum KI-Panel).
+- **Suchen und Ersetzen**: Strg+F durchsucht das Dokument; „Alle ersetzen“ schreibt zurück.
+- **Ansichtsmodi**: wechseln Sie zwischen **Formatiert** (`⌥⌘1` / `Ctrl+Alt+1`), **Geteilt** (`⌥⌘2` / `Ctrl+Alt+2`) und **Lesen** (`⌥⌘3` / `Ctrl+Alt+3`), oder öffnen Sie die reine **Quelltext**-Ansicht (`⌘E` / `Ctrl+E`).
 
 ## Die Werkzeugleiste
 
@@ -16,7 +16,7 @@ Eine Zeile Schaltflächen über dem Editor (zum Tooltip mit der Maus darüberfah
 ![Die Markdown-Werkzeugleiste](img/md-toolbar.png)
 
 - **Datei und Verlauf**: Speichern, Speichern unter, Rückgängig, Wiederholen, Suchen; der Schalter **AutoSpeichern** rechts schreibt Änderungen in regelmäßigen Abständen auf den Datenträger.
-- **KI-Schaltfläche**: öffnet den KI-Bereich; daneben liegen die Voreinstellungen zum Umformulieren, Ausbauen und Übersetzen.
+- **Ansichtsmodi**: wechseln Sie zwischen den Ansichten **Formatiert**, **Geteilt** und **Lesen**, oder schalten Sie die reine **Quelltext**-Ansicht um.
 - **Absatzformat** (Dropdown): zwischen Fließtext und den Überschriftebenen wechseln.
 - **Zeichenformat**: **Fett**, _Kursiv_, ~~Durchgestrichen~~, `Inline-Code`, Link.
 - **Listen**: Aufzählung, nummerierte Liste, Aufgabenliste.

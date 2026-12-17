@@ -4,11 +4,11 @@ GenOffice habla el Model Context Protocol, de modo que un agente de codificació
 
 ## Registrarlo desde la aplicación
 
-**Configuración ▸ Integraciones** es el sitio donde se hace esto. El panel tiene dos mitades, y puede usar una o las dos.
+**Configuración ▸ Integraciones** es el sitio donde se hace esto. El panel muestra el estado del lanzador local de la CLI y ambas vías de conexión MCP.
 
-**El skill.** Una fila por cada agente de codificación que se encuentre en este equipo —Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Windsurf—, cada una con **Instalar**, **Actualizar** y **Desinstalar**, más **Instalar en otra carpeta…**, **Descargar skill (zip)** y **Copiar ruta**. Si su asistente no aparece en la lista, señale a GenOffice una carpeta desde la que lea `SKILL.md`, o guarde el zip y deje que el asistente lo instale. El skill y el MCP pueden convivir: el asistente elige uno, y hacen exactamente lo mismo.
+**Línea de comandos.** Cada inicio escribe la ubicación del lanzador en `~/.genoffice/launcher`, y el panel muestra el comando de una sola línea para añadir `genoffice` al PATH de su terminal si hace falta.
 
-**MCP.** Se ofrecen dos vías: **Iniciado por el asistente (recomendado)**, donde añade la configuración que se muestra a su cliente y el asistente arranca el servidor por su cuenta, y el **Servidor HTTP local**, que la aplicación ejecuta por usted. De cualquier manera, el asistente acaba hablando con GenOffice y usted nunca escribe una orden.
+**MCP.** Se ofrecen dos vías: **Iniciado por el asistente (recomendado)**, donde añade la configuración que se muestra a su cliente y el asistente arranca el servidor por su cuenta, y el **Servidor HTTP local**, que la aplicación ejecuta por usted. De cualquier manera, el cliente acaba hablando con GenOffice sin escribir comandos de la CLI a mano.
 
 **Pruébalo** Abre un chat nuevo en tu asistente y pídelo con tus palabras, por ejemplo:
 
@@ -58,7 +58,6 @@ Cada orden es una herramienta. Las interesantes:
 - **`render`** — un PNG por página, maquetado por el renderizador de la aplicación, para que el agente mire una diapositiva en vez de adivinarla.
 - **`pdf`** — la capa de texto de un PDF, página a página, sin proceso de la aplicación.
 - **`info`** — metadatos y un resumen de la estructura, normalmente la primera llamada más barata sobre un archivo desconocido.
-- **`search`, `image`, `media`** — los proveedores configurados en la aplicación, así que el agente no necesita sus propias claves.
 - **`merge`** — rellenar una plantilla `{{key}}`.
 
 ## Esquemas y un presupuesto más pequeño
@@ -70,9 +69,9 @@ genoffice mcp --compact-schemas
 GENOFFICE_MCP_COMPACT_SCHEMAS=1 genoffice mcp
 ```
 
-## Por qué el skill
+## Referencia de ops y guías de diseño
 
-Un agente que no conoce el vocabulario de las ops adivinará. El skill lleva la referencia y las guías de diseño —el mismo material que imprime `genoffice guide`—, de modo que el asistente escribe ops cuya especificación realmente ha leído. Instálelo desde el panel de arriba, o con `genoffice skill` desde una terminal.
+Un agente que no conoce el vocabulario de las ops adivinará. GenOffice expone la referencia de ops y las guías de diseño de diapositivas directamente mediante la herramienta `guide` y los recursos MCP `genoffice://guide/*` —el mismo material que imprime `genoffice guide`—, de modo que el cliente escribe ops ajustadas a los esquemas exactos que valida el executor.
 
 ## Qué alcanza en la aplicación
 
@@ -82,7 +81,7 @@ El servidor no se limita a los archivos del disco. Mientras GenOffice está en m
 - **`open_documents`** enumera todos los documentos que tiene abiertos —id, tipo, ruta y si tienen cambios sin guardar— y después lee el contenido actual de uno, lo guarda en su sitio o lo cierra, guardando antes salvo que le pida que lo descarte.
 - **Las herramientas de contenido** toman ese id (o la ruta) como argumento `document`, así que una edición cae en la pestaña que ya tenía abierta y la ventana cambia para mostrarla.
 
-Dos cosas quedan fuera de alcance: no hay panel de IA, y el diálogo de actualización dentro de la aplicación no se aplica.
+Una cosa queda fuera de alcance: el diálogo de actualización dentro de la aplicación no se aplica.
 
 ## El panel Servidor HTTP local
 

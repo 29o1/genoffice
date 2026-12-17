@@ -17,7 +17,7 @@ Das Fenster besteht aus drei Teilen:
 
 Eines davon genügt:
 
-- Klicken Sie auf eine Schnellerstellungskarte im Bereich [Schnellstart](help://getting-started) der **Startseite** (AI Docs, AI Sheets, AI Slides, …).
+- Klicken Sie auf eine Schnellerstellungskarte im Bereich [Schnellstart](help://getting-started) der **Startseite** (Docs, Sheets, Slides, …).
 - Menü **Datei ▸ Neu**: Docs (⌘N/ctrl+N), Sheets, Slides, Markdown, HTML oder PDF.
 - Ziehen Sie eine Datei auf das Fenster oder doppelklicken Sie sie im Dateimanager (wenn GenOffice die Standard-App ist).
 
@@ -88,5 +88,4 @@ Damit bleibt ⌥⌘D auf macOS frei, falls GenOffice ihn irgendwann für einen n
 
 - Wo Dateien liegen: [Der Startbildschirm](help://home-screen).
 - Viele geöffnete Dateien verwalten: [Tabs und Fensterverwaltung](help://tabs-and-windows).
-- Die KI die Arbeit machen lassen: [Der KI-Bereich](help://ai-panel).
 - Sprache, Design, Standard-Apps: [Einstellungen, Sprache, Design und MCP-Integrationen](help://settings-integrations).

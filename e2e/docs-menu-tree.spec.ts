@@ -63,7 +63,6 @@ const MAC_ONLY_CHORDS: Record<string, string> = {
   'Insert/Equation…': 'Ctrl+=',
   'Format/Format Object…': 'Shift+Cmd+1',
   'Format/Selection Pane…': 'Alt+Cmd+U',
-  'Tools/Thesaurus…': 'Ctrl+Alt+Cmd+R',
   'Table/Delete/Rows': 'Ctrl+Cmd+X',
 }
 

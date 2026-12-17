@@ -1,24 +1,24 @@
 /**
- * Reading the cells the reader withheld from the model, from the workbook
+ * Reading the cells marked as redacted, from the workbook
  * package part that records them (`xl/gxRedactions.json`), or — when that part
  * is not there — from the copy of the same marks written into the workbook's
  * defined names.
  *
  * ## Why this is a three-state answer
  *
- * The part is optional — a workbook that never withheld anything has none, and
+ * The part is optional — a workbook that never redacted anything has none, and
  * that is the common case — but its absence and a part this version cannot
  * parse mean opposite things:
  *
- * - **absent** — nothing is withheld. Reads go through unchanged.
+ * - **absent** — nothing is redacted. Reads go through unchanged.
  * - **unreadable** — the part exists and says something this version does not
- *   understand. `[]` here would be a lie in the worst direction: the model
- *   would receive exactly the values the reader hid, and nothing on screen
- *   would say so.
+ *   understand. `[]` here would be a lie in the worst direction: the next
+ *   save would silently drop marks this version could not read, and nothing
+ *   on screen would say so.
  *
  * So the failure is carried to the renderer as its own state instead of being
- * smoothed into an empty list, and the renderer withholds rather than reveals
- * (see `renderer/ai/redact-load.ts`).
+ * smoothed into an empty list, and the renderer keeps the part rather than
+ * rewriting it.
  *
  * ## Why there is a second place to read the marks from
  *

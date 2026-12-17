@@ -175,6 +175,21 @@ describe('copy link to block', () => {
     expect(ancestors).toContain('blockquote')
   })
 
+  it('gives an alertBlock a lone ^id line after it, matching blockquotes', () => {
+    const h = openDoc('> [!NOTE]\n> Alert words.\n\nAfter.')
+    caretIn(h.editor, 'Alert words')
+    h.editor.commands.copyBlockLink()
+    const id = idOf(h.copied[0]!)
+    const md = h.editor.getMarkdown()
+    expect(md).toContain(`Alert words.\n\n^${id}\n\nAfter.`)
+    expect(md).not.toContain(`words. ^${id}`)
+    const pos = wikiFragmentPosition(h.editor.state.doc, `^${id}`)
+    expect(pos).not.toBeNull()
+    const $pos = h.editor.state.doc.resolve(pos!)
+    const ancestors = Array.from({ length: $pos.depth }, (_, i) => $pos.node(i + 1).type.name)
+    expect(ancestors).toContain('alertBlock')
+  })
+
   it('gives a selected block atom a lone ^id line after it', () => {
     const h = openDoc('Before.\n\n$$\nx^2\n$$\n\nAfter.')
     let mathPos = -1

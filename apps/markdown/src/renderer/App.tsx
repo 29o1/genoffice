@@ -5,15 +5,8 @@ import {
   type MarkdownSourceSnapshot,
 } from './markdown/roundtripSerializer'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ImageViewer,
-  aiPanelInitiallyOpen,
-  rememberAiPanelOpen,
-  useAutoSavePref,
-  useAiSidebarEnabled,
-  IS_MAC_PLATFORM,
-  isCommandKey,
-} from '@genoffice/ui'
+import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
+import { ImageViewer, useAutoSavePref, IS_MAC_PLATFORM, isCommandKey } from '@genoffice/ui'
 import {
   pollUntilReady,
   runHeadlessRendererExport,
@@ -42,6 +35,16 @@ import { PlainTextEditor, type PlainTextEditorHandle } from './source/PlainTextE
 import { buildExtensions } from './editor/extensions'
 import { tiptapFindTarget } from './editor/findTarget'
 import { collectOutline, type OutlineItem } from './editor/outline'
+import {
+  computeActiveOutlinePos,
+  focusReadScroller,
+  headingElementAt,
+  scrollHeadingElement,
+  scrollHeadingIntoView,
+} from './editorScroll'
+import { clampSplitRatio, persistSplitRatio, readSplitRatio } from './splitView'
+import { createScrollSync } from './splitScroll'
+import { SplitResizer } from './components/SplitResizer'
 import { buildSlashItems } from './editor/slashCommand'
 import type { SlashController, SlashMenuState } from './editor/slashCommand'
 import { linkFragmentPosition } from './editor/linkFollow'
@@ -51,11 +54,9 @@ import { invalidateWikiHeads } from './editor/wikiSuggest'
 import { dirOf, setImageBaseDir, VIEW_IMAGE_EVENT } from './editor/localImage'
 import { Ribbon } from './components/Ribbon'
 import { deriveAutoFileName } from './auto-file-name'
-import { modelSaveAsName, proposedSaveName } from './file-naming'
 import type { MarkdownTheme } from '../shared/markdown-theme'
 import { pageSizeInches, pageViewWidthPx, type MarkdownPageSize } from '../shared/markdown-page'
 import { ImageHostDialog } from './components/ImageHostDialog'
-import { RedactMenu } from './components/RedactMenu'
 import { OutlinePane } from './components/OutlinePane'
 import { SourcePane } from './components/SourcePane'
 import { SlashMenu, type SlashMenuHandle } from './components/SlashMenu'
@@ -67,10 +68,6 @@ import { ToastHost } from './components/toast'
 import { showToast } from './components/toast-bus'
 import { TableMenu } from './components/TableMenu'
 import { FrontmatterPanel } from './components/FrontmatterPanel'
-import { AiAskPopover } from './components/AiAskPopover'
-import { AiPanel, GensparkMark, type AiPreset, type MarkdownAiDeps } from './ai/AiPanel'
-import { EDIT_QUEUE_MAX, selectionForAnchor, type EditQueueItem } from './ai/edit-queue'
-import { addQueueAnchor, clearQueueAnchors, removeQueueAnchors } from './editor/aiQueueAnchors'
 import { DOCX_MAX_IMAGE_PX, exportDocxBytes } from './export/docxExport'
 import { decodeImageDataUrl, toDocxImage } from './export/exportImage'
 import { buildPrintHtml } from './export/printHtml'
@@ -78,6 +75,15 @@ import { diagramSvgToPng, renderDiagram } from './editor/diagrams'
 import type { DiagramLanguage } from './editor/diagrams'
 import type { ExportFormat, SaveMode } from '../shared/ipc'
 import { uiOp } from './editor/ops'
+import {
+  VIEW_MODE_STORAGE_KEY,
+  paneTransition,
+  parseViewMode,
+  selectMode,
+  viewFlags,
+  viewModeForShortcut,
+  type ViewMode,
+} from './viewMode'
 
 type LoadStatus = 'loading' | 'ready' | 'error'
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed'
@@ -168,15 +174,6 @@ export default function App() {
   const [wikiSuggestState, setWikiSuggestState] = useState<WikiSuggestState | null>(null)
   const [fmOpen, setFmOpen] = useState(false)
   const [fmText, setFmText] = useState('')
-  // Persisted so a closed AI panel stays closed on next launch (docs/slides parity)
-  const [aiOpen, setAiOpen] = useState(() => aiPanelInitiallyOpen('mdapp.showAi'))
-  // the sidebar switch is a soft hide; it closes the panel when it turns off
-  const aiSidebarEnabled = useAiSidebarEnabled(setAiOpen)
-  const [aiPreset, setAiPreset] = useState<AiPreset | null>(null)
-  const [editQueue, setEditQueue] = useState<EditQueueItem[]>([])
-  const editQueueRef = useRef(editQueue)
-  editQueueRef.current = editQueue
-  const queueSeqRef = useRef(0)
   const [autoSave, setAutoSave] = useAutoSavePref('mdapp.autoSave', window.markdownApi)
   const [showFind, setShowFind] = useState(false)
   const [findFocus, setFindFocus] = useState<FindFocusRequest>({ field: 'find', nonce: 0 })
@@ -184,12 +181,26 @@ export default function App() {
   const [outlineWidth, setOutlineWidth] = useState(
     () => Number(localStorage.getItem('mdapp.outlineWidth')) || undefined,
   )
+  const [activePos, setActivePos] = useState<number | null>(null)
+  const [splitRatio, setSplitRatio] = useState(() => readSplitRatio())
   const [backlinksOpen, setBacklinksOpen] = useState(false)
   const [tagsOpen, setTagsOpen] = useState(false)
   const [graphOpen, setGraphOpen] = useState(false)
   const [sourceViewOpen, setSourceViewOpen] = useState(false)
+  // Rich / Split / Read; the source view above toggles on top of it
+  const [viewMode, setViewMode] = useState<ViewMode>(() =>
+    parseViewMode(localStorage.getItem(VIEW_MODE_STORAGE_KEY)),
+  )
+  const viewModeRef = useRef(viewMode)
+  viewModeRef.current = viewMode
+  const view = viewFlags({ mode: viewMode, source: sourceViewOpen })
+  const readOnly = !view.editable
+  const splitActive = !sourceViewOpen && viewMode === 'split'
+  const [editorEditable, setEditorEditable] = useState(true)
   const [sourceText, setSourceText] = useState('')
   const sourceViewOpenRef = useRef(false)
+  // the raw pane is on screen: the source view, or the left half of Split
+  const paneVisibleRef = useRef(false)
   const pendingSourceRef = useRef<string | null>(null)
   const sourceApplyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const syncSourceFromEditorRef = useRef<() => void>(() => {})
@@ -224,11 +235,6 @@ export default function App() {
     window.markdownApi.setMarkdownPageSize(size).catch(() => {})
   }
   const mdPageWidthPx = pageViewWidthPx(mdPageSize)
-  // off by default: it takes over the editor's right-click menu, and a reader
-  // should opt into that rather than discover it
-  const [redactEnabled, setRedactEnabled] = useState(
-    () => localStorage.getItem('mdapp.redact') === '1',
-  )
   const [viewImage, setViewImage] = useState<string | null>(null)
   useEffect(() => {
     const onEvent = (e: Event) => setViewImage((e as CustomEvent<{ src: string }>).detail.src)
@@ -270,6 +276,19 @@ export default function App() {
   const slashMenuRef = useRef<SlashMenuHandle>(null)
   const wikiSuggestMenuRef = useRef<WikiSuggestMenuHandle>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const splitBodyRef = useRef<HTMLDivElement>(null)
+  const sourceTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const splitDraggingRef = useRef(false)
+  const splitActiveRef = useRef(false)
+  splitActiveRef.current = splitActive
+  const activeOutlineFrameRef = useRef<number | null>(null)
+  const scrollSyncRef = useRef<ReturnType<typeof createScrollSync> | null>(null)
+  if (!scrollSyncRef.current) {
+    scrollSyncRef.current = createScrollSync({
+      isPaused: () =>
+        splitDraggingRef.current || pendingSourceRef.current !== null || !splitActiveRef.current,
+    })
+  }
 
   const zoomOut = useCallback(
     () => setZoom((value) => Math.max(MIN_ZOOM, Math.round(value) - ZOOM_STEP)),
@@ -278,6 +297,27 @@ export default function App() {
   const zoomIn = useCallback(
     () => setZoom((value) => Math.min(MAX_ZOOM, Math.round(value) + ZOOM_STEP)),
     [],
+  )
+  const updateSplitRatio = useCallback((ratio: number) => {
+    const next = clampSplitRatio(ratio)
+    setSplitRatio(next)
+    persistSplitRatio(next)
+  }, [])
+  const onSplitDragChange = useCallback((dragging: boolean) => {
+    splitDraggingRef.current = dragging
+  }, [])
+  const onCanvasScroll = useCallback(() => {
+    scrollSyncRef.current?.fromCanvas(scrollRef.current, sourceTextareaRef.current)
+  }, [])
+  const onSourceScroll = useCallback((element: HTMLTextAreaElement) => {
+    scrollSyncRef.current?.fromSource(element, scrollRef.current)
+  }, [])
+  const onEditorMouseDown = useCallback(
+    (event: ReactMouseEvent<HTMLDivElement>) => {
+      if (!readOnly) return
+      focusReadScroller(event.currentTarget, event.target)
+    },
+    [readOnly],
   )
 
   const markDirty = useCallback(() => {
@@ -429,7 +469,62 @@ export default function App() {
   useEffect(() => {
     if (outlineWidth) localStorage.setItem('mdapp.outlineWidth', String(outlineWidth))
   }, [outlineWidth])
-  const tiptapTarget = useMemo(() => (editor ? tiptapFindTarget(editor) : null), [editor])
+
+  // rAF-throttled outline scroll spy: the active heading follows the scroller
+  useEffect(() => {
+    if (!outlineOpen || !view.canvasVisible) {
+      setActivePos(null)
+      return
+    }
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const update = () => {
+      const current = editorRef.current
+      if (!current) return
+      const next = computeActiveOutlinePos(scroller, current, outlineItems)
+      setActivePos((previous) => (previous === next ? previous : next))
+    }
+    const onScroll = () => {
+      if (activeOutlineFrameRef.current !== null) return
+      activeOutlineFrameRef.current = window.requestAnimationFrame(() => {
+        activeOutlineFrameRef.current = null
+        update()
+      })
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    update()
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      if (activeOutlineFrameRef.current !== null) {
+        window.cancelAnimationFrame(activeOutlineFrameRef.current)
+        activeOutlineFrameRef.current = null
+      }
+    }
+  }, [editor, outlineItems, outlineOpen, view.canvasVisible, viewMode, sourceMode, status])
+
+  useEffect(() => () => scrollSyncRef.current?.dispose(), [])
+  const baseTiptapTarget = useMemo(() => (editor ? tiptapFindTarget(editor) : null), [editor])
+  const tiptapTarget = useMemo(() => {
+    if (!baseTiptapTarget || !editor) return null
+    const editableNow = !readOnly && editorEditable
+    return {
+      get editable() {
+        return editableNow && editor.isEditable
+      },
+      search: baseTiptapTarget.search,
+      activate: baseTiptapTarget.activate,
+      replaceOne: (index: number, replacement: string) => {
+        if (readOnly) return
+        baseTiptapTarget.replaceOne(index, replacement)
+      },
+      replaceAll: (replacement: string) => {
+        if (readOnly) return
+        baseTiptapTarget.replaceAll(replacement)
+      },
+      clear: baseTiptapTarget.clear,
+      onDocChanged: baseTiptapTarget.onDocChanged,
+    }
+  }, [baseTiptapTarget, editor, readOnly, editorEditable])
   // source mode searches the buffer the user is actually looking at
   const findTarget = sourceMode ? (sourceRef.current?.findTarget() ?? null) : tiptapTarget
 
@@ -526,6 +621,7 @@ export default function App() {
       setFmText(inner)
       envelopeRef.current.frontmatter = buildFrontmatterRaw(inner)
       markDirty()
+      syncSourceFromEditorRef.current()
     },
     [markDirty],
   )
@@ -597,15 +693,6 @@ export default function App() {
     )
   }, [])
 
-  const openSource = useCallback(() => {
-    const text = currentFileText()
-    if (text === null) return
-    setSourceText(text)
-    // the Find panel drives a selection in the canvas the user can no longer see
-    setShowFind(false)
-    setSourceViewOpen(true)
-  }, [currentFileText])
-
   /** Push the pane's pending text into the editor now (the keystroke path is debounced). */
   const flushSource = useCallback(() => {
     if (sourceApplyTimerRef.current) clearTimeout(sourceApplyTimerRef.current)
@@ -626,18 +713,31 @@ export default function App() {
     if (inner && !hadFrontmatter) setFmOpen(true)
   }, [])
 
+  const openSource = useCallback(() => {
+    if (sourceMode) return
+    // flush any pending Split keystroke before re-reading the document
+    flushSource()
+    const text = currentFileText()
+    if (text === null) return
+    setSourceText(text)
+    // the Find panel drives a selection in the canvas the user can no longer see
+    setShowFind(false)
+    setSourceViewOpen(true)
+  }, [currentFileText, flushSource, sourceMode])
+
   const closeSource = useCallback(() => {
     flushSource()
     setSourceViewOpen(false)
   }, [flushSource])
 
   const toggleSource = useCallback(() => {
+    if (sourceMode) return
     if (sourceViewOpenRef.current) closeSource()
     else openSource()
-  }, [closeSource, openSource])
+  }, [closeSource, openSource, sourceMode])
 
   // A keystroke is re-parsed into the editor rather than saved, so save,
-  // autosave, the AI tools and the outline keep reading one document. The
+  // autosave and the outline keep reading one document. The
   // re-parse is debounced; the pane itself updates immediately.
   const onSourceChange = useCallback(
     (text: string) => {
@@ -654,21 +754,72 @@ export default function App() {
   const onSourceFocusChange = useCallback(() => {
     flushSource()
     const text = currentFileText()
-    if (text !== null) setSourceText(text)
+    if (text !== null) setSourceText((prev) => (prev === text ? prev : text))
   }, [currentFileText, flushSource])
 
-  // An AI run or external reload landing while the pane is open must show up
-  // there; while the textarea is focused the user's own half-typed text wins.
+  // A programmatic edit, an external reload or (in Split) typing in the canvas
+  // must show up in the pane; while the textarea is focused the user's own
+  // half-typed text wins.
   syncSourceFromEditorRef.current = () => {
-    if (!sourceViewOpenRef.current || pendingSourceRef.current !== null) return
+    if (!paneVisibleRef.current || pendingSourceRef.current !== null) return
     if (document.activeElement?.classList.contains('source-textarea')) return
     const text = currentFileText()
-    if (text !== null) setSourceText(text)
+    if (text !== null) setSourceText((prev) => (prev === text ? prev : text))
   }
 
   useEffect(() => {
     sourceViewOpenRef.current = sourceViewOpen
   }, [sourceViewOpen])
+
+  useEffect(() => {
+    paneVisibleRef.current = view.paneVisible
+  }, [view.paneVisible])
+
+  /** Rich / Split / Read: seeds the pane entering Split, flushes it leaving. */
+  const pickViewMode = useCallback(
+    (mode: ViewMode) => {
+      if (sourceMode) return
+      const prev = { mode: viewModeRef.current, source: sourceViewOpenRef.current }
+      const next = selectMode(prev, mode)
+      if (next === prev) return
+      const change = paneTransition(prev, next)
+      if (change === 'close' || prev.source) flushSource()
+      if (change === 'open') {
+        const text = currentFileText()
+        if (text !== null) setSourceText(text)
+      }
+      setSourceViewOpen(false)
+      setViewMode(mode)
+      localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode)
+    },
+    [currentFileText, flushSource, sourceMode],
+  )
+
+  // a document opened (or loaded) while Split is up seeds its pane
+  useEffect(() => {
+    if (!view.paneVisible || status !== 'ready' || pendingSourceRef.current !== null) return
+    const text = currentFileText()
+    if (text !== null) setSourceText(text)
+  }, [status, filePath, view.paneVisible, currentFileText])
+
+  // Read mode: the canvas stops taking edits; the empty uiOnly transaction lets
+  // node views that select on `isEditable` re-render without dirtying the file
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    const editable = !readOnly
+    if (editor.isEditable !== editable) {
+      editor.setEditable(editable, false)
+      editor.view.dispatch(editor.state.tr.setMeta('uiOnly', true).setMeta('addToHistory', false))
+    }
+    setEditorEditable(editor.isEditable)
+  }, [editor, readOnly])
+
+  // Read mode scrolls with Space/PageDown/arrows: put keyboard focus on the
+  // reading pane when the mode is entered.
+  useEffect(() => {
+    if (!readOnly) return
+    focusReadScroller(scrollRef.current)
+  }, [readOnly, viewMode, sourceViewOpen])
 
   useEffect(() => () => clearTimeout(sourceApplyTimerRef.current ?? undefined), [])
 
@@ -686,7 +837,7 @@ export default function App() {
       savingRef.current = true
       setSaveState('saving')
       try {
-        // edits landing while the write is in flight (AI streaming, fast typing)
+        // edits landing while the write is in flight (fast typing, MCP writes)
         // must keep the document dirty — compare doc identity after the await
         const docAtSave = current.state.doc
         const fmAtSave = envelopeRef.current.frontmatter
@@ -700,15 +851,12 @@ export default function App() {
         )
         const imageSources = imageSourcesFromEditor(current)
         // A never-saved document is offered a name derived from its own
-        // content: its first heading, else its first words. It prefills the
-        // save dialog rather than replacing it — the reader still chooses where
-        // the file goes, and a save never waits on a model. A name the caller
-        // proposed outright (the ribbon's "Name with AI") wins over both.
-        const defaultName = await proposedSaveName(current, {
-          filePath: filePathRef.current,
-          suggestedName,
-          proposedName,
-        })
+        // content: its first heading, else its first words.
+        const defaultName =
+          proposedName ||
+          (!filePathRef.current && !suggestedName
+            ? deriveAutoFileName(current) || undefined
+            : undefined)
         const result = await window.markdownApi.save({
           text,
           imageSources,
@@ -806,6 +954,13 @@ export default function App() {
       } finally {
         statusRef.current = 'ready'
       }
+      // an open pane (source view or Split) must reflect the reloaded text even if focused
+      if (!isSourceMode(textModeForPath(path)) && paneVisibleRef.current) {
+        const text = currentFileText()
+        if (text !== null) setSourceText(text)
+      } else {
+        syncSourceFromEditorRef.current()
+      }
       if (current && !isSourceMode(textModeForPath(path))) {
         current
           .chain()
@@ -822,7 +977,7 @@ export default function App() {
       window.markdownApi.setDirty(false)
       setSaveState('idle')
     },
-    [loadFromPath],
+    [loadFromPath, currentFileText],
   )
 
   const reloadNow = useCallback(async () => {
@@ -848,29 +1003,12 @@ export default function App() {
     void doSave('save')
   }, [doSave])
 
-  /**
-   * Ask the model to name this document, on request, then open Save As with its
-   * answer prefilled.
-   *
-   * The stem goes into the dialog rather than renaming the file on disk: a file
-   * that may be open elsewhere, referenced from a note, or synced is not
-   * something to move behind the reader's back. A declined or empty answer
-   * leaves the dialog on the document's current name, so this is a no-op
-   * rather than a failure.
-   */
-  const nameWithAi = useCallback(async () => {
-    const current = editorRef.current
-    if (!current || statusRef.current !== 'ready' || savingRef.current) return
-    const stem = await modelSaveAsName(current)
-    if (!stem) return
-    await doSave('saveAs', undefined, stem)
-  }, [doSave])
-
   /** `outPath` (headless export only) skips the save dialog; resolves true when a file was written. */
   const runExport = useCallback(
     async (format: ExportFormat, outPath?: string) => {
       // a source file has no rendered document to export
       if (sourceMode) return false
+      flushSource()
       const current = editorRef.current
       if (!current || statusRef.current !== 'ready') return false
       const suggestedName =
@@ -949,7 +1087,7 @@ export default function App() {
         return false
       }
     },
-    [sourceMode, mdPageSize],
+    [sourceMode, mdPageSize, flushSource],
   )
 
   // Headless export mode (--headless-export): this renderer lives in a hidden
@@ -1001,6 +1139,7 @@ export default function App() {
 
   const printingRef = useRef(false)
   const printDoc = useCallback(async () => {
+    if (!sourceMode) flushSource()
     const current = editorRef.current
     if (!current || statusRef.current !== 'ready' || printingRef.current) return
     printingRef.current = true
@@ -1047,7 +1186,7 @@ export default function App() {
       frame.remove()
       printingRef.current = false
     }
-  }, [sourceMode])
+  }, [sourceMode, flushSource])
 
   useEffect(() => {
     const offExport = window.markdownApi.onExportRequest((format) => void runExport(format))
@@ -1059,7 +1198,7 @@ export default function App() {
   }, [runExport, printDoc])
 
   const openFind = useCallback((replace: boolean) => {
-    if (statusRef.current !== 'ready') return
+    if (statusRef.current !== 'ready' || sourceViewOpenRef.current) return
     setShowFind(true)
     setFindFocus((f) => ({ field: replace ? 'replace' : 'find', nonce: f.nonce + 1 }))
   }, [])
@@ -1080,6 +1219,7 @@ export default function App() {
     // editor is still loading keeps the main process retrying its request
     // instead of failing on a document that is merely not ready yet.
     const offReadText = window.markdownApi.onReadTextRequest(() => {
+      flushSource()
       const current = editorRef.current
       if (!current || statusRef.current !== 'ready') return
       try {
@@ -1165,6 +1305,17 @@ export default function App() {
       })()
     })
     const onKeyDown = (event: KeyboardEvent) => {
+      const shortcutMode = viewModeForShortcut({
+        code: event.code,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey,
+        commandKey: isCommandKey(event),
+      })
+      if (shortcutMode) {
+        event.preventDefault()
+        pickViewMode(shortcutMode)
+        return
+      }
       const key = event.key.toLowerCase()
       // ⌘ on the Mac, Ctrl elsewhere; on the Mac, Word's ⌃H Replace is the one
       // Control chord (⌘H is the system Hide role)
@@ -1208,7 +1359,19 @@ export default function App() {
       offRenamed()
       window.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [doSave, printDoc, zoomIn, zoomOut, openFind, toggleSource, loadFromPath, reloadFromDisk, t])
+  }, [
+    doSave,
+    flushSource,
+    printDoc,
+    zoomIn,
+    zoomOut,
+    openFind,
+    toggleSource,
+    pickViewMode,
+    loadFromPath,
+    reloadFromDisk,
+    t,
+  ])
 
   // Chromium reports trackpad pinch as ctrl+wheel. Also support Cmd/Ctrl+scroll
   // while the pointer is over the document canvas.
@@ -1222,10 +1385,6 @@ export default function App() {
     window.addEventListener('wheel', onWheel, { passive: false })
     return () => window.removeEventListener('wheel', onWheel)
   }, [])
-
-  useEffect(() => {
-    rememberAiPanelOpen('mdapp.showAi', aiOpen)
-  }, [aiOpen])
 
   // autosave: every 30s and on window blur, silently persist pending changes
   // (same policy as the docs app; untitled documents are skipped — the first
@@ -1245,98 +1404,25 @@ export default function App() {
     }
   }, [autoSave, filePath, doSave])
 
-  // ---- selection-scoped AI edit queue (anchors live in the editor as decorations) ----
-  const getQueueItem = useCallback(
-    (qid: string) => editQueueRef.current.find((item) => item.qid === qid),
-    [],
-  )
-  const queueAdd = useCallback((instruction: string): void => {
-    const current = editorRef.current
-    if (!current) return
-    const { from, to, empty } = current.state.selection
-    if (empty || editQueueRef.current.length >= EDIT_QUEUE_MAX) return
-    const qid = `q${++queueSeqRef.current}`
-    addQueueAnchor(current, qid, from, to)
-    const capturedText = current.state.doc
-      .textBetween(from, to, ' ', ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 80)
-    setEditQueue((queue) => [...queue, { qid, instruction, capturedText }])
-  }, [])
-  const queueUpdate = useCallback(
-    (qid: string, instruction: string): void =>
-      setEditQueue((queue) => queue.map((i) => (i.qid === qid ? { ...i, instruction } : i))),
-    [],
-  )
-  const queueRemove = useCallback((qid: string): void => {
-    if (editorRef.current) removeQueueAnchors(editorRef.current, [qid])
-    setEditQueue((queue) => queue.filter((i) => i.qid !== qid))
-  }, [])
-  const queueClear = useCallback((): void => {
-    if (editorRef.current) clearQueueAnchors(editorRef.current)
-    setEditQueue([])
-  }, [])
-  /** a submission hands its items to the run and drops them from the queue */
-  const queueConsume = useCallback((qids: string[]): void => {
-    if (editorRef.current) removeQueueAnchors(editorRef.current, qids)
-    setEditQueue((queue) => queue.filter((i) => !qids.includes(i.qid)))
-  }, [])
-  const queueFocus = useCallback((qid: string): void => {
-    const current = editorRef.current
-    if (!current) return
-    const selection = selectionForAnchor(current, qid)
-    if (!selection) return
-    current.view.dispatch(current.state.tr.setSelection(selection).scrollIntoView())
-    current.view.focus()
-  }, [])
-  /** outline click: move the cursor into the heading and scroll it into view */
-  const jumpToOutline = useCallback((pos: number): void => {
-    const current = editorRef.current
-    if (!current) return
-    const selection = TextSelection.near(current.state.doc.resolve(pos))
-    current.view.dispatch(current.state.tr.setSelection(selection).scrollIntoView())
-    current.view.focus()
-  }, [])
-  const askSendNow = useCallback((text: string): void => {
-    setAiOpen(true)
-    setAiPreset((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
-  }, [])
-
-  const aiDeps: MarkdownAiDeps = {
-    getEditor: () => editorRef.current,
-    // envelopeRef, not fmText state: a write-then-read within one AI run must
-    // see the new value before React commits
-    getFrontmatter: () => frontmatterInner(envelopeRef.current.frontmatter),
-    setFrontmatter: (inner) => {
-      onFrontmatterChange(inner)
-      setFmOpen(inner.trim() !== '')
-    },
-    // snapshots carry body + the raw frontmatter block (structured, no
-    // file-text round-trip) so a rollback also reverts set_frontmatter and
-    // an untouched block restores byte-for-byte
-    getSnapshot: () => ({
-      body: editorRef.current ? bodyMarkdown(editorRef.current) : '',
-      frontmatter: envelopeRef.current.frontmatter,
-    }),
-    restoreSnapshot: (snapshot) => {
+  /** outline click: move the cursor into the heading (or scroll to it in Read mode) */
+  const jumpToOutline = useCallback(
+    (pos: number): void => {
+      if (!view.canvasVisible) return
       const current = editorRef.current
       if (!current) return
-      envelopeRef.current.frontmatter = snapshot.frontmatter
-      const inner = frontmatterInner(snapshot.frontmatter)
-      setFmText(inner)
-      setFmOpen(inner !== '')
-      current.commands.setContent(snapshot.body, { contentType: 'markdown' })
-      sourceMapRef.current = buildSourceMap(current, current.state.doc, snapshot.body)
-      markDirty()
+      if (!current.isEditable) {
+        const dom = current.view.nodeDOM(pos)
+        const el = dom instanceof HTMLElement ? dom : headingElementAt(current, pos)
+        scrollHeadingElement(scrollRef.current, el)
+        return
+      }
+      const selection = TextSelection.near(current.state.doc.resolve(pos))
+      current.view.dispatch(current.state.tr.setSelection(selection))
+      current.view.focus()
+      scrollHeadingIntoView(scrollRef.current, current, pos)
     },
-    onRunDone: (mutated) => {
-      // AI wrote into a never-saved document → name it from the content and save silently
-      if (!mutated || filePathRef.current || !editorRef.current) return
-      const name = deriveAutoFileName(editorRef.current)
-      if (name) void doSave('save', name)
-    },
-  }
+    [view.canvasVisible],
+  )
 
   const fileName = filePath ? filePath.replace(/^.*[/\\]/, '') : null
   const statusText =
@@ -1379,7 +1465,6 @@ export default function App() {
         dirty={dirty}
         onSave={() => void doSave('save')}
         onSaveAs={() => void doSave('saveAs')}
-        onNameWithAi={() => void nameWithAi()}
         onFind={() => openFind(false)}
         autoSave={autoSave}
         onToggleAutoSave={setAutoSave}
@@ -1394,6 +1479,8 @@ export default function App() {
         onToggleFrontmatter={() => setFmOpen((v) => !v)}
         sourceViewOpen={sourceViewOpen}
         onToggleSource={toggleSource}
+        viewMode={viewMode}
+        onViewMode={pickViewMode}
         outlineOpen={outlineOpen}
         onToggleOutline={() => setOutlineOpen((v) => !v)}
         hasOutline={outlineItems.length > 0}
@@ -1407,57 +1494,16 @@ export default function App() {
         onToggleSpellcheck={() => setSpellcheck((v) => !v)}
         sourceMode={sourceMode}
         sourceHistory={sourceMode ? sourceHistory : undefined}
-        aiOpen={aiOpen}
-        onToggleAi={() => setAiOpen((v) => !v)}
-        onAiPreset={(text) => {
-          setAiOpen(true)
-          setAiPreset((prev) => ({ text, nonce: (prev?.nonce ?? 0) + 1 }))
-        }}
-        redactEnabled={redactEnabled}
-        onToggleRedact={(on) => {
-          setRedactEnabled(on)
-          localStorage.setItem('mdapp.redact', on ? '1' : '0')
-        }}
       />
       {status === 'loading' && <div className="center-note">{t('loading')}</div>}
       <div className="app-main" style={status === 'ready' ? undefined : { display: 'none' }}>
-        <div
-          className={`ai-dock${aiOpen ? '' : ' collapsed'}${
-            !aiSidebarEnabled && !aiOpen ? ' ai-dock-off' : ''
-          }`}
-        >
-          {!aiOpen && aiSidebarEnabled && (
-            <button
-              className="ai-rail"
-              data-tip={t('aiOpenAssistant')}
-              aria-label={t('aiOpenAssistant')}
-              onClick={() => setAiOpen(true)}
-            >
-              <GensparkMark size={22} />
-            </button>
-          )}
-          {/* mounted only after the file is loaded so chat history resolves against the real path */}
-          {status === 'ready' && (
-            <AiPanel
-              deps={aiDeps}
-              filePath={filePath}
-              preset={aiPreset}
-              onCollapse={() => setAiOpen(false)}
-              editQueue={editQueue}
-              onQueueEditInstruction={queueUpdate}
-              onQueueRemove={queueRemove}
-              onQueueClear={queueClear}
-              onQueueFocus={queueFocus}
-              onQueueConsume={queueConsume}
-            />
-          )}
-        </div>
-        {outlineOpen && !sourceMode && (
+        {outlineOpen && !sourceMode && view.canvasVisible && (
           <OutlinePane
             items={outlineItems}
             onJump={jumpToOutline}
             width={outlineWidth}
             onResize={setOutlineWidth}
+            activePos={activePos}
           />
         )}
         {backlinksOpen && !sourceMode && (
@@ -1510,10 +1556,33 @@ export default function App() {
               />
             </div>
           ) : (
-            <>
+            <div
+              ref={splitBodyRef}
+              className={[
+                'md-view-body',
+                !sourceViewOpen && `md-view-${viewMode}`,
+                sourceViewOpen && 'md-view-source',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={
+                splitActive
+                  ? ({ '--md-split-ratio': String(splitRatio) } as CSSProperties)
+                  : undefined
+              }
+            >
               <div
-                className={`editor-scroll${sourceViewOpen ? ' source-off' : ''}`}
+                className={[
+                  'editor-scroll',
+                  !view.canvasVisible && 'source-off',
+                  readOnly && 'view-read',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
                 ref={scrollRef}
+                tabIndex={readOnly ? 0 : undefined}
+                onMouseDown={onEditorMouseDown}
+                onScroll={onCanvasScroll}
               >
                 <div
                   className="doc-page"
@@ -1522,18 +1591,36 @@ export default function App() {
                     ...(mdPageWidthPx ? { '--md-page-width': `${mdPageWidthPx}px` } : {}),
                   }}
                 >
-                  {fmOpen && <FrontmatterPanel value={fmText} onChange={onFrontmatterChange} />}
+                  {fmOpen && (
+                    <FrontmatterPanel
+                      value={fmText}
+                      onChange={onFrontmatterChange}
+                      readOnly={readOnly}
+                    />
+                  )}
                   <EditorContent editor={editor} />
                 </div>
               </div>
-              {sourceViewOpen && (
+              {splitActive && (
+                <SplitResizer
+                  ratio={splitRatio}
+                  onRatioChange={updateSplitRatio}
+                  onDragChange={onSplitDragChange}
+                  containerRef={splitBodyRef}
+                  label={t('splitResize')}
+                />
+              )}
+              {view.paneVisible && (
                 <SourcePane
                   value={sourceText}
                   onChange={onSourceChange}
                   onFocusChange={onSourceFocusChange}
+                  autoFocus={view.paneAutoFocus}
+                  onScroll={onSourceScroll}
+                  textareaRef={sourceTextareaRef}
                 />
               )}
-            </>
+            </div>
           )}
           <footer className="status-bar">
             <div className="status-left">
@@ -1589,17 +1676,16 @@ export default function App() {
           </footer>
         </div>
       </div>
-      {!sourceMode && (
+      {!sourceMode && !readOnly && (
         <SlashMenu ref={slashMenuRef} state={slashState} onDismiss={() => setSlashState(null)} />
       )}
-      {!sourceMode && (
+      {!sourceMode && !readOnly && (
         <WikiSuggestMenu
           ref={wikiSuggestMenuRef}
           state={wikiSuggestState}
           onDismiss={() => setWikiSuggestState(null)}
         />
       )}
-      <RedactMenu editor={editor} enabled={redactEnabled} />
       <ToastHost />
       {graphOpen && (
         <GraphView
@@ -1630,17 +1716,8 @@ export default function App() {
           onSave={() => void window.markdownApi.saveImageAs(viewImage)}
         />
       )}
-      {!sourceMode && <TableMenu editor={editor} scrollRef={scrollRef} zoom={zoom} />}
-      {editor && !sourceMode && status === 'ready' && (
-        <AiAskPopover
-          editor={editor}
-          queueFull={editQueue.length >= EDIT_QUEUE_MAX}
-          getItem={getQueueItem}
-          onSendNow={askSendNow}
-          onQueueAdd={queueAdd}
-          onQueueUpdate={queueUpdate}
-          onQueueRemove={queueRemove}
-        />
+      {!sourceMode && !readOnly && view.canvasVisible && (
+        <TableMenu editor={editor} scrollRef={scrollRef} zoom={zoom} />
       )}
     </div>
   )

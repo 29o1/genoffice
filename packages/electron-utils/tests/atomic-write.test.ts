@@ -619,6 +619,23 @@ describe('writeJsonAtomic mode', () => {
     },
   )
 
+  it.skipIf(process.platform === 'win32')(
+    'tightens the mode of an existing looser file on the in-place fallback',
+    () => {
+      dir = mkdtempSync(join(tmpdir(), 'eu-json-'))
+      const target = join(dir, 'ai-settings.json')
+      writeFileSync(target, '{"old":true}', { mode: 0o644 })
+      for (let i = 0; i < 5; i += 1) {
+        vi.mocked(renameSync).mockImplementationOnce(() => {
+          throw errnoError('EPERM')
+        })
+      }
+      writeJsonAtomic(target, { apiKey: 'sk-test' }, 0o600)
+      expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual({ apiKey: 'sk-test' })
+      expect((statSync(target).mode & 0o777) === 0o600).toBe(true)
+    },
+  )
+
   it('stays at the platform default when no mode is passed', () => {
     dir = mkdtempSync(join(tmpdir(), 'eu-json-'))
     const target = join(dir, 'recents.json')
