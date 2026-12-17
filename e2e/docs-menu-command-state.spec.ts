@@ -1064,7 +1064,7 @@ test('Ribbon, Footnotes, Reset Ignored Words, Properties, Always Open Read-Only 
     await expect(ribbon).not.toHaveClass(/ribbon-collapsed/)
     await expect.poll(() => find(['View', 'Ribbon'])).toMatchObject({ checked: true })
 
-    await click(['Tools', 'Spelling and Grammar', 'Reset Ignored Words and Grammar'])
+    await click(['Tools', 'Spelling', 'Reset Ignored Words and Grammar'])
     await expect(status).toContainText('Ignored words will be checked again')
     // with no note in the document, Footnotes is greyed out as in Word
     await expect.poll(() => find(['View', 'Footnotes'])).toMatchObject({ enabled: false })
@@ -1229,7 +1229,7 @@ test('a dialog opened while Reset Ignored Words rechecks the page keeps its focu
       const top = Menu.getApplicationMenu()?.items
       const under = (label: string) => top?.find((item) => item.label === label)?.submenu?.items
       under('Tools')
-        ?.find((item) => item.label === 'Spelling and Grammar')
+        ?.find((item) => item.label === 'Spelling')
         ?.submenu?.items.find((item) => item.label.startsWith('Reset Ignored Words'))
         ?.click()
       under('File')

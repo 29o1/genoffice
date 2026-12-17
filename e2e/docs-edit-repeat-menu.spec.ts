@@ -314,14 +314,14 @@ test("File, Edit and Tools carry Word's remaining items at Word's place", async 
     const find = labels.indexOf('Find')
     expect(labels.slice(find, find + 5)).toEqual(['Find', '---', 'Links…', '---', 'Select Data…'])
 
-    // the grammar marks of an AI check can be hidden: the toggle follows Hide Spelling Errors
-    const spelling = await menuItems(app, ['Tools', 'Spelling and Grammar'])
+    // spelling squiggles can be toggled from Tools > Spelling
+    const spelling = await menuItems(app, ['Tools', 'Spelling'])
     const hideSpelling = spelling.findIndex((item) => item.label === 'Hide Spelling Errors')
-    expect(spelling[hideSpelling + 1]).toMatchObject({
-      label: 'Hide Grammar Errors',
+    expect(spelling[hideSpelling]).toMatchObject({
+      label: 'Hide Spelling Errors',
       type: 'checkbox',
     })
-    expect(spelling[hideSpelling + 2].type).toBe('separator')
+    expect(spelling[hideSpelling + 1].type).toBe('separator')
 
     // Open Recent ends in a separator and More…, which opens the Open dialog
     const recent = await menuItems(app, ['File', 'Open Recent'])

@@ -18,7 +18,7 @@ const POLL = { timeout: 20_000, intervals: [250, 500, 1000] }
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 const HEADER_XML = `<?xml version="1.0" encoding="UTF-8"?><w:hdr ${W}><w:p><w:r><w:t>A hedder line</w:t></w:r></w:p></w:hdr>`
-const HIDE_SPELLING = ['Tools', 'Spelling and Grammar', 'Hide Spelling Errors']
+const HIDE_SPELLING = ['Tools', 'Spelling', 'Hide Spelling Errors']
 const FIRST_HEADER = '.page-wrap > .page-hf-header'
 const GAP_HEADER = '.page-gap-hf.page-hf-header'
 const BOX = '.doc-page .doc-textbox'

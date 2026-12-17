@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type {
   GroupRenderNode,
   RenderNode,
@@ -8,7 +9,7 @@ import type {
   PictureRenderNode,
   TableRenderNode,
 } from '@genoffice/pptx-render'
-import { handleSlidesControl, type ControlRequest } from './control'
+import { handleSlidesControl, type ControlReply, type ControlRequest } from './control'
 import type {
   AnimEffectKind,
   AnimationItem,
@@ -4333,18 +4334,25 @@ export function App() {
 
   const _fileName = slide ? path?.split('/').pop() || t('appUntitledPresentation') : undefined
 
-  // genoffice CLI (`open --slide/--el`, `selection`): the shell evaluates this hook
-  useEffect(() => {
-    ;(window as unknown as Record<string, unknown>).__genofficeControl = (req: ControlRequest) =>
-      handleSlidesControl(req, {
-        slides,
-        path,
-        current,
-        selectedIds,
-        setCurrent,
-        setSelectedIds,
-        clearEditing: () => setEditing(null),
+  // genoffice CLI (`open --slide/--el`, `selection`): the shell evaluates this hook.
+  // Register in useLayoutEffect and commit mutations via flushSync so an immediate
+  // follow-up `selection` query always observes the slide/element selected by `goto`.
+  useLayoutEffect(() => {
+    ;(window as unknown as Record<string, unknown>).__genofficeControl = (req: ControlRequest) => {
+      let reply: ControlReply = { status: 'not_ready' }
+      flushSync(() => {
+        reply = handleSlidesControl(req, {
+          slides,
+          path,
+          current,
+          selectedIds,
+          setCurrent,
+          setSelectedIds,
+          clearEditing: () => setEditing(null),
+        })
       })
+      return reply
+    }
   })
 
   const applySlideSize = (cx: number, cy: number) =>

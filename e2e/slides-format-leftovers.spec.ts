@@ -784,8 +784,6 @@ test("a table's own right-click menu follows PowerPoint, Save as Picture writes 
       '|',
       'Save as Picture…',
       '|',
-      'Translate…',
-      '|',
       'Bring to Front',
       'Send to Back',
       'Lock',

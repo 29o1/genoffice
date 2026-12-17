@@ -556,15 +556,11 @@ test('Tools: Set Proofing Language, AutoCorrect as you type, and the Thesaurus o
     await expect(pane).toHaveCount(0)
     await expect(editor).toBeFocused()
 
-    // the right-click menu of the text being typed has both entries where PowerPoint has them
+    // the right-click menu of the text being typed has Thesaurus where PowerPoint has it
     await selectTyped(page, 'fox')
     await editor.click({ button: 'right' })
     const items = page.locator('.ctx-item')
     await expect(items.filter({ hasText: /^Thesaurus…$/ })).toBeVisible()
-    await items.filter({ hasText: /^Translate…$/ }).click()
-    await expect(modal.locator('select[name="translate-target"]')).toBeVisible()
-    await modal.locator('.modal-actions button').first().click()
-    await expect(modal).toHaveCount(0)
 
     await page.keyboard.press('Escape')
     await save(page)

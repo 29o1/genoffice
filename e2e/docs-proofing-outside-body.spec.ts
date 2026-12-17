@@ -260,7 +260,7 @@ test('Spelling… goes on from the body through the header and the text box, and
     )
     test.skip(!known, 'no dictionary in this environment')
     await caretToStart(page)
-    await clickMenu(launched.app, ['Tools', 'Spelling and Grammar', 'Spelling and Grammar…'])
+    await clickMenu(launched.app, ['Tools', 'Spelling', 'Spelling…'])
     const dialog = page.locator('.spelling-dialog')
     const word = dialog.locator('.spelling-context b')
     const ignoreOnce = dialog.getByRole('button', { name: 'Ignore Once', exact: true })

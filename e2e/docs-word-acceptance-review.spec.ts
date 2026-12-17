@@ -180,7 +180,7 @@ test('Review > Compare makes a document that carries the differences as tracked 
   }
 })
 
-test('Tools > Spelling and Grammar corrects a misspelled word', async () => {
+test('Tools > Spelling corrects a misspelled word', async () => {
   const s = await open(VIDEO_DIR, para('We will recieve the parcel.'), 'spelling.docx')
   try {
     const { app, page, docPath } = s
@@ -199,7 +199,7 @@ test('Tools > Spelling and Grammar corrects a misspelled word', async () => {
         { timeout: 30_000 },
       )
       .toBe(true)
-    await clickMenu(app, ['Tools', 'Spelling and Grammar', 'Spelling and Grammar…'])
+    await clickMenu(app, ['Tools', 'Spelling', 'Spelling…'])
     const spelling = page.locator('.spelling-dialog')
     await expect(spelling.locator('.spelling-context b')).toHaveText('recieve')
     await spelling.getByRole('option', { name: 'receive', exact: true }).click()

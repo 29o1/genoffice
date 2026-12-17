@@ -137,11 +137,14 @@ test('context menu offers spelling suggestions and applies one', async () => {
     expect(await nativePopups()).toBe(0)
     await expect(editor.locator('.ctx-menu')).toHaveCount(1)
     await editor.keyboard.press('Escape')
-    // positive control for the popup counter: a surface without a React menu
-    // (the AI pane input) still gets the native one
-    const aiInput = editor.locator('textarea').first()
-    await aiInput.click({ button: 'right' })
+    // positive control for the popup counter: a plain text input (Find panel)
+    // still gets the native menu
+    await editor.keyboard.press(process.platform === 'darwin' ? 'Meta+KeyF' : 'Control+KeyF')
+    const findInput = editor.locator('.find-panel input').first()
+    await expect(findInput).toBeVisible()
+    await findInput.click({ button: 'right' })
     await expect.poll(nativePopups, POLL).toBe(1)
+    await editor.keyboard.press('Escape')
     await editor.keyboard.press('Escape')
 
     // Add to Dictionary must clear the existing squiggle without the user

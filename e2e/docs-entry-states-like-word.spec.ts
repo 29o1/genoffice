@@ -358,7 +358,6 @@ test('a right-click inside selected cells keeps them, so Merge Cells, Cut and Co
       'Delete Comment',
       'Resolve Comment',
       '---',
-      '---',
       'New Comment',
     ])
     await page.screenshot({ path: test.info().outputPath('cells-context-menu.png') })

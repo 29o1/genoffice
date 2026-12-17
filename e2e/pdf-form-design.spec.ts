@@ -97,6 +97,7 @@ test('Form Design authors text, checkbox and signature fields that Done writes a
     await expect(props.getByLabel('Options (one per line)')).toHaveValue('CN\nUS\nJP')
     await props.getByLabel('Default value').selectOption('US')
     await props.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(layer.locator('.pdf-formdesign-field.is-existing')).toHaveCount(6)
 
     await page.getByRole('button', { name: 'Date field', exact: true }).click()
     await page.mouse.click(box.x + 300, box.y + 320)

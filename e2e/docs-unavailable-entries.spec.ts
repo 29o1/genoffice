@@ -182,16 +182,15 @@ test('the menu bar and the ribbon list no entry that is not built', async () => 
     expect(
       insert.slice(insert.indexOf('Date and Time…'), insert.indexOf('Date and Time…') + 3),
     ).toEqual(['Date and Time…', 'File…', 'Field…'])
-    expect(labels(['Tools', 'Spelling and Grammar']).slice(-5)).toEqual([
+    expect(labels(['Tools', 'Spelling']).slice(-4)).toEqual([
       '---',
       'Hide Spelling Errors',
-      'Hide Grammar Errors',
       '---',
       'Reset Ignored Words and Grammar',
     ])
 
     // Hide Spelling Errors switches the squiggles
-    const hideSpelling = ['Tools', 'Spelling and Grammar', 'Hide Spelling Errors']
+    const hideSpelling = ['Tools', 'Spelling', 'Hide Spelling Errors']
     const hidden = async () => itemAt(await menuBar(app), hideSpelling)?.checked
     const before = await hidden()
     await clickMenu(app, hideSpelling)

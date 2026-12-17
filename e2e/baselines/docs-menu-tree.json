@@ -782,14 +782,11 @@
     "label": "Tools",
     "submenu": [
       {
-        "label": "Spelling and Grammar",
+        "label": "Spelling",
         "submenu": [
           {
-            "label": "Spelling and Grammar…",
+            "label": "Spelling…",
             "accelerator": "Alt+CmdOrCtrl+L"
-          },
-          {
-            "label": "Editor"
           },
           {
             "label": "",
@@ -797,11 +794,6 @@
           },
           {
             "label": "Hide Spelling Errors",
-            "type": "checkbox",
-            "checked": false
-          },
-          {
-            "label": "Hide Grammar Errors",
             "type": "checkbox",
             "checked": false
           },
