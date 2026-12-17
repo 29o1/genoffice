@@ -100,7 +100,7 @@ test('Form Design authors text, checkbox and signature fields that Done writes a
     await expect(layer.locator('.pdf-formdesign-field.is-existing')).toHaveCount(6)
 
     await page.getByRole('button', { name: 'Date field', exact: true }).click()
-    await page.mouse.click(box.x + 300, box.y + 320)
+    await pdfPage.click({ position: { x: 300, y: 320 } })
     await props.getByLabel('Date format').selectOption('dd/mm/yyyy')
     await props.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(layer.locator('.pdf-formdesign-field.is-existing')).toHaveCount(7)

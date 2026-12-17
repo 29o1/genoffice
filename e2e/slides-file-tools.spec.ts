@@ -562,7 +562,11 @@ test('Tools: Set Proofing Language, AutoCorrect as you type, and the Thesaurus o
     const items = page.locator('.ctx-item')
     await expect(items.filter({ hasText: /^Thesaurus…$/ })).toBeVisible()
 
+    // First Escape closes the context menu; second Escape commits and exits text editing.
     await page.keyboard.press('Escape')
+    await expect(page.locator('.ctx-menu')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(editor).toHaveCount(0)
     await save(page)
     expect(await part(deck.pptx, 'ppt/slides/slide1.xml')).toContain('be right back, THe fast fox')
   } finally {
