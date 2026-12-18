@@ -6641,8 +6641,7 @@ function buildHomeMenu(whiteboard = false): void {
       submenu: [
         { label: tm('menuUserGuide'), accelerator: 'F1', click: () => tabManager?.openHelpTab() },
         { type: 'separator' },
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -6732,8 +6731,7 @@ function buildPdfMenu(): void {
       role: 'help',
       label: tm('menuHelp'),
       submenu: [
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -6839,8 +6837,7 @@ function buildMarkdownMenu(): void {
       role: 'help',
       label: tm('menuHelp'),
       submenu: [
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -6939,8 +6936,7 @@ function buildHtmlMenu(): void {
       role: 'help',
       label: tm('menuHelp'),
       submenu: [
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -7414,17 +7410,23 @@ ipcMain.handle(PDF_CHANNELS.convertOffice, async (e, format: unknown) => {
   else if (format === 'pptx') await exportPdfAsPptxLocal()
 })
 
-const THIRD_PARTY_NOTICES_URL = 'https://github.com/genspark-ai/genoffice/blob/main/NOTICE'
-
-/** Opens a local notice file when one exists (source checkouts that ran
- *  `npm run notices`); packaged builds no longer bundle it, so the menu item
- *  falls back to the published notice instead of failing silently. */
-async function openThirdPartyNotices(): Promise<void> {
-  const path = app.isPackaged
+function thirdPartyNoticesPath(): string {
+  return app.isPackaged
     ? join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt')
     : join(app.getAppPath(), 'build', 'THIRD-PARTY-NOTICES.txt')
-  if (existsSync(path) && !(await shell.openPath(path))) return
-  await shell.openExternal(THIRD_PARTY_NOTICES_URL).catch(() => undefined)
+}
+
+/** Help menu entry for the third-party notice, plus its separator. Packaged
+ *  builds no longer bundle the notice (only source checkouts that ran
+ *  `npm run notices` have it), and the app stays offline, so without a local
+ *  file the entry is left out rather than pointing at nothing. */
+function thirdPartyNoticesMenuItems(): MenuItemConstructorOptions[] {
+  const path = thirdPartyNoticesPath()
+  if (!existsSync(path)) return []
+  return [
+    { label: tm('thirdPartyNotices'), click: () => void shell.openPath(path) },
+    { type: 'separator' },
+  ]
 }
 
 /** every module's File menu gets a way back to the launcher */

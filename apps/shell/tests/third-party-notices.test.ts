@@ -47,8 +47,9 @@ describe('third-party license aggregation', () => {
     const builder = readFileSync(join(root, 'apps/shell/electron-builder.cjs'), 'utf8')
     expect(builder).not.toContain('THIRD-PARTY-NOTICES.txt')
     expect(builder).not.toContain('LICENSES.chromium.html')
-    // the Help menu entry falls back to the published notice
+    // the Help menu offers the notice only when a local file exists (offline app)
     const main = readFileSync(join(root, 'apps/shell/src/main/index.ts'), 'utf8')
-    expect(main).toMatch(/THIRD_PARTY_NOTICES_URL = 'https:\/\/[^']+\/NOTICE'/)
+    expect(main).toMatch(/if \(!existsSync\(path\)\) return \[\]/)
+    expect(main).not.toMatch(/openThirdPartyNotices\(\)/)
   })
 })
