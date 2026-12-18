@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import type { Plugin } from 'vite'
+import { woff2FontAssets } from '../../tools/vite-woff2-font-assets.mjs'
 
 const require = createRequire(import.meta.url)
 
@@ -71,7 +72,8 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['@genoffice/electron-utils'] })],
   },
   renderer: {
-    plugins: [react(), serveSharedPdfjsDevPlugin()],
+    // fonts.css names TrueType masters (tests and font tools read them); ship WOFF2
+    plugins: [react(), serveSharedPdfjsDevPlugin(), woff2FontAssets()],
     resolve: { alias: localAlias },
     server: {
       // Overridable so multiple genoffice dev instances can coexist (default 5173).

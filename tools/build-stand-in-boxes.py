@@ -156,7 +156,10 @@ def main():
     for fam, d in css_blocks().items():
         box = src_box(d.get("src", ""), system)
         if box is None:
-            continue
+            # both overrides pin the box: local()-only faces need no resolvable source
+            if "ascent-override" not in d or "descent-override" not in d:
+                continue
+            box = (0.0, 0.0)
         scale = pct(d.get("size-adjust"))
         asc = pct(d.get("ascent-override"), box[0]) * scale
         desc = pct(d.get("descent-override"), box[1]) * scale

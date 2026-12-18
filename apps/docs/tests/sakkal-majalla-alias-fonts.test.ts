@@ -28,14 +28,9 @@ const find = (rules: ReturnType<typeof faces>, range: string, bold = false) =>
 describe('Sakkal Majalla GO', () => {
   const rules = faces('Sakkal Majalla GO')
 
-  it('Arabic letters ride the Noto Naskh subset at 0.8055, weight-normal only', () => {
-    const arabic = rules.filter((r) => r.range?.startsWith('U+0600-065F'))
-    expect(arabic).toHaveLength(1)
-    expect(arabic[0].src).toContain('NotoNaskhArabic-Regular-subset.woff2')
-    expect(arabic[0].adjust).toBeCloseTo(0.8055, 4)
-    expect(arabic[0].range).not.toContain('U+0660')
-    // Noto Arabic-Indic digit 0.449 em -> Sakkal 0.4219
-    expect(0.449 * (find(rules, 'U+0660-0669, U+06F0-06F9')?.adjust ?? 0)).toBeCloseTo(0.4219, 3)
+  it('bundles no Arabic face: Arabic falls through to the system naskh chain', () => {
+    expect(rules.some((r) => /NotoNaskhArabic/.test(r.src))).toBe(false)
+    expect(rules.filter((r) => r.range?.startsWith('U+0600'))).toHaveLength(0)
   })
 
   it('ASCII digits and space land on the cloud hmtx (0.4053 / 0.1514 em of Liberation Sans)', () => {

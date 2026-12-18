@@ -940,7 +940,7 @@ describe('cssFontFamily', () => {
       "'游ゴシック','Yu Gothic GO','Yu Gothic Sans GO','Yu Gothic','GenOffice Hiragino Sans','Meiryo','Noto Sans JP','GenOffice Sans KR',sans-serif",
     )
     expect(cssFontFamily('ＭＳ Ｐ明朝')).toBe(
-      "'\uff2d\uff33 \uff30\u660e\u671d','MS PMincho GO','MS PMincho JA GO','Yu Mincho','GenOffice Hiragino Mincho','GenOffice MS Mincho','Noto Serif JP','GenOffice Batang','GenOffice Serif KR',serif",
+      "'\uff2d\uff33 \uff30\u660e\u671d','MS PMincho GO','Yu Mincho','GenOffice Hiragino Mincho','GenOffice MS Mincho','Noto Serif JP','GenOffice Batang','GenOffice Serif KR',serif",
     )
     expect(cssFontFamily('Meiryo')).toContain("'GenOffice Hiragino Sans'")
     expect(cssFontFamily('Meiryo')).not.toContain('CJK SC')
@@ -1063,8 +1063,8 @@ describe('cssFontFamily', () => {
     expect(cssFontFamily('ＭＳ ゴシック 太字')).not.toContain("'MS Gothic GO'")
     expect(cssFontFamily('MS Mincho')).toMatch(/^'MS Mincho','MS Mincho GO',/)
     expect(cssFontFamily('\uFF2D\uFF33 \u660E\u671D')).toContain("'MS Mincho GO'")
-    expect(cssFontFamily('MS PMincho')).toMatch(/^'MS PMincho','MS PMincho GO','MS PMincho JA GO',/)
-    expect(cssFontFamily('\uFF2D\uFF33 \uFF30\u660E\u671D')).toContain("'MS PMincho JA GO'")
+    expect(cssFontFamily('MS PMincho')).toMatch(/^'MS PMincho','MS PMincho GO','Yu Mincho',/)
+    expect(cssFontFamily('\uFF2D\uFF33 \uFF30\u660E\u671D')).toContain("'MS PMincho GO'")
     expect(docLatinChainCss('MS PMincho')).not.toContain('JA GO')
     expect(monospaceAdvanceEm("'MS PMincho','MS PMincho GO'")).toBeNull()
     expect(monospaceAdvanceEm("'ＭＳ ゴシック','MS Gothic GO'")).toBe(0.5)

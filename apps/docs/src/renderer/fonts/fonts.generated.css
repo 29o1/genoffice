@@ -285,24 +285,6 @@
   font-display: block;
 }
 
-/* Arial's own Arabic where the local Arial lacks it (Liberation Sans): Word
- * Arial shapes a 57-char pangram 269.2 vs the Noto Sans subset 325 (probe
- * 2026-10-13, 2026-10-14), box pinned to Arial hhea 1854/434 over 2048.
- * 
- * Arial Arabic GO: probe 2026-10-14
- * Word Arial shapes a 57-letter pangram 269.2 vs the Noto Sans subset 325 (2026-10-13, 2026-10-14); box = Arial hhea 1854/434 over 2048 */
-@font-face {
-  font-family: 'Arial Arabic GO';
-  src: url('./NotoSansArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 82.8%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-  ascent-override: 90.5%;
-  descent-override: 21.2%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-
 /* Barlow Condensed is an M365 cloud font Word downloads and lays out with its real
  * advances (unlike the Bahnschrift variable instances, which Word paces at Calibri-class
  * widths). Without the face Chromium drew Helvetica, 1.35x wider, wrapping every table
@@ -1352,33 +1334,6 @@
   font-display: block;
 }
 
-/* Calibri ships its own compact Arabic; Carlito has none, so Arabic in a
- * cs="Calibri" run would fall through to Geeza Pro (8.6% wider, taller box).
- * 2026-10-14 scaled by a 57-letter pangram (278 vs 325 at 12 pt = 0.855). The
- * ratio is text dependent (the two fonts' letter forms are not proportional):
- * over a production vocalized naskh body of 1815 words harfbuzz gives 0.833, and
- * Word breaks its lines 2% tighter than harfbuzz Calibri (its 10-line paragraph,
- * last line 0.71 of the column, is matched by the greedy model at 0.82; gen still
- * rendered 11 lines at 0.833), so the face carries 0.82; bold runs (0.878) share the
- * face because Chromium only synthesizes bold from a face declared normal. Box
- * pinned to Calibri's hhea 1536/512 over 2048 so the fallback face never lifts a
- * Calibri line.
- * 
- * Calibri Arabic GO: hmtx 2026-11-03
- * harfbuzz shaped width of a production vocalized Arabic body (1815 regular words, 8765 letters, Calibri vs the subset) = 0.833, bold runs 0.878; Word's own breaks run 2% tighter than harfbuzz Calibri (its 10-line paragraph, last line 0.71 of the column, is reproduced by the greedy model at 0.82; 0.833 still gave 11 lines in gen); box = Calibri hhea 1536/512 over 2048
- * fonts: Calibri, Calibri Bold (Word DFonts); NotoSansArabic-Regular-subset.woff2 */
-@font-face {
-  font-family: 'Calibri Arabic GO';
-  src: url('./NotoSansArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 82%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-  ascent-override: 75%;
-  descent-override: 25%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-
 /* Calibri Light (Office heading face) ships only inside Office; the chain drew it
  * with Carlito, whose advances follow Calibri regular and run about 3 % wide on
  * headings (validation corpus 2026-10-29). Faces are advance-ratio buckets over
@@ -1503,6 +1458,9 @@
  * line box, nothing new for the glyphs Caladea has) and the ranged faces are
  * Liberation Serif Cyrillic outlines scaled to Cambria's advances, one per cut.
  * 
+ * EN/ZH build (2026-12-18): the advance-matched Cyrillic faces (CambriaCyrillicGO-*.ttf) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * Cambria Cyrillic GO: hmtx 2026-11-08
  * advance-matched Liberation Serif derivative (tools/build-metric-fonts.py) over the Cyrillic block: hmtx = Cambria DFonts advances; Word probe 2026-11-08 lays a 12 pt Cyrillic line in Cambria 270.8 pt wide where Times is 252.7
  * fonts: Cambria.ttc#0, Cambriab.ttf, Cambriai.ttf, Cambriaz.ttf (Word DFonts); LiberationSerif-Regular/Bold/Italic/BoldItalic.ttf */
@@ -1530,38 +1488,6 @@
 @font-face {
   font-family: 'Cambria Cyrillic GO';
   src: url('./Caladea-BoldItalic.ttf');
-  font-weight: bold;
-  font-style: italic;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Cambria Cyrillic GO';
-  src: url('./CambriaCyrillicGO-Regular.ttf');
-  unicode-range: U+0400-04FF;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Cambria Cyrillic GO';
-  src: url('./CambriaCyrillicGO-Bold.ttf');
-  unicode-range: U+0400-04FF;
-  font-weight: bold;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Cambria Cyrillic GO';
-  src: url('./CambriaCyrillicGO-Italic.ttf');
-  unicode-range: U+0400-04FF;
-  font-weight: normal;
-  font-style: italic;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Cambria Cyrillic GO';
-  src: url('./CambriaCyrillicGO-BoldItalic.ttf');
-  unicode-range: U+0400-04FF;
   font-weight: bold;
   font-style: italic;
   font-display: block;
@@ -1698,6 +1624,9 @@
  * Every face pins David's hhea box 0.7349 / 0.2490 so the glyph box matches the
  * resolver's 0.9839 pitch. Word has no italic cut; both sides synthesize it.
  * 
+ * EN/ZH build (2026-12-18): the advance-matched Hebrew faces (DavidGO-*.ttf) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * David GO: hmtx 2026-11-03
  * advance-matched Liberation Serif derivative (tools/build-metric-fonts.py): hmtx = David DFonts advances exactly (Hebrew letters 0.78-1.29 of Liberation Serif per glyph, Latin a-z identical to Times, digits 0.886, space 0.885); Word paces David at its hhea 0.9839 (corpus 2026-11-03: 11 pt line 360 auto -> 16.3 pt)
  * fonts: David (Word DFonts: david.ttf, davidbd.ttf); LiberationSerif */
@@ -1717,22 +1646,6 @@
   size-adjust: 100%;
   ascent-override: 73.49%;
   descent-override: 24.9%;
-  font-weight: bold;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'David GO';
-  src: url('./DavidGO-Regular.ttf');
-  unicode-range: U+0020-007E, U+00A0-00FF, U+0591-05C7, U+05D0-05EA, U+05F0-05F4, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+20AA, U+20AC, U+FB1D-FB36, U+FB38-FB3C, U+FB3E, U+FB40-FB41, U+FB43-FB44, U+FB46-FB4F;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'David GO';
-  src: url('./DavidGO-Bold.ttf');
-  unicode-range: U+0020-007E, U+00A0-00FF, U+0591-05C7, U+05D0-05EA, U+05F0-05F4, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026, U+20AA, U+20AC, U+FB1D-FB36, U+FB38-FB3C, U+FB3E, U+FB40-FB41, U+FB43-FB44, U+FB46-FB4F;
   font-weight: bold;
   font-style: normal;
   font-display: block;
@@ -1768,27 +1681,6 @@
   line-gap-override: 0%;
   font-weight: bold;
   font-style: normal;
-}
-
-/* Dubai (M365 cloud face Word renders real, never installed locally): Word
- * line width over the Noto Sans subset's hb-shape width of the same text
- * spreads 0.89-1.01 across 300 body lines (median 0.942, per-glyph ratios
- * differ), and 0.945 still wraps one line more than Word per paragraph; 0.88
- * reproduces Word's paragraph breaks on the corpus sample (2026-10-28). Box
- * pinned to the embedded subset's hhea 1129/559 so the line paces 1.688.
- * 
- * Dubai GO: corpus 2026-10-28
- * Word line width over hb-shape of the Noto Sans Arabic subset across 300 body lines (median 0.942); 0.88 reproduces the paragraph breaks; box = embedded subset hhea 1129/559 */
-@font-face {
-  font-family: 'Dubai GO';
-  src: url('./NotoSansArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 88%;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-  ascent-override: 112.9%;
-  descent-override: 55.9%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
 }
 
 /* Garamond GO: hmtx 2026-10-27
@@ -2017,23 +1909,12 @@
  * Liberation Sans size-adjusted to the Word face's Latin advances (hmtx sentence ratio
  * over a mixed-case English sample).
  * 
+ * EN/ZH build (2026-12-18): the Thai faces (GenOfficeCordia-*.woff2) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * GenOffice Cordia: hmtx 2026-11-03
  * Thai advances per glyph from hmtx, Regular and Bold; Latin ratio 0.649 regular / 0.643 bold
  * fonts: Cordia New (Word DFonts cordia.ttc); NotoSansThai; LiberationSans */
-@font-face {
-  font-family: 'GenOffice Cordia';
-  src: url('./GenOfficeCordia-Regular.woff2') format('woff2');
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'GenOffice Cordia';
-  src: url('./GenOfficeCordia-Bold.woff2') format('woff2');
-  font-weight: bold;
-  font-style: normal;
-  font-display: block;
-}
 @font-face {
   font-family: 'GenOffice Cordia';
   src: url('./LiberationSans-Regular.ttf');
@@ -2069,6 +1950,70 @@
   font-style: normal;
 }
 
+/* macOS's PMingLiU stand-in (Songti TC) draws U+FF0D/FF0F/FF3C/FF3F/FF5E at ~0.2-0.5em
+ * of ink inside the 1em advance. These fullwidth forms come from an installed Noto/PingFang
+ * face instead; real PMingLiU still precedes this face in the TC serif chain.
+ * 
+ * GenOffice Fullwidth TC: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1151/-286/0 per 1000)
+ * fonts: NotoSerifCJKsc-Regular-subset.woff2 (removed bundle) */
+@font-face {
+  font-family: 'GenOffice Fullwidth TC';
+  src: local('Noto Serif CJK TC'), local('NotoSerifCJKtc-Regular'), local('Noto Serif CJK SC'), local('NotoSerifCJKsc-Regular'), local('PingFang TC Regular'), local('PingFangTC-Regular'), local('Microsoft JhengHei');
+  unicode-range: U+FF0D, U+FF0F, U+FF3C, U+FF3F, U+FF5E;
+  ascent-override: 115.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+/* The GenOffice Gothic KR (NanumGothic real-metric) subset is no longer bundled (EN/ZH builds): the face resolves to the
+ * installed Korean system face, keeping the old subset's hhea box so line pitch stays.
+ * Hangul advances follow the system face.
+ * 
+ * GenOffice Gothic KR: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (844/-156/0 per 1000)
+ * fonts: GenOfficeGothicKR-Regular-subset.woff2 (removed bundle) */
+@font-face {
+  font-family: 'GenOffice Gothic KR';
+  src: local('NanumGothic'), local('Apple SD Gothic Neo Regular'), local('AppleSDGothicNeo-Regular'), local('Malgun Gothic');
+  ascent-override: 84.4%;
+  descent-override: 15.6%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+/* The GenOffice Sans KR subset is no longer bundled (EN/ZH builds): the face resolves to the
+ * installed Korean system face, keeping the old subset's hhea box so line pitch stays.
+ * Hangul advances follow the system face.
+ * Superscript/subscript digits ride Carlito: AppleMyungjo's U+2082 is fullwidth.
+ * 
+ * GenOffice Sans KR: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1160/-288/0 per 1000)
+ * fonts: GenOfficeSansKR-Regular-subset.woff2 (removed bundle) */
+@font-face {
+  font-family: 'GenOffice Sans KR';
+  src: local('Noto Sans CJK KR'), local('NotoSansCJKkr-Regular'), local('Malgun Gothic'), local('Apple SD Gothic Neo Regular'), local('AppleSDGothicNeo-Regular'), local('NanumGothic');
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'GenOffice Sans KR';
+  src: url('@genoffice/ui/fonts/Carlito-Regular.ttf') format('truetype');
+  unicode-range: U+2070-209F, U+00B2-00B3, U+00B9;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
 /* Word for Mac ships Cordia New and TH SarabunPSK (DFonts) and lays every other Thai
  * family out as Cordia New (probe 2026-11-03, doc2docx sample 059: 16pt TH SarabunIT9
  * paces 18.4pt = Cordia hhea 1.147). macOS has neither and Chromium's Thonburi fallback
@@ -2079,23 +2024,12 @@
  * Liberation Sans size-adjusted to the Word face's Latin advances (hmtx sentence ratio
  * over a mixed-case English sample).
  * 
+ * EN/ZH build (2026-12-18): the Thai faces (GenOfficeSarabun-*.woff2) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * GenOffice Sarabun: hmtx 2026-11-03
  * Thai advances per glyph from hmtx, Regular and Bold; Latin ratio 0.644 regular / 0.657 bold
  * fonts: TH SarabunPSK (Word DFonts thsarabun.ttf); NotoSansThai; LiberationSans */
-@font-face {
-  font-family: 'GenOffice Sarabun';
-  src: url('./GenOfficeSarabun-Regular.woff2') format('woff2');
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'GenOffice Sarabun';
-  src: url('./GenOfficeSarabun-Bold.woff2') format('woff2');
-  font-weight: bold;
-  font-style: normal;
-  font-display: block;
-}
 @font-face {
   font-family: 'GenOffice Sarabun';
   src: url('./LiberationSans-Regular.ttf');
@@ -2111,6 +2045,33 @@
   size-adjust: 65.7%;
   unicode-range: U+0000-0DFF, U+0E80-F6FF, U+F71B-10FFFF;
   font-weight: bold;
+  font-style: normal;
+  font-display: block;
+}
+
+/* The GenOffice Serif KR subset is no longer bundled (EN/ZH builds): the face resolves to the
+ * installed Korean system face, keeping the old subset's hhea box so line pitch stays.
+ * Hangul advances follow the system face.
+ * Superscript/subscript digits ride Carlito (the only bundled face covering the block).
+ * 
+ * GenOffice Serif KR: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1151/-286/0 per 1000)
+ * fonts: GenOfficeSerifKR-Regular-subset.woff2 (removed bundle) */
+@font-face {
+  font-family: 'GenOffice Serif KR';
+  src: local('Noto Serif CJK KR'), local('NotoSerifCJKkr-Regular'), local('Batang'), local('AppleMyungjo'), local('NanumMyeongjo');
+  ascent-override: 115.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'GenOffice Serif KR';
+  src: url('@genoffice/ui/fonts/Carlito-Regular.ttf') format('truetype');
+  unicode-range: U+2070-209F, U+00B2-00B3, U+00B9;
+  font-weight: normal;
   font-style: normal;
   font-display: block;
 }
@@ -2252,24 +2213,11 @@
  * backstops hosts without Verdana. Installed Meiryo (Windows) still precedes
  * these aliases in the chain.
  * 
+ * EN/ZH build (2026-12-18): the kana faces (GenOfficeUIKanaJP-*.woff2) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * Meiryo UI GO: probe 2026-09-03
  * Word probe from meiryo.ttc: Latin Verdana-derived at 0.9705x (bold 0.948x), kana via the bundled GenOffice UI Kana JP faces */
-@font-face {
-  font-family: 'Meiryo UI GO';
-  src: url('./GenOfficeUIKanaJP-Regular.woff2') format('woff2');
-  unicode-range: U+3000-3002, U+3008-3011, U+3014-3015, U+3041-3096, U+3099-30FF;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Meiryo UI GO';
-  src: url('./GenOfficeUIKanaJP-Bold.woff2') format('woff2');
-  unicode-range: U+3000-3002, U+3008-3011, U+3014-3015, U+3041-3096, U+3099-30FF;
-  font-weight: bold;
-  font-style: normal;
-  font-display: block;
-}
 @font-face {
   font-family: 'Meiryo UI GO';
   src: local('Verdana'), local('Hiragino Sans'), local('HiraginoSans-W3');
@@ -2640,6 +2588,9 @@
  * the kana. Real faces (Windows) precede these aliases in the chain.
  * Box: overrides divided by each face's size-adjust give every face the real hhea of Word's msgothic.ttc / msmincho.ttc (0.8594 / 0.1406, no line gap), the box the resolver and the grid strut already use; Liberation Mono at 83.333% sat at 0.6938 / 0.2502 and its offset centre padded mixed lines under a Cambria / Times / Arial strut (Word probe 2026-11-07).
  * 
+ * EN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) is no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * MS Gothic GO: probe 2026-09-03
  * advances from Word msgothic.ttc confirmed by a Word probe: Latin monospaced 0.5em */
 @font-face {
@@ -2649,17 +2600,6 @@
   unicode-range: U+0020-007E, U+00A0-00A6, U+00A9-00AF, U+00B2-00B3, U+00B5, U+00B7-00D6, U+00D8-00F6, U+00F8-00FF;
   ascent-override: 103.13%;
   descent-override: 16.87%;
-  line-gap-override: 0%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'MS Gothic GO';
-  src: url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2');
-  unicode-range: U+00A7, U+00B1, U+00B6, U+00D7, U+00F7;
-  ascent-override: 85.94%;
-  descent-override: 14.06%;
   line-gap-override: 0%;
   font-weight: normal;
   font-style: normal;
@@ -2681,6 +2621,9 @@
 /* MS Mincho: the same fixed-pitch half-width Latin as MS Gothic (Word probe 2026-09-17)
  * Box: overrides divided by each face's size-adjust give every face the real hhea of Word's msgothic.ttc / msmincho.ttc (0.8594 / 0.1406, no line gap), the box the resolver and the grid strut already use; Liberation Mono at 83.333% sat at 0.6938 / 0.2502 and its offset centre padded mixed lines under a Cambria / Times / Arial strut (Word probe 2026-11-07).
  * 
+ * EN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) is no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * MS Mincho GO: probe 2026-09-17
  * Word probe: the same fixed-pitch half-width Latin as MS Gothic */
 @font-face {
@@ -2690,17 +2633,6 @@
   unicode-range: U+0020-007E, U+00A0-00A6, U+00A9-00AF, U+00B2-00B3, U+00B5, U+00B7-00D6, U+00D8-00F6, U+00F8-00FF;
   ascent-override: 103.13%;
   descent-override: 16.87%;
-  line-gap-override: 0%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'MS Mincho GO';
-  src: url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2');
-  unicode-range: U+00A7, U+00B1, U+00B6, U+00D7, U+00F7;
-  ascent-override: 85.94%;
-  descent-override: 14.06%;
   line-gap-override: 0%;
   font-weight: normal;
   font-style: normal;
@@ -2719,7 +2651,10 @@
   font-display: block;
 }
 
-/* MS PGothic GO: probe 2026-09-03
+/* EN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) is no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
+ * MS PGothic GO: probe 2026-09-03
  * advances from Word msgothic.ttc confirmed by a Word probe: Arial-class Latin at 0.9137x (space 1.0967x) */
 @font-face {
   font-family: 'MS PGothic GO';
@@ -2735,14 +2670,6 @@
   src: url('./LiberationSans-Regular.ttf') format('truetype');
   size-adjust: 109.67%;
   unicode-range: U+0020, U+00A0;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'MS PGothic GO';
-  src: url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2');
-  unicode-range: U+00A7, U+00B1, U+00D7, U+00F7;
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -2802,6 +2729,9 @@
 
 /* MS PMincho renders real in Word for Mac (Office-private msmincho.ttc).
  * Box: overrides divided by each face's size-adjust give every face the real hhea of msmincho.ttc (0.8594 / 0.1406, no line gap).
+ * 
+ * EN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) and the kana companion (GenOfficePMinchoKanaJP) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
  * 
  * MS PMincho GO: probe 2026-11-20
  * advances from Word msmincho.ttc (MS PMincho hmtx) confirmed by a Word PDF: digits 0.5em, proportional serif Latin bucketed per 3% over Liberation Serif, 0.5em symbols from the fixed-pitch face */
@@ -3095,17 +3025,6 @@
 }
 @font-face {
   font-family: 'MS PMincho GO';
-  src: url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2');
-  unicode-range: U+00A7, U+00B1, U+00D7, U+00F7;
-  ascent-override: 85.94%;
-  descent-override: 14.06%;
-  line-gap-override: 0%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'MS PMincho GO';
   src: url('./LiberationMono-Regular.ttf') format('truetype');
   size-adjust: 166.667%;
   unicode-range: U+00B0;
@@ -3117,18 +3036,10 @@
   font-display: block;
 }
 
-/* MS PMincho JA GO: probe 2026-11-20
- * advances from Word msmincho.ttc (MS PMincho hmtx) confirmed by a Word PDF: kana proportional glyph by glyph (0.50-0.98em), 0.664em ideographic space/comma/period, half-width brackets; carried by the bundled GenOffice PMincho Kana JP face */
-@font-face {
-  font-family: 'MS PMincho JA GO';
-  src: url('./GenOfficePMinchoKanaJP-Regular.woff2') format('woff2');
-  unicode-range: U+3000-3002, U+3008-3011, U+3014-3015, U+3041-3049, U+304B-3058, U+305D-3063, U+3066-306B, U+306E-306F, U+307B-307E, U+3081-3083, U+3085-3096, U+309B-309E, U+30A1-30C6, U+30C8-30D7, U+30DB-30FB, U+30FD-30FE, U+FF08-FF09, U+FF0C, U+FF0E, U+FF1A-FF1B, U+FF3B, U+FF3D-FF3E, U+FF40, U+FF5B, U+FF5D, U+FF5F-FF60;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-
-/* MS UI Gothic GO: probe 2026-09-03
+/* EN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) is no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
+ * MS UI Gothic GO: probe 2026-09-03
  * advances from Word msgothic.ttc confirmed by a Word probe: Arial-class Latin at 0.9137x (space 1.0967x) */
 @font-face {
   font-family: 'MS UI Gothic GO';
@@ -3144,14 +3055,6 @@
   src: url('./LiberationSans-Regular.ttf') format('truetype');
   size-adjust: 109.67%;
   unicode-range: U+0020, U+00A0;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'MS UI Gothic GO';
-  src: url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2');
-  unicode-range: U+00A7, U+00B1, U+00D7, U+00F7;
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -3211,53 +3114,12 @@
 
 /* Simplified Arabic (M365 cloud face Word renders real) is a compact naskh. Class scales are harfbuzz shaped widths of the cloud cut over the stand-in, measured over two production Arabic bodies (57k letters, 2026-11-08) and checked against a Word for Mac PDF of 8 single-line sentences (Word = harfbuzz within 0.1%): Arabic letters 0.858 of the Noto Naskh subset (bold cut 0.880; weight-normal only so Blink synthesizes bold and bold runs keep the regular ratio), Arabic-Indic digits, Arabic punctuation (incl. the U+066A-066D separators) and the ornate brackets each on their own ratio; tatweel, ZWNJ and ZWJ stay in the letter face because Blink shapes each unicode-range face as its own run and a split joiner would break the cursive connection (the cloud tatweel is far narrower, 0.26 / 0.34, an accepted drift), and vs Liberation Sans/Helvetica: ASCII digits, Latin letters (mixed-case English prose, 0.922; the Noto subset has no Latin so the letters would otherwise leave the alias), space, dots, brackets, other punctuation, guillemets, dashes. The earlier single 0.800 / 0.924 ratio (2026-09-11 pangram) ran 6-13% wide on real text. Every face pins the Word hhea box.
  * 
+ * EN/ZH build (2026-12-18): the Arabic faces (Noto Naskh Arabic subset) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * Noto Naskh Arabic SA: hmtx 2026-11-08
  * hb-shape widths per class of two production Arabic bodies, cloud cut over the stand-in; Word PDF of 8 single lines = hb within 0.1%; box = hhea 2416/979 over 2048
  * fonts: Simplified Arabic (M365 cloud); NotoNaskhArabic-Regular-subset.woff2; LiberationSans-Regular.ttf */
-@font-face {
-  font-family: 'Noto Naskh Arabic SA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 85.8%;
-  unicode-range: U+0600-060B, U+060D-061A, U+061C-061E, U+0620-065F, U+066E-06EF, U+06FA-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FD3D, U+FD40-FDFF, U+FE70-FEFF, U+200C-200D;
-  ascent-override: 117.97%;
-  descent-override: 47.8%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Naskh Arabic SA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 117.15%;
-  unicode-range: U+0660-0669, U+06F0-06F9;
-  ascent-override: 117.97%;
-  descent-override: 47.8%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Naskh Arabic SA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 117.1%;
-  unicode-range: U+060C, U+061B, U+061F, U+066A-066D;
-  ascent-override: 117.97%;
-  descent-override: 47.8%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Naskh Arabic SA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 110.8%;
-  unicode-range: U+FD3E-FD3F;
-  ascent-override: 117.97%;
-  descent-override: 47.8%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
 @font-face {
   font-family: 'Noto Naskh Arabic SA';
   src: local('Helvetica'), local('ArialMT'), url('./LiberationSans-Regular.ttf');
@@ -3360,53 +3222,12 @@
 
 /* Traditional Arabic (M365 cloud face Word renders real) is a compact naskh. Class scales are harfbuzz shaped widths of the cloud cut over the stand-in, measured over two production Arabic bodies (57k letters, 2026-11-08) and checked against a Word for Mac PDF of 8 single-line sentences (Word = harfbuzz within 0.1%): Arabic letters 0.693 of the Noto Naskh subset (bold cut 0.736; weight-normal only so Blink synthesizes bold and bold runs keep the regular ratio), Arabic-Indic digits, Arabic punctuation (incl. the U+066A-066D separators) and the ornate brackets each on their own ratio; tatweel, ZWNJ and ZWJ stay in the letter face because Blink shapes each unicode-range face as its own run and a split joiner would break the cursive connection (the cloud tatweel is far narrower, 0.26 / 0.34, an accepted drift), and vs Liberation Sans/Helvetica: ASCII digits, Latin letters (mixed-case English prose, 0.906; the Noto subset has no Latin so the letters would otherwise leave the alias), space, dots, brackets, other punctuation, guillemets, dashes. The earlier single 0.800 / 0.924 ratio (2026-09-11 pangram) ran 6-13% wide on real text. Every face pins the Word hhea box.
  * 
+ * EN/ZH build (2026-12-18): the Arabic faces (Noto Naskh Arabic subset) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * Noto Naskh Arabic TA: hmtx 2026-11-08
  * hb-shape widths per class of two production Arabic bodies, cloud cut over the stand-in; Word PDF of 8 single lines = hb within 0.1%; box = hhea 2036/1025 over 2048
  * fonts: Traditional Arabic (M365 cloud); NotoNaskhArabic-Regular-subset.woff2; LiberationSans-Regular.ttf */
-@font-face {
-  font-family: 'Noto Naskh Arabic TA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 69.3%;
-  unicode-range: U+0600-060B, U+060D-061A, U+061C-061E, U+0620-065F, U+066E-06EF, U+06FA-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FD3D, U+FD40-FDFF, U+FE70-FEFF, U+200C-200D;
-  ascent-override: 99.41%;
-  descent-override: 50.05%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Naskh Arabic TA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 102.9%;
-  unicode-range: U+0660-0669, U+06F0-06F9;
-  ascent-override: 99.41%;
-  descent-override: 50.05%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Naskh Arabic TA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 102.5%;
-  unicode-range: U+060C, U+061B, U+061F, U+066A-066D;
-  ascent-override: 99.41%;
-  descent-override: 50.05%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Naskh Arabic TA';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 110.8%;
-  unicode-range: U+FD3E-FD3F;
-  ascent-override: 99.41%;
-  descent-override: 50.05%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
 @font-face {
   font-family: 'Noto Naskh Arabic TA';
   src: local('Helvetica'), local('ArialMT'), url('./LiberationSans-Regular.ttf');
@@ -3507,44 +3328,96 @@
   font-display: block;
 }
 
-/* Missing Arabic serif names (incl. Persian B/XB/IR faces) substitute wholesale
- * to Times New Roman in Word; the bundled Naskh subset shapes 1.125× (Arabic) /
- * 1.074× (Persian) wider than Times (M3 probe 2026-08-14, whole-sentence shaped
- * R). 90% splits the difference; same value as the TA alias above but from a
- * different calibration source, so they stay separate (like the W alias).
+/* CJK-range-only view of Noto Sans CJK SC for unknown Latin-named fonts: the full face
+ * covers U+2018/2019/201C/201D at 1em and would swallow Latin punctuation ahead of the
+ * generic face. Resolves to the installed system CJK sans face (see Noto Sans CJK SC).
  * 
- * Noto Naskh Arabic TNR: probe 2026-08-14
- * M3 probe: bundled Naskh subset shapes 1.125x (Arabic) / 1.074x (Persian) wider than Times New Roman */
+ * Noto Sans CJK GO: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1160/-288/0 per 1000)
+ * fonts: NotoSansCJKsc-Regular-subset.woff2 (removed bundle) */
 @font-face {
-  font-family: 'Noto Naskh Arabic TNR';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 90%;
+  font-family: 'Noto Sans CJK GO';
+  src: local('Noto Sans CJK SC'), local('NotoSansCJKsc-Regular'), local('Source Han Sans SC'), local('SourceHanSansSC-Regular'), local('PingFang SC Regular'), local('PingFangSC-Regular'), local('Microsoft YaHei'), local('MicrosoftYaHei'), local('Hiragino Sans GB W3'), local('HiraginoSansGB-W3'), local('WenQuanYi Micro Hei');
+  unicode-range: U+2E80-303F, U+3041-33FF, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7A3, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 
-/* Documents declaring Noto Naskh/Sans Arabic by name resolve to the bundled
- * subsets, which run ~13% wider than Word's rendering of those faces; kept
- * separate from the 90% TA alias (different calibration source).
+/* The Noto Sans CJK SC subset (GB2312, sans) is no longer bundled: the face resolves to the
+ * installed system CJK face (Noto/Source Han when present, else PingFang SC / Microsoft
+ * YaHei on macOS / Windows). Han advances are 1em in every candidate, so line breaks keep;
+ * the content box stays the old subset's hhea so the grid strut (stand-in-boxes.json) and
+ * pagination are unchanged. Bold is synthesized (weight-normal face only).
+ * The sub/superscript overlay keeps Carlito for U+2070-2094 the system faces lack.
  * 
- * Noto Naskh Arabic W: legacy 2026-08-13
- * bundled subset ~13% wider than Word, calibration source not recorded */
+ * Noto Sans CJK SC: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1160/-288/0 per 1000)
+ * fonts: NotoSansCJKsc-Regular-subset.woff2 (removed bundle) */
 @font-face {
-  font-family: 'Noto Naskh Arabic W';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 87%;
+  font-family: 'Noto Sans CJK SC';
+  src: local('Noto Sans CJK SC'), local('NotoSansCJKsc-Regular'), local('Source Han Sans SC'), local('SourceHanSansSC-Regular'), local('PingFang SC Regular'), local('PingFangSC-Regular'), local('Microsoft YaHei'), local('MicrosoftYaHei'), local('Hiragino Sans GB W3'), local('HiraginoSansGB-W3'), local('WenQuanYi Micro Hei');
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Sans CJK SC';
+  src: url('@genoffice/ui/fonts/Carlito-Regular.ttf') format('truetype');
+  unicode-range: U+2070-2071, U+2074-2094;
   font-weight: normal;
   font-style: normal;
   font-display: block;
 }
 
-/* Noto Sans Arabic W: legacy 2026-08-13
- * bundled subset ~13% wider than Word, calibration source not recorded */
+/* CJK-range-only view of Noto Serif CJK SC for unknown Latin-named fonts (see Noto Sans
+ * CJK GO). Resolves to the installed system CJK serif face.
+ * 
+ * Noto Serif CJK GO: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1151/-286/0 per 1000)
+ * fonts: NotoSerifCJKsc-Regular-subset.woff2 (removed bundle) */
 @font-face {
-  font-family: 'Noto Sans Arabic W';
-  src: url('./NotoSansArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 87%;
+  font-family: 'Noto Serif CJK GO';
+  src: local('Noto Serif CJK SC'), local('NotoSerifCJKsc-Regular'), local('Source Han Serif SC'), local('SourceHanSerifSC-Regular'), local('Songti SC Regular'), local('STSongti-SC-Regular'), local('SimSun'), local('STSong'), local('AR PL UMing CN');
+  unicode-range: U+2E80-303F, U+3041-33FF, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7A3, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F;
+  ascent-override: 115.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+/* The Noto Serif CJK SC subset (GB2312, serif) is no longer bundled: the face resolves to the
+ * installed system CJK face (Noto/Source Han when present, else PingFang SC / Microsoft
+ * YaHei on macOS / Windows). Han advances are 1em in every candidate, so line breaks keep;
+ * the content box stays the old subset's hhea so the grid strut (stand-in-boxes.json) and
+ * pagination are unchanged. Bold is synthesized (weight-normal face only).
+ * The sub/superscript overlay keeps Liberation Serif for U+2074-2094.
+ * 
+ * Noto Serif CJK SC: hmtx 2026-12-18
+ * content box carried over from the formerly bundled subset's hhea (1151/-286/0 per 1000)
+ * fonts: NotoSerifCJKsc-Regular-subset.woff2 (removed bundle) */
+@font-face {
+  font-family: 'Noto Serif CJK SC';
+  src: local('Noto Serif CJK SC'), local('NotoSerifCJKsc-Regular'), local('Source Han Serif SC'), local('SourceHanSerifSC-Regular'), local('Songti SC Regular'), local('STSongti-SC-Regular'), local('SimSun'), local('STSong'), local('AR PL UMing CN');
+  ascent-override: 115.1%;
+  descent-override: 28.6%;
+  line-gap-override: 0%;
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Serif CJK SC';
+  src: url('./LiberationSerif-Regular.ttf') format('truetype');
+  unicode-range: U+2074-2079, U+207F, U+2080-2094;
   font-weight: normal;
   font-style: normal;
   font-display: block;
@@ -3843,31 +3716,12 @@
  * (chain splice in line-metrics.ts). Every face pins the Word hhea box
  * 1810/1050 over 2048.
  * 
+ * EN/ZH build (2026-12-18): the Arabic faces (Noto Naskh Arabic subset) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * Sakkal Majalla GO: hmtx 2026-09-30
  * hb-shape widths of a 64k-character Arabic report per class; box = Word hhea 1810/1050 over 2048
  * fonts: Sakkal Majalla (M365 cloud); NotoNaskhArabic-Regular-subset.woff2; LiberationSans-Regular.ttf */
-@font-face {
-  font-family: 'Sakkal Majalla GO';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 80.55%;
-  unicode-range: U+0600-065F, U+066A-06EF, U+06FA-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-  ascent-override: 88.38%;
-  descent-override: 51.27%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Sakkal Majalla GO';
-  src: url('./NotoNaskhArabic-Regular-subset.woff2') format('woff2');
-  size-adjust: 93.96%;
-  unicode-range: U+0660-0669, U+06F0-06F9;
-  ascent-override: 88.38%;
-  descent-override: 51.27%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
 @font-face {
   font-family: 'Sakkal Majalla GO';
   src: local('Helvetica'), local('ArialMT'), url('./LiberationSans-Regular.ttf');
@@ -5164,6 +5018,9 @@
  * cloud font's hhea box (0.8081 / 0.4863 regular, 0.8403 / 0.4775 bold) divided
  * by its size-adjust. Word has no italic cut; both sides synthesize it.
  * 
+ * EN/ZH build (2026-12-18): the Bengali faces (GenOfficeBengali-*.woff2) are no longer bundled; those characters fall
+ * through to the installed faces later in the chain.
+ * 
  * Shonar Bangla GO: hmtx 2026-11-12
  * hb-shape widths of 207 Bengali paragraphs of a corpus document: Shonar Bangla over GenOffice Bengali 0.687 regular (p10-p90 0.674-0.706), 0.686 bold (0.673-0.700); hmtx of its Latin letters, digits, punctuation, quotes and space over Liberation Serif 0.827 for every glyph in both cuts; Word paces the face at its hhea box (10.5 pt at line 340 auto -> 19.7 pt)
  * fonts: Shonar Bangla Regular/Bold (Office CloudFonts cache); GenOfficeBengali-Regular/Bold.woff2; LiberationSerif-Regular/Bold.ttf */
@@ -5184,30 +5041,6 @@
   size-adjust: 82.7%;
   ascent-override: 101.61%;
   descent-override: 57.74%;
-  line-gap-override: 0%;
-  font-weight: bold;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Shonar Bangla GO';
-  src: url('./GenOfficeBengali-Regular.woff2') format('woff2');
-  size-adjust: 68.7%;
-  unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
-  ascent-override: 117.63%;
-  descent-override: 70.79%;
-  line-gap-override: 0%;
-  font-weight: normal;
-  font-style: normal;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Shonar Bangla GO';
-  src: url('./GenOfficeBengali-Bold.woff2') format('woff2');
-  size-adjust: 68.6%;
-  unicode-range: U+0964-0965, U+0980-09FF, U+200C-200D;
-  ascent-override: 122.5%;
-  descent-override: 69.61%;
   line-gap-override: 0%;
   font-weight: bold;
   font-style: normal;

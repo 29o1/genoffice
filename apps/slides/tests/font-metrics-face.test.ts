@@ -3,20 +3,6 @@ import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import * as opentype from 'opentype.js'
 
-// Vitest turns ?asset imports into /@fs URLs, while font metrics reads the files from disk.
-vi.mock('@genoffice/ui/fonts/Carlito-Regular.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Regular.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-Bold.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Bold.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-Italic.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Italic.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-BoldItalic.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-BoldItalic.ttf'),
-}))
-
 // shaped-metrics pulls in the harfbuzz wasm (?asset only resolves in electron builds); disconnected in unit tests
 vi.mock('../src/main/shaped-metrics', () => ({
   initShapedMetrics: () => {},
@@ -26,7 +12,10 @@ vi.mock('../src/main/shaped-metrics', () => ({
   complexScriptOf: () => null,
 }))
 
-import { extractFace } from '../src/main/fonts'
+import { extractFace, setBundledFontDirs } from '../src/main/fonts'
+
+// main resolves the bundled Carlito files from the renderer assets; tests read the sources
+setBundledFontDirs([resolve(process.cwd(), '../../packages/ui/src/fonts')])
 
 /**
  * The metrics-only face (gvar stubbed, cvar dropped, parsed with lowMemory) must measure

@@ -6,7 +6,7 @@
  */
 import { BrowserWindow, webContents } from 'electron'
 import type { WebContents } from 'electron'
-import { join } from 'node:path'
+import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   materializeSlide,
@@ -27,7 +27,7 @@ import {
   type FontMetricsProvider,
   type RenderSlide,
 } from '@genoffice/pptx-render'
-import { createSystemFontMetrics, resetFontRegistry } from './fonts'
+import { createSystemFontMetrics, resetFontRegistry, setBundledFontDirs } from './fonts'
 import { tiffToPng } from './tiff-decode'
 import { neutralizeJpegOrientation } from './jpeg-orientation'
 import { displayMime } from './media-mime'
@@ -52,12 +52,28 @@ export const runtime: RuntimePaths = {
   rendererFilePath: join(__dirname, '../renderer/index.html'),
 }
 
+/**
+ * Where the main process finds the bundled Carlito files: the slides renderer's
+ * emitted assets (one shared copy per build), then the @genoffice/ui sources of a
+ * monorepo checkout (`<repo>/apps/<app>/out/renderer` -> `<repo>/packages/ui/src/fonts`)
+ * for dev runs whose renderer comes from the Vite dev server.
+ */
+export function bundledFontDirsFor(rendererFilePath: string | undefined): string[] {
+  if (!rendererFilePath) return []
+  const rendererDir = dirname(rendererFilePath)
+  return [
+    join(rendererDir, 'assets'),
+    join(rendererDir, '..', '..', '..', '..', 'packages', 'ui', 'src', 'fonts'),
+  ]
+}
+
 export function configureSlidesRuntime(paths: RuntimePaths): void {
   runtime.preloadPath = paths.preloadPath
   runtime.rendererDevUrl = paths.rendererDevUrl
   runtime.rendererFilePath = paths.rendererFilePath
   runtime.openGeneratedPath = paths.openGeneratedPath
   runtime.renderObjectPreview = paths.renderObjectPreview
+  setBundledFontDirs(bundledFontDirsFor(paths.rendererFilePath))
 }
 
 // One session per renderer process (standalone window or shell tab), keyed by webContents.id

@@ -4,20 +4,6 @@ import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { RunStyle } from '@genoffice/pptx-render'
 
-// Vitest turns ?asset imports into /@fs URLs, while font metrics reads the files from disk.
-vi.mock('@genoffice/ui/fonts/Carlito-Regular.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Regular.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-Bold.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Bold.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-Italic.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Italic.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-BoldItalic.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-BoldItalic.ttf'),
-}))
-
 // shaped-metrics pulls in the harfbuzz wasm (?asset only resolves in electron builds); disconnected in unit tests
 vi.mock('../src/main/shaped-metrics', () => ({
   initShapedMetrics: () => {},
@@ -32,8 +18,12 @@ import {
   familyAvailable,
   fontFileKey,
   resetFontRegistry,
+  setBundledFontDirs,
   setUserFontDir,
 } from '../src/main/fonts'
+
+// main resolves the bundled Carlito files from the renderer assets; tests read the sources
+setBundledFontDirs([resolve(process.cwd(), '../../packages/ui/src/fonts')])
 
 const style = (fontFamily: string, over: Partial<RunStyle> = {}): RunStyle => ({
   fontFamily,

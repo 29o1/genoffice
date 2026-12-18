@@ -1,0 +1,18 @@
+{
+  "family": "GenOffice Gothic KR",
+  "source": {
+    "kind": "hmtx",
+    "date": "2026-12-18",
+    "fonts": ["GenOfficeGothicKR-Regular-subset.woff2 (removed bundle)"],
+    "probe": "content box carried over from the formerly bundled subset's hhea (844/-156/0 per 1000)"
+  },
+  "note": "The GenOffice Gothic KR (NanumGothic real-metric) subset is no longer bundled (EN/ZH builds): the face resolves to the\ninstalled Korean system face, keeping the old subset's hhea box so line pitch stays.\nHangul advances follow the system face.",
+  "faces": [
+    {
+      "src": "local('NanumGothic'), local('Apple SD Gothic Neo Regular'), local('AppleSDGothicNeo-Regular'), local('Malgun Gothic')",
+      "ascentOverride": 84.4,
+      "descentOverride": 15.6,
+      "lineGapOverride": 0
+    }
+  ]
+}

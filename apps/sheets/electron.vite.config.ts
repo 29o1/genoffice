@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import type { Plugin } from 'vite'
+import { woff2FontAssets } from '../../tools/vite-woff2-font-assets.mjs'
 
 const ENGINE_RENDER_ENTRY_RE = /@univerjs[\\/]engine-render[\\/]lib[\\/]es[\\/]index\.js$/
 const PATTERN_LOADERS_BLOCK_RE = /const PATTERN_LOADERS = \{[\s\S]*?\};/
@@ -51,6 +52,7 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['@genoffice/electron-utils', '@genoffice/ui'] })],
   },
   renderer: {
-    plugins: [react(), trimUniverHyphenationPlugin()],
+    // the Carlito faces are TrueType masters shared with slides main; ship WOFF2
+    plugins: [react(), trimUniverHyphenationPlugin(), woff2FontAssets()],
   },
 })

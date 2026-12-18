@@ -1,0 +1,19 @@
+{
+  "family": "Noto Sans CJK GO",
+  "source": {
+    "kind": "hmtx",
+    "date": "2026-12-18",
+    "fonts": ["NotoSansCJKsc-Regular-subset.woff2 (removed bundle)"],
+    "probe": "content box carried over from the formerly bundled subset's hhea (1160/-288/0 per 1000)"
+  },
+  "note": "CJK-range-only view of Noto Sans CJK SC for unknown Latin-named fonts: the full face\ncovers U+2018/2019/201C/201D at 1em and would swallow Latin punctuation ahead of the\ngeneric face. Resolves to the installed system CJK sans face (see Noto Sans CJK SC).",
+  "faces": [
+    {
+      "src": "local('Noto Sans CJK SC'), local('NotoSansCJKsc-Regular'), local('Source Han Sans SC'), local('SourceHanSansSC-Regular'), local('PingFang SC Regular'), local('PingFangSC-Regular'), local('Microsoft YaHei'), local('MicrosoftYaHei'), local('Hiragino Sans GB W3'), local('HiraginoSansGB-W3'), local('WenQuanYi Micro Hei')",
+      "unicodeRange": "U+2E80-303F, U+3041-33FF, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7A3, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F",
+      "ascentOverride": 116,
+      "descentOverride": 28.8,
+      "lineGapOverride": 0
+    }
+  ]
+}
