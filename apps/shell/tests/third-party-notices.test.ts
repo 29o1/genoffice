@@ -20,7 +20,7 @@ describe('third-party license aggregation', () => {
     expect(text).toContain('Apache License')
   })
 
-  it('generates the notice consumed by every shell packaging entrypoint', () => {
+  it('still generates the full notice from a source checkout', () => {
     const root = join(__dirname, '../../..')
     execFileSync(process.execPath, [join(root, 'tools/gen-third-party-notices.mjs')], {
       cwd: root,
@@ -30,14 +30,26 @@ describe('third-party license aggregation', () => {
     expect(text).toContain('@embedpdf/pdfium')
     expect(text).toContain('Copyright 2014 PDFium Authors')
     expect(text).toContain('Apache License')
+  })
 
-    const shellPackage = JSON.parse(
-      readFileSync(join(root, 'apps/shell/package.json'), 'utf8'),
-    ) as { scripts: Record<string, string> }
-    for (const target of ['dist:mac', 'dist:win', 'dist:linux']) {
-      expect(shellPackage.scripts[target]).toContain('npm run notices')
+  it('keeps the notice files out of the packaging pipeline', () => {
+    const root = join(__dirname, '../../..')
+    // packaged builds no longer bundle the notices, so no dist entrypoint may
+    // spend time generating them or fail on a missing generator input
+    for (const pkg of ['package.json', 'apps/shell/package.json']) {
+      const { scripts } = JSON.parse(readFileSync(join(root, pkg), 'utf8')) as {
+        scripts: Record<string, string>
+      }
+      for (const target of ['dist:mac', 'dist:win', 'dist:linux']) {
+        expect(scripts[target], `${pkg} ${target}`).not.toContain('notices')
+      }
     }
     const builder = readFileSync(join(root, 'apps/shell/electron-builder.cjs'), 'utf8')
-    expect(builder).toContain('ensureThirdPartyNotices()')
+    expect(builder).not.toContain('THIRD-PARTY-NOTICES.txt')
+    expect(builder).not.toContain('LICENSES.chromium.html')
+    // the Help menu offers the notice only when a local file exists (offline app)
+    const main = readFileSync(join(root, 'apps/shell/src/main/index.ts'), 'utf8')
+    expect(main).toMatch(/if \(!existsSync\(path\)\) return \[\]/)
+    expect(main).not.toMatch(/openThirdPartyNotices\(\)/)
   })
 })

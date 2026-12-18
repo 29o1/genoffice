@@ -48,20 +48,15 @@ if [ -d "$shell_new" ]; then
       cp -f "$shell_new/blank.$ext" "$templates_dir/$name" || true
   done
 fi
-# Expose the genoffice command line shipped inside the app. Only an absent
-# name, a dead link or a link into our own install dir is taken over; anything
-# else at /usr/bin/genoffice belongs to another program (genoffice#893).
-launcher="$app/resources/cli/genoffice"
+# Earlier packages exposed a genoffice command line at /usr/bin/genoffice; the
+# package no longer ships it, and an upgrade keeps the old link (the previous
+# post-remove step leaves it alone on upgrades), which now dangles. Only a link
+# into our own install dir is removed; anything else at /usr/bin/genoffice
+# belongs to another program (genoffice#893).
 link="/usr/bin/genoffice"
-[ -x "$launcher" ] || exit 0
 if [ -L "$link" ]; then
   case "$(readlink "$link")" in
-    /opt/GenOffice/*) ;;
-    *) [ -e "$link" ] && { echo "genoffice: $link is another program, left as is; run: ln -s $launcher $link" >&2; exit 0; } ;;
+    /opt/GenOffice/*) rm -f "$link" ;;
   esac
-elif [ -e "$link" ]; then
-  echo "genoffice: $link is another program, left as is; run: ln -s $launcher $link" >&2
-  exit 0
 fi
-ln -sfn "$launcher" "$link"
 exit 0

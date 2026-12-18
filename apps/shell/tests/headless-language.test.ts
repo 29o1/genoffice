@@ -79,7 +79,9 @@ it.each([
     const context = createContext({
       uiLang: null,
       process: { env: { GENOFFICE_LANG: override } },
-      app: { getLocale: () => locale },
+      // packaged builds keep only the en/zh Chromium locales, so getLocale()
+      // reports en-US for every other OS language; the OS list must win
+      app: { getLocale: () => 'en-US', getPreferredSystemLanguages: () => [locale] },
       APP_SETTINGS_PATH: () => settings,
       readAppSettings,
       isLang,

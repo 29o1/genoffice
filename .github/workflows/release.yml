@@ -73,9 +73,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate third-party notices
-        run: npm run notices
-
       - name: Build all apps, CLI, and shell
         run: npm run build:all
 

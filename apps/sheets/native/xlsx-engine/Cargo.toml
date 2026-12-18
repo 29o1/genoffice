@@ -25,3 +25,17 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 tempfile = "3"
+
+# Size-optimized shipping binary. This crate is its own root (no workspace),
+# and every build passes --manifest-path here, so cargo honors this profile.
+# "s" rather than "z" and thin rather than fat LTO: nearly the same size win
+# without slowing IronCalc recalc or stretching the two-target release build.
+# panic stays at the default "unwind" on purpose: recalc.rs contains panics
+# from IronCalc's strict importer with catch_unwind so one malformed workbook
+# returns an error instead of killing the long-lived sidecar (and every open
+# workbook's cached model with it); "abort" would turn those into crashes.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

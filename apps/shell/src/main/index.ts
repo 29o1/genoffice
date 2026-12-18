@@ -655,7 +655,10 @@ function currentLang(): Lang {
   }
   const saved = readAppSettings(APP_SETTINGS_PATH()).language
   if (isLang(saved)) uiLang = saved
-  uiLang ??= normalizeLang(app.getLocale())
+  // The OS language list, not app.getLocale(): packaging keeps only the en/zh
+  // Chromium locales, and getLocale() collapses every other system language to
+  // en-US, which would hide the UI's other languages from first-run detection.
+  uiLang ??= normalizeLang(app.getPreferredSystemLanguages()[0] ?? app.getLocale())
   setUiLang(uiLang)
   return uiLang
 }
@@ -6638,8 +6641,7 @@ function buildHomeMenu(whiteboard = false): void {
       submenu: [
         { label: tm('menuUserGuide'), accelerator: 'F1', click: () => tabManager?.openHelpTab() },
         { type: 'separator' },
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -6729,8 +6731,7 @@ function buildPdfMenu(): void {
       role: 'help',
       label: tm('menuHelp'),
       submenu: [
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -6836,8 +6837,7 @@ function buildMarkdownMenu(): void {
       role: 'help',
       label: tm('menuHelp'),
       submenu: [
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -6936,8 +6936,7 @@ function buildHtmlMenu(): void {
       role: 'help',
       label: tm('menuHelp'),
       submenu: [
-        { label: tm('thirdPartyNotices'), click: () => void openThirdPartyNotices() },
-        { type: 'separator' },
+        ...thirdPartyNoticesMenuItems(),
         checkUpdatesMenuItem(appMenuLabels(currentLang())),
         aboutMenuItem(appMenuLabels(currentLang())),
       ],
@@ -7411,11 +7410,23 @@ ipcMain.handle(PDF_CHANNELS.convertOffice, async (e, format: unknown) => {
   else if (format === 'pptx') await exportPdfAsPptxLocal()
 })
 
-function openThirdPartyNotices(): Promise<string> {
-  const path = app.isPackaged
+function thirdPartyNoticesPath(): string {
+  return app.isPackaged
     ? join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt')
     : join(app.getAppPath(), 'build', 'THIRD-PARTY-NOTICES.txt')
-  return shell.openPath(path)
+}
+
+/** Help menu entry for the third-party notice, plus its separator. Packaged
+ *  builds no longer bundle the notice (only source checkouts that ran
+ *  `npm run notices` have it), and the app stays offline, so without a local
+ *  file the entry is left out rather than pointing at nothing. */
+function thirdPartyNoticesMenuItems(): MenuItemConstructorOptions[] {
+  const path = thirdPartyNoticesPath()
+  if (!existsSync(path)) return []
+  return [
+    { label: tm('thirdPartyNotices'), click: () => void shell.openPath(path) },
+    { type: 'separator' },
+  ]
 }
 
 /** every module's File menu gets a way back to the launcher */
@@ -7846,7 +7857,7 @@ app.whenReady().then(async () => {
   installUiScale()
   installTabKeys()
   createShellWindow()
-  // deferred to ready: labels need currentLang(), which reads app.getLocale()
+  // deferred to ready: labels need currentLang(), which reads the system languages
   installBackToHomeItems()
   installDockMenu()
   setUpdateCheckInvoker(() => void checkForUpdatesNow())
