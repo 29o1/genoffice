@@ -5,7 +5,7 @@ import type { DocumentTabKind } from '../shared/tabs-api'
 
 // shared by the open route, the open-dialog filter and the rename gate so they cannot drift
 // .odt/.odp (and the .ott/.ots/.otp templates), legacy Word .doc/.dot, PowerPoint .ppt
-// and .hwp/.hwpx open through the docs/slides/sheets import filters (converted copies)
+// and .hwpx open through the docs/slides/sheets import filters (converted copies)
 const DOCX_RE = extensionPattern(OPENABLE_FAMILIES.docx)
 const XLSX_RE = extensionPattern(OPENABLE_FAMILIES.xlsx)
 const PPTX_RE = extensionPattern(OPENABLE_FAMILIES.pptx)

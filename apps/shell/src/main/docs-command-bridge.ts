@@ -1,26 +1,14 @@
-import { existsSync } from 'node:fs'
 import { ipcMain, webContents } from 'electron'
-import type { DocsControl, McpEditorCommandName } from './tools/document-tools'
 
 /**
- * Shell-main half of the MCP → docs-editor bridge.
+ * Shell-main half of the renderer command bridge for live Docs tabs
+ * (currently used by "Insert whiteboard into Docs").
  *
- * The MCP tools want to drive a *visible* docs editor. This module owns the
- * request/response plumbing: it waits for a tab's renderer to announce itself
- * (`docs:mcp-ready`), pushes one command at a time over `docs:mcp-command`, and
- * resolves the matching `docs:mcp-result`. The renderer half is
- * `apps/docs/src/renderer/mcp-bridge.ts`, which runs the commands against the
- * live Tiptap editor using the built-in agent's own executors.
- *
- * Lifecycle: `installDocsBridge()` registers the two reply listeners once at
- * boot; `docsControl()` exposes the handle the MCP tool layer needs. Reopening
- * a tab destroys its webContents, so readiness is tracked per id and stale ids
- * are dropped on lookup.
+ * Waits for a docs tab's renderer to announce readiness (`docs:mcp-ready`),
+ * sends a command over `docs:mcp-command`, and resolves the matching
+ * `docs:mcp-result`.
  */
 
-// a fresh docs tab boots its renderer and fonts; measured 0.6-8s, occasionally
-// far longer. Capped under the MCP client's own tool timeout (30s) so the
-// caller gets this reason instead of a bare "timed out" from the client.
 const READY_TIMEOUT_MS = 24_000
 const COMMAND_TIMEOUT_MS = 120_000
 
@@ -31,11 +19,12 @@ interface PendingCommand {
   timer: NodeJS.Timeout
 }
 
-const readyIds = new Set<number>()
 interface ReadyWaiter {
   resolve: () => void
   reject: (error: Error) => void
 }
+
+const readyIds = new Set<number>()
 const readyWaiters = new Map<number, ReadyWaiter[]>()
 /** tabs whose 'destroyed' hook is attached (once per webContents id) */
 const watchedIds = new Set<number>()
@@ -65,7 +54,6 @@ function watchDestroyed(wcId: number): void {
     readyIds.delete(wcId)
     const closed = new Error('the document tab was closed')
     for (const waiter of takeWaiters(wcId)) waiter.reject(closed)
-    // in-flight commands can never be answered either
     for (const [requestId, entry] of pending) {
       if (entry.wcId !== wcId) continue
       pending.delete(requestId)
@@ -113,7 +101,6 @@ export function installDocsBridge(): void {
   ipcMain.on('docs:mcp-ready', (event) => {
     const wcId = event.sender.id
     markReady(wcId)
-    // webContents ids are never reused, so readiness is dropped when the tab goes away
     watchDestroyed(wcId)
   })
   ipcMain.on('docs:mcp-result', (event, result: unknown) => {
@@ -126,8 +113,6 @@ export function installDocsBridge(): void {
     if (!payload || typeof payload.requestId !== 'string') return
     const entry = pending.get(payload.requestId)
     if (!entry) return
-    // requestIds are guessable, so any docs tab could otherwise answer another
-    // tab's command: the reply is only valid from the tab the command targeted
     if (entry.wcId !== event.sender.id) return
     pending.delete(payload.requestId)
     clearTimeout(entry.timer)
@@ -137,48 +122,24 @@ export function installDocsBridge(): void {
   })
 }
 
-export interface DocsBridgeDeps {
+export interface DocsCommandBridgeDeps {
   /** open a fresh blank docs tab; returns its webContents id */
   openBlankTab: () => number
-  /** grant the tab's renderer write access to the resolved save target (docs:save-to checks it) */
-  authorizeSave: (wcId: number, filePath: string) => void
-  /** close a blank tab whose session never became ready, so a failed create_session leaves no orphan */
+  /** close a blank tab whose renderer never became ready */
   abandonBlankTab?: (wcId: number) => void
 }
 
-export function createDocsControl(deps: DocsBridgeDeps): DocsControl {
-  const runCommand = async (
+export interface DocsCommandBridge {
+  openBlankTab(): Promise<number>
+  runCommand(
     wcId: number,
-    command: McpEditorCommandName,
+    command: 'insert_picture_at_selection',
     payload: unknown,
-  ): Promise<unknown> => {
-    const wc = webContents.fromId(wcId)
-    if (!wc || wc.isDestroyed()) throw new Error('the target document is no longer open')
-    await waitForReady(wcId)
-    if (command === 'save_document') {
-      const { path: target, overwrite } = (payload ?? {}) as { path?: unknown; overwrite?: unknown }
-      if (typeof target !== 'string') throw new Error('save_document requires a path')
-      // checked here so the agent gets the reason; the renderer's save only reports success/failure
-      if (existsSync(target) && overwrite !== true) {
-        throw new Error(`file already exists: ${target} (pass overwrite:true to replace it)`)
-      }
-      deps.authorizeSave(wcId, target)
-    }
-    const requestId = `mcp-${++requestSeq}`
-    const result = new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(requestId)
-        reject(new Error(`the document command timed out after ${COMMAND_TIMEOUT_MS}ms`))
-      }, COMMAND_TIMEOUT_MS)
-      pending.set(requestId, { wcId, resolve, reject, timer })
-    })
-    wc.send('docs:mcp-command', { requestId, command, payload })
-    return result
-  }
+  ): Promise<unknown>
+}
 
+export function createDocsCommandBridge(deps: DocsCommandBridgeDeps): DocsCommandBridge {
   return {
-    // resolve only once the tab accepts commands, so the agent's first content
-    // call never races the renderer boot
     openBlankTab: async () => {
       const wcId = deps.openBlankTab()
       try {
@@ -189,6 +150,20 @@ export function createDocsControl(deps: DocsBridgeDeps): DocsControl {
       }
       return wcId
     },
-    runCommand,
+    runCommand: async (wcId, command, payload) => {
+      const wc = webContents.fromId(wcId)
+      if (!wc || wc.isDestroyed()) throw new Error('the target document is no longer open')
+      await waitForReady(wcId)
+      const requestId = `cmd-${++requestSeq}`
+      const result = new Promise<unknown>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pending.delete(requestId)
+          reject(new Error(`the document command timed out after ${COMMAND_TIMEOUT_MS}ms`))
+        }, COMMAND_TIMEOUT_MS)
+        pending.set(requestId, { wcId, resolve, reject, timer })
+      })
+      wc.send('docs:mcp-command', { requestId, command, payload })
+      return result
+    },
   }
 }

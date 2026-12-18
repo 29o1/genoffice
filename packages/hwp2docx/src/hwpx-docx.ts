@@ -69,8 +69,6 @@ export interface HwpxToDocxResult {
   blocks: number
   /** constructs the filter could not represent, with how often each occurred */
   dropped: Array<{ what: string; count: number }>
-  /** set when the source was an HWP binary read through rhwp */
-  via?: 'rhwp'
 }
 
 class Drops {

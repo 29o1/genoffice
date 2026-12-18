@@ -4,7 +4,7 @@
  * sidebar filters all derive from this table, so a format is added once.
  */
 export const OPENABLE_FAMILIES = {
-  docx: ['docx', 'doc', 'dot', 'odt', 'ott', 'hwpx', 'hwp'],
+  docx: ['docx', 'doc', 'dot', 'odt', 'ott', 'hwpx'],
   xlsx: ['xlsx', 'xlsm', 'xls', 'csv', 'tsv', 'ods', 'ots'],
   pptx: ['pptx', 'ppt', 'odp', 'otp'],
   pdf: ['pdf'],
@@ -26,6 +26,7 @@ export const KNOWN_UNSUPPORTED_EXTENSIONS: readonly string[] = [
   'key',
   'numbers',
   'vsd',
+  'hwp',
 ]
 
 export function extensionPattern(extensions: readonly string[]): RegExp {

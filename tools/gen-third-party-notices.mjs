@@ -77,13 +77,8 @@ const NOTE = {
     'Copyright (c) 2020 Microsoft Corporation. Licensed under the MIT License.\nhttps://github.com/microsoft/fluentui-system-icons',
 }
 
-/**
- * Notices a package's own files leave out: rhwp publishes only its MIT
- * license, while its WebAssembly build carries Rust crates and a BSD-3-Clause
- * port that its repository documents separately.
- */
+/** Notices a package's own files leave out. */
 const EXTRA_NOTICE = {
-  '@rhwp/core': 'tools/notices/rhwp-core.txt',
   // the hyphenation pattern sets Docs loads keep their own licences
   hyphen: 'tools/notices/hyphen-patterns.txt',
 }

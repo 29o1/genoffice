@@ -20,8 +20,6 @@ import type {
   FileSearchPage,
 } from '../shared/home-api'
 import { HOME_CHANNELS } from '../shared/home-api'
-import { INTEGRATIONS_CHANNELS } from '../shared/integrations-api'
-import type { IntegrationsApi, IntegrationsStatus } from '../shared/integrations-api'
 import type { TabsApi, TabSummary } from '../shared/tabs-api'
 import { TABS_CHANNELS } from '../shared/tabs-api'
 
@@ -381,71 +379,6 @@ const homeApi: HomeApi = {
     if (typeof on !== 'boolean') throw new Error('Invalid AutoSave default.')
     await ipcRenderer.invoke(HOME_CHANNELS.setAutoSaveDefault, on)
   },
-  async getMcpStatus() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getMcpStatus)
-    const r = result as {
-      running?: unknown
-      enabled?: unknown
-      port?: unknown
-      background?: unknown
-      logging?: unknown
-      url?: unknown
-      capabilities?: unknown
-      error?: unknown
-    } | null
-    return {
-      running: r?.running === true,
-      enabled: r?.enabled === true,
-      port: typeof r?.port === 'number' ? r.port : 3093,
-      background: r?.background === true,
-      logging: r?.logging === true,
-      url: typeof r?.url === 'string' ? r.url : null,
-      capabilities: Array.isArray(r?.capabilities)
-        ? r.capabilities.filter((c): c is string => typeof c === 'string')
-        : ['docs'],
-      ...(typeof r?.error === 'string' ? { error: r.error } : {}),
-    }
-  },
-  async setMcpSettings(patch: {
-    enabled?: boolean
-    port?: number
-    background?: boolean
-    logging?: boolean
-  }) {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.setMcpSettings, patch)
-    const r = result as {
-      running?: unknown
-      enabled?: unknown
-      port?: unknown
-      background?: unknown
-      logging?: unknown
-      url?: unknown
-      capabilities?: unknown
-      error?: unknown
-    } | null
-    return {
-      running: r?.running === true,
-      enabled: r?.enabled === true,
-      port: typeof r?.port === 'number' ? r.port : 3093,
-      background: r?.background === true,
-      logging: r?.logging === true,
-      url: typeof r?.url === 'string' ? r.url : null,
-      capabilities: Array.isArray(r?.capabilities)
-        ? r.capabilities.filter((c): c is string => typeof c === 'string')
-        : ['docs'],
-      ...(typeof r?.error === 'string' ? { error: r.error } : {}),
-    }
-  },
-  async getMcpLogs() {
-    const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getMcpLogs)
-    return Array.isArray(result) ? result.filter((l): l is string => typeof l === 'string') : []
-  },
-  async clearMcpLogs() {
-    await ipcRenderer.invoke(HOME_CHANNELS.clearMcpLogs)
-  },
-  async openMcpLogFile() {
-    await ipcRenderer.invoke(HOME_CHANNELS.openMcpLogFile)
-  },
   async getAnalyticsEnabled() {
     const result: unknown = await ipcRenderer.invoke(HOME_CHANNELS.getAnalyticsEnabled)
     return result !== false
@@ -520,16 +453,6 @@ const homeApi: HomeApi = {
 }
 
 contextBridge.exposeInMainWorld('aiOffice', homeApi)
-
-const integrationsApi: IntegrationsApi = {
-  async status() {
-    return (await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.status)) as IntegrationsStatus
-  },
-  async copyText(text) {
-    await ipcRenderer.invoke(INTEGRATIONS_CHANNELS.copyText, text)
-  },
-}
-contextBridge.exposeInMainWorld('aiOfficeIntegrations', integrationsApi)
 
 const tabsApi: TabsApi = {
   async list() {

@@ -4,7 +4,7 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
-  "description": "HWP/HWPX (Hancom) import filter: .hwpx → .docx parsed locally, .hwp read through rhwp (MIT) into HWPX first, rebuilt through docx-engine; the same output as Tiptap JSON",
+  "description": "HWPX (Hancom) import filter: .hwpx → .docx parsed locally, rebuilt through docx-engine; the same output as Tiptap JSON",
   "exports": {
     ".": "./src/index.ts",
     "./tiptap": "./src/tiptap.ts"
@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@genoffice/docx-engine": "*",
-    "@rhwp/core": "0.8.7",
     "fast-xml-parser": "^5.12.1",
     "jszip": "^3.10.1"
   },

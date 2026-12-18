@@ -17,6 +17,12 @@ describe('the one table of openable extensions', () => {
     expect(legacy).toEqual(['vsd'])
   })
 
+  it('keeps XML .hwpx openable in Docs while marking legacy binary .hwp unsupported', () => {
+    expect(OPENABLE_FAMILIES.docx).toContain('hwpx')
+    expect(OPENABLE_FAMILIES.docx).not.toContain('hwp')
+    expect(KNOWN_UNSUPPORTED_EXTENSIONS).toContain('hwp')
+  })
+
   it('lists no extension twice or as both openable and unsupported', () => {
     expect(new Set(OPENABLE_EXTENSIONS).size).toBe(OPENABLE_EXTENSIONS.length)
     for (const ext of KNOWN_UNSUPPORTED_EXTENSIONS) expect(OPENABLE_EXTENSIONS).not.toContain(ext)

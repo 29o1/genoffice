@@ -11,7 +11,6 @@ import type { UpdateUiState } from '../../shared/update-api'
 import { useI18n } from './locale'
 import type { StringKey } from './locale'
 import type { AuthorNameSetting, DocTheme, UiTheme } from '../../shared/home-api'
-import { IntegrationsPane } from './IntegrationsPane'
 import { useSlidingIndicator } from './settings-fx'
 import {
   MEASUREMENT_UNITS,
@@ -79,7 +78,7 @@ const CHANNEL_OPTIONS = [
   { value: 'beta', labelKey: 'channelBeta' },
 ] as const satisfies readonly { value: 'stable' | 'beta'; labelKey: StringKey }[]
 
-export type SectionId = 'general' | 'integrations' | 'about'
+export type SectionId = 'general' | 'about'
 
 export interface SettingsTarget {
   section: SectionId
@@ -87,24 +86,10 @@ export interface SettingsTarget {
 
 const SECTIONS: readonly { id: SectionId; labelKey: StringKey }[] = [
   { id: 'general', labelKey: 'setSecGeneral' },
-  { id: 'integrations', labelKey: 'setSecIntegrations' },
   { id: 'about', labelKey: 'setSecAbout' },
 ]
 
 function SectionIcon({ id }: { id: SectionId }) {
-  if (id === 'integrations') {
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path
-          d="M5.5 2v3M10.5 2v3M4 5h8v2.5a4 4 0 0 1-8 0V5ZM8 11.5V14"
-          stroke="currentColor"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    )
-  }
   if (id === 'general') {
     return (
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -713,7 +698,6 @@ export function SettingsModal({ onClose, target }: SettingsModalProps) {
                 </div>
               </>
             )}
-            {section === 'integrations' && <IntegrationsPane t={t} />}
             {section === 'about' && (
               <>
                 <h3 className="set-pane-title">{t('setSecAbout')}</h3>

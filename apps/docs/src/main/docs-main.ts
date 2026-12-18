@@ -7252,7 +7252,7 @@ async function showOpenError(wcId: number, detail: string): Promise<void> {
 }
 
 /**
- * An .odt/.ott, a legacy Word .doc/.dot or an .hwp/.hwpx opens only as a
+ * An .odt/.ott, a legacy Word .doc/.dot or an .hwpx opens only as a
  * converted .docx copy: confirm the lossy import, pick the destination (the
  * sibling .docx by default), convert, write the file and open it — the
  * explicit-destination flow the PDF "Export as Word" path already uses, so
@@ -7266,7 +7266,6 @@ async function prepareDocumentForOpen(
 ): Promise<string | null> {
   const importKind = docImportKindForPath(filePath)
   if (!importKind) return filePath
-  // .hwp and .hwpx route by content: sites serve each under the other's name
   const isHwp = importKind === 'hwp'
   const word97 = importKind === 'word97'
   if (!(await confirmLossyImport(filePath, importKind, parent))) return null
@@ -7277,7 +7276,7 @@ async function prepareDocumentForOpen(
       title: tm('dlgSaveAs'),
       defaultPath: join(
         dirname(filePath),
-        basename(filePath).replace(/\.(odt|ott|hwpx?|doc|dot)$/i, '.docx'),
+        basename(filePath).replace(/\.(odt|ott|hwpx|doc|dot)$/i, '.docx'),
       ),
       filters: [{ name: tm('filterWord'), extensions: ['docx'] }],
     },
@@ -7285,9 +7284,8 @@ async function prepareDocumentForOpen(
   )
   if (picked.canceled || !picked.filePath) return null
   try {
-    // Imports are read whole and handed to one converter or another — the
-    // rhwp WASM path especially is unauditable — so the same cap as the
-    // .docx open (MAX_OPEN_BYTES) applies before a byte is read.
+    // Imports are read whole and handed to an import converter, so the same
+    // cap as .docx open (MAX_OPEN_BYTES) applies before a byte is read.
     if ((await stat(filePath)).size > MAX_OPEN_BYTES) {
       const mb = MAX_OPEN_BYTES / 1024 / 1024
       if (parent && !parent.isDestroyed()) {
