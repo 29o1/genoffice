@@ -491,7 +491,7 @@ describe('code block header bar', () => {
     }
   })
 
-  it('collapses rendered diagrams and drops button semantics in Read mode', async () => {
+  it('collapses rendered diagrams and hides source editing while keeping inspect semantics in Read mode', async () => {
     const editor = makeEditor(
       '```wavedrom\n{ "signal": [{ "name": "clk", "wave": "p.." }] }\n```\n',
       true,
@@ -520,7 +520,8 @@ describe('code block header bar', () => {
     expect(preview.getAttribute('role')).toBe('button')
     expect(preview.getAttribute('tabindex')).toBe('0')
 
-    // Switch to Read mode: diagram collapses even though caret was inside, and loses button role/tabIndex
+    // Switch to Read mode: diagram collapses even though caret was inside,
+    // stays clickable to inspect in the lightbox, and hides the Edit Source action.
     act(() => {
       editor.setEditable(false, false)
       editor.view.dispatch(editor.state.tr.setMeta('uiOnly', true).setMeta('addToHistory', false))
@@ -531,7 +532,9 @@ describe('code block header bar', () => {
         true,
     )
     const readPreview = container.querySelector<HTMLElement>('.md-diagram-preview')!
-    expect(readPreview.getAttribute('role')).toBeNull()
-    expect(readPreview.getAttribute('tabindex')).toBeNull()
+    expect(readPreview.getAttribute('role')).toBe('button')
+    expect(readPreview.getAttribute('tabindex')).toBe('0')
+    const editBtn = container.querySelector<HTMLButtonElement>('.md-diagram-edit-btn')
+    expect(editBtn?.hidden).toBe(true)
   })
 })

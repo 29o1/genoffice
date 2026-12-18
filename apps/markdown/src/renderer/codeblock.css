@@ -269,26 +269,97 @@ html[data-markdown-theme] .md-codeblock > pre {
 
 .md-diagram-collapsed > .md-codeblock-bar {
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: 8px;
+  right: 10px;
   z-index: 5;
   height: auto;
-  padding: 0;
-  border: 0;
-  background: none;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: var(--shadow-menu);
   opacity: 0;
   transition: opacity 0.12s;
 }
 
 .md-diagram-collapsed:hover > .md-codeblock-bar,
-.md-diagram-collapsed > .md-codeblock-bar:focus-within {
+.md-diagram-collapsed > .md-codeblock-bar:focus-within,
+.md-diagram-collapsed.md-diagram-zoomed > .md-codeblock-bar {
   opacity: 1;
 }
 
 .md-diagram-collapsed > .md-codeblock-bar .md-codeblock-copy:not([data-copied='true']),
 .md-diagram-collapsed > .md-codeblock-bar .md-codeblock-lang .gs-dd-btn,
 .md-diagram-collapsed > .md-codeblock-bar .md-codeblock-lang-pill {
-  background: var(--md-code-bg);
+  background: transparent;
+}
+
+.md-diagram-collapsed > .md-codeblock-bar .md-codeblock-copy:not([data-copied='true']):hover,
+.md-diagram-collapsed > .md-codeblock-bar .md-codeblock-lang .gs-dd-btn:hover {
+  background: var(--md-cb-btn-hover-bg);
+}
+
+.md-diagram-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-end: 2px;
+  padding-inline-end: 4px;
+  border-inline-end: 1px solid var(--border);
+}
+
+.md-diagram-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--md-cb-ink);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  outline: none;
+  transition:
+    background 0.1s,
+    color 0.1s;
+}
+
+.md-diagram-btn:hover:not(:disabled) {
+  background: var(--md-cb-btn-hover-bg);
+  color: var(--md-cb-ink-strong);
+}
+
+.md-diagram-btn:active:not(:disabled) {
+  background: var(--md-cb-btn-active-bg);
+}
+
+.md-diagram-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--md-cb-focus-ring);
+}
+
+.md-diagram-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.md-diagram-zoom-value {
+  min-width: 38px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.md-diagram-zoom-value.active {
+  color: var(--accent);
+}
+
+.md-diagram-btn[hidden] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

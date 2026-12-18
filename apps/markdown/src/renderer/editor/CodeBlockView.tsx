@@ -12,6 +12,8 @@ import {
   splitInfoString,
 } from './diagrams'
 import type { DiagramLanguage, DiagramResult } from './diagrams'
+import { VIEW_DIAGRAM_EVENT } from './diagramSvg'
+import type { DiagramInspectRequest } from './diagramSvg'
 
 const LANGUAGES = [
   'bash',
@@ -77,6 +79,9 @@ const FOLD_LINE_THRESHOLD = 40
 const EDITABLE_SYNC_LIMIT = 32
 const EDITABLE_BATCH_SIZE = 48
 const DIAGRAM_ROOT_MARGIN = '400px 0px'
+const DIAGRAM_MIN_ZOOM = 0.5
+const DIAGRAM_MAX_ZOOM = 3
+const DIAGRAM_ZOOM_STEP = 0.25
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 function countLines(text: string): number {
@@ -118,6 +123,50 @@ function createCheckIcon(): SVGSVGElement {
     'aria-hidden': 'true',
   })
   svg.appendChild(svgNode('path', { d: 'M3 8.5l3.2 3.2L13 4.8' }))
+  return svg as SVGSVGElement
+}
+
+function createZoomOutIcon(): SVGSVGElement {
+  const svg = svgNode('svg', {
+    class: 'md-codeblock-icon',
+    viewBox: '0 0 16 16',
+    'aria-hidden': 'true',
+  })
+  svg.appendChild(svgNode('path', { d: 'M3.5 8h9' }))
+  return svg as SVGSVGElement
+}
+
+function createZoomInIcon(): SVGSVGElement {
+  const svg = svgNode('svg', {
+    class: 'md-codeblock-icon',
+    viewBox: '0 0 16 16',
+    'aria-hidden': 'true',
+  })
+  svg.appendChild(svgNode('path', { d: 'M8 3.5v9M3.5 8h9' }))
+  return svg as SVGSVGElement
+}
+
+function createExpandIcon(): SVGSVGElement {
+  const svg = svgNode('svg', {
+    class: 'md-codeblock-icon',
+    viewBox: '0 0 16 16',
+    'aria-hidden': 'true',
+  })
+  svg.appendChild(
+    svgNode('path', {
+      d: 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5l-4.2 4.2M2.5 13.5l4.2-4.2',
+    }),
+  )
+  return svg as SVGSVGElement
+}
+
+function createEditCodeIcon(): SVGSVGElement {
+  const svg = svgNode('svg', {
+    class: 'md-codeblock-icon',
+    viewBox: '0 0 16 16',
+    'aria-hidden': 'true',
+  })
+  svg.appendChild(svgNode('path', { d: 'M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13' }))
   return svg as SVGSVGElement
 }
 
@@ -380,8 +429,16 @@ export class CodeBlockNodeView implements NodeView, CodeBlockViewHandle {
   private diagramCaretInside = false
   private diagramPending = false
   private diagramIntersected = true
+  private diagramZoom = 1
   private previewEl: HTMLElement | null = null
+  private previewStageEl: HTMLElement | null = null
   private previewSvg = ''
+  private diagramControlsEl: HTMLElement | null = null
+  private diagramZoomOutBtn: HTMLButtonElement | null = null
+  private diagramZoomResetBtn: HTMLButtonElement | null = null
+  private diagramZoomInBtn: HTMLButtonElement | null = null
+  private diagramInspectBtn: HTMLButtonElement | null = null
+  private diagramEditBtn: HTMLButtonElement | null = null
   private errorEl: HTMLElement | null = null
   private renderJob: DiagramRenderJob | null = null
   private diagramGeneration = 0
@@ -390,15 +447,15 @@ export class CodeBlockNodeView implements NodeView, CodeBlockViewHandle {
     if (this.isLong && this.folded) this.expandFoldByUser()
   }
   private readonly onPreviewClick = (event: Event): void => {
-    if (this.editor.isEditable === false) return
+    const target = event.target as Element | null
+    if (target?.closest('.md-codeblock-bar')) return
     event.preventDefault()
-    this.editSource()
+    this.openDiagramViewer()
   }
   private readonly onPreviewKeyDown = (event: KeyboardEvent): void => {
-    if (this.editor.isEditable === false) return
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    this.editSource()
+    this.openDiagramViewer()
   }
 
   constructor(node: PmNode, editor: Editor, getPos: () => number | undefined) {
@@ -1204,27 +1261,35 @@ export class CodeBlockNodeView implements NodeView, CodeBlockViewHandle {
         preview.contentEditable = 'false'
         preview.addEventListener('click', this.onPreviewClick)
         preview.addEventListener('keydown', this.onPreviewKeyDown)
+        const stage = document.createElement('div')
+        stage.className = 'md-diagram-stage'
+        preview.appendChild(stage)
         if (this.foldFooter) this.dom.insertBefore(preview, this.foldFooter)
         else this.dom.appendChild(preview)
         this.previewEl = preview
+        this.previewStageEl = stage
       }
-      if (this.previewSvg !== diagram.svg) {
-        this.previewEl.innerHTML = diagram.svg
+      if (this.previewSvg !== diagram.svg && this.previewStageEl) {
+        this.previewStageEl.innerHTML = diagram.svg
         this.previewSvg = diagram.svg
       }
-      if (this.editable) {
-        this.previewEl.setAttribute('role', 'button')
-        this.previewEl.setAttribute('tabindex', '0')
-      } else {
-        this.previewEl.removeAttribute('role')
-        this.previewEl.removeAttribute('tabindex')
+      this.previewEl.setAttribute('role', 'button')
+      this.previewEl.setAttribute('tabindex', '0')
+      this.previewEl.setAttribute('aria-label', t('diagramInspect'))
+      this.syncDiagramControls(true)
+      this.syncDiagramZoomUi()
+    } else {
+      if (this.previewEl) {
+        this.previewEl.removeEventListener('click', this.onPreviewClick)
+        this.previewEl.removeEventListener('keydown', this.onPreviewKeyDown)
+        this.previewEl.remove()
+        this.previewEl = null
+        this.previewStageEl = null
+        this.previewSvg = ''
       }
-    } else if (this.previewEl) {
-      this.previewEl.removeEventListener('click', this.onPreviewClick)
-      this.previewEl.removeEventListener('keydown', this.onPreviewKeyDown)
-      this.previewEl.remove()
-      this.previewEl = null
-      this.previewSvg = ''
+      if (this.diagramLang === null) this.diagramZoom = 1
+      this.dom.classList.remove('md-diagram-zoomed')
+      this.syncDiagramControls(false)
     }
 
     const showError = diagram !== null && !diagram.ok && this.source.trim() !== ''
@@ -1256,8 +1321,157 @@ export class CodeBlockNodeView implements NodeView, CodeBlockViewHandle {
     }
   }
 
+  private syncDiagramControls(show: boolean): void {
+    if (!show) {
+      if (this.diagramControlsEl) {
+        this.diagramControlsEl.remove()
+        this.diagramControlsEl = null
+        this.diagramZoomOutBtn = null
+        this.diagramZoomResetBtn = null
+        this.diagramZoomInBtn = null
+        this.diagramInspectBtn = null
+        this.diagramEditBtn = null
+      }
+      return
+    }
+    if (!this.diagramControlsEl) {
+      const group = document.createElement('div')
+      group.className = 'md-diagram-actions'
+      group.contentEditable = 'false'
+
+      const zoomOut = document.createElement('button')
+      zoomOut.type = 'button'
+      zoomOut.className = 'md-diagram-btn md-diagram-zoom-out'
+      zoomOut.appendChild(createZoomOutIcon())
+      zoomOut.addEventListener('mousedown', (event) => event.preventDefault())
+      zoomOut.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        this.setDiagramZoom(this.diagramZoom - DIAGRAM_ZOOM_STEP)
+      })
+
+      const zoomReset = document.createElement('button')
+      zoomReset.type = 'button'
+      zoomReset.className = 'md-diagram-btn md-diagram-zoom-value'
+      zoomReset.addEventListener('mousedown', (event) => event.preventDefault())
+      zoomReset.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        this.setDiagramZoom(1)
+      })
+
+      const zoomIn = document.createElement('button')
+      zoomIn.type = 'button'
+      zoomIn.className = 'md-diagram-btn md-diagram-zoom-in'
+      zoomIn.appendChild(createZoomInIcon())
+      zoomIn.addEventListener('mousedown', (event) => event.preventDefault())
+      zoomIn.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        this.setDiagramZoom(this.diagramZoom + DIAGRAM_ZOOM_STEP)
+      })
+
+      const inspect = document.createElement('button')
+      inspect.type = 'button'
+      inspect.className = 'md-diagram-btn md-diagram-inspect-btn'
+      inspect.appendChild(createExpandIcon())
+      inspect.addEventListener('mousedown', (event) => event.preventDefault())
+      inspect.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        this.openDiagramViewer()
+      })
+
+      const edit = document.createElement('button')
+      edit.type = 'button'
+      edit.className = 'md-diagram-btn md-diagram-edit-btn'
+      edit.appendChild(createEditCodeIcon())
+      edit.addEventListener('mousedown', (event) => event.preventDefault())
+      edit.addEventListener('click', (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        this.editSource()
+      })
+
+      group.append(zoomOut, zoomReset, zoomIn, inspect, edit)
+      const anchor = this.foldBtn ?? this.copyBtn
+      this.bar.insertBefore(group, anchor)
+      this.diagramControlsEl = group
+      this.diagramZoomOutBtn = zoomOut
+      this.diagramZoomResetBtn = zoomReset
+      this.diagramZoomInBtn = zoomIn
+      this.diagramInspectBtn = inspect
+      this.diagramEditBtn = edit
+      this.syncDiagramControlLabels()
+    }
+    if (this.diagramEditBtn) {
+      this.diagramEditBtn.hidden = !(this.editable && !this.diagramCaretInside)
+    }
+  }
+
+  private syncDiagramControlLabels(): void {
+    if (this.previewEl) this.previewEl.setAttribute('aria-label', t('diagramInspect'))
+    if (this.diagramZoomOutBtn) {
+      this.diagramZoomOutBtn.title = t('zoomOut')
+      this.diagramZoomOutBtn.setAttribute('aria-label', t('zoomOut'))
+    }
+    if (this.diagramZoomResetBtn) {
+      this.diagramZoomResetBtn.title = t('diagramResetZoom')
+      this.diagramZoomResetBtn.setAttribute('aria-label', t('diagramResetZoom'))
+    }
+    if (this.diagramZoomInBtn) {
+      this.diagramZoomInBtn.title = t('zoomIn')
+      this.diagramZoomInBtn.setAttribute('aria-label', t('zoomIn'))
+    }
+    if (this.diagramInspectBtn) {
+      this.diagramInspectBtn.title = t('diagramInspect')
+      this.diagramInspectBtn.setAttribute('aria-label', t('diagramInspect'))
+    }
+    if (this.diagramEditBtn) {
+      this.diagramEditBtn.title = t('diagramEditSource')
+      this.diagramEditBtn.setAttribute('aria-label', t('diagramEditSource'))
+    }
+  }
+
+  private setDiagramZoom(next: number): void {
+    const rounded = Math.round(next * 100) / 100
+    const clamped = Math.min(DIAGRAM_MAX_ZOOM, Math.max(DIAGRAM_MIN_ZOOM, rounded))
+    if (clamped === this.diagramZoom) return
+    this.diagramZoom = clamped
+    this.syncDiagramZoomUi()
+  }
+
+  private syncDiagramZoomUi(): void {
+    const zoomed = this.diagramZoom !== 1
+    this.dom.classList.toggle('md-diagram-zoomed', zoomed)
+    if (this.previewEl) this.previewEl.classList.toggle('md-diagram-zoomed', zoomed)
+    if (this.previewStageEl) {
+      this.previewStageEl.style.width = zoomed ? `${Math.round(this.diagramZoom * 100)}%` : ''
+    }
+    if (this.diagramZoomResetBtn) {
+      this.diagramZoomResetBtn.textContent = `${Math.round(this.diagramZoom * 100)}%`
+      this.diagramZoomResetBtn.classList.toggle('active', zoomed)
+    }
+    if (this.diagramZoomOutBtn)
+      this.diagramZoomOutBtn.disabled = this.diagramZoom <= DIAGRAM_MIN_ZOOM
+    if (this.diagramZoomInBtn) this.diagramZoomInBtn.disabled = this.diagramZoom >= DIAGRAM_MAX_ZOOM
+  }
+
+  private openDiagramViewer(): void {
+    const diagram = this.currentDiagram()
+    if (!diagram?.ok || !this.diagramLang) return
+    const detail: DiagramInspectRequest = {
+      language: this.diagramLang,
+      svg: diagram.svg,
+      source: this.source,
+      editable: this.editable,
+      onEditSource: this.editable ? () => this.editSource() : undefined,
+    }
+    window.dispatchEvent(new CustomEvent<DiagramInspectRequest>(VIEW_DIAGRAM_EVENT, { detail }))
+  }
+
   private editSource(): void {
-    if (this.editor.isEditable === false) return
+    if (this.destroyed || this.editor.isEditable === false) return
     const pos = this.getPos()
     if (typeof pos !== 'number') return
     const end = pos + this.node.nodeSize - 1
@@ -1272,6 +1486,7 @@ export class CodeBlockNodeView implements NodeView, CodeBlockViewHandle {
     this.copyLabel.textContent = label
     const trigger = this.languageTrigger()
     trigger?.setAttribute('aria-label', t('codeLanguage'))
+    this.syncDiagramControlLabels()
     if (this.foldBtn) {
       const foldLabel = this.folded ? t('codeLines', { n: this.lineCount }) : t('codeCollapse')
       this.foldBtn.textContent = foldLabel

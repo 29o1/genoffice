@@ -66,6 +66,7 @@ import { WikiSuggestMenu, type WikiSuggestMenuHandle } from './components/WikiSu
 import { BacklinksPane } from './components/BacklinksPane'
 import { TagsPane } from './components/TagsPane'
 import { GraphView } from './components/GraphView'
+import { DiagramViewer } from './components/DiagramViewer'
 import { ToastHost } from './components/toast'
 import { showToast } from './components/toast-bus'
 import { TableMenu } from './components/TableMenu'
@@ -75,6 +76,7 @@ import { decodeImageDataUrl, toDocxImage } from './export/exportImage'
 import { buildPrintHtml } from './export/printHtml'
 import { diagramSvgToPng, forceRenderAllDiagrams, renderDiagram } from './editor/diagrams'
 import type { DiagramLanguage } from './editor/diagrams'
+import { VIEW_DIAGRAM_EVENT, type DiagramInspectRequest } from './editor/diagramSvg'
 import type { ExportFormat, SaveMode } from '../shared/ipc'
 import { uiOp } from './editor/ops'
 import {
@@ -357,12 +359,20 @@ export default function App() {
   const mdPageWidthPx = pageViewWidthPx(mdPageSize)
   const [readingWidth, setReadingWidth] = useState<ReadingWidth>(() => readReadingWidth())
   const [viewImage, setViewImage] = useState<string | null>(null)
+  const [viewDiagram, setViewDiagram] = useState<DiagramInspectRequest | null>(null)
+  useEffect(() => {
+    setViewDiagram(null)
+  }, [filePath])
   useEffect(() => {
     const onEvent = (e: Event) => setViewImage((e as CustomEvent<{ src: string }>).detail.src)
+    const onDiagramEvent = (e: Event) =>
+      setViewDiagram((e as CustomEvent<DiagramInspectRequest>).detail)
     window.addEventListener(VIEW_IMAGE_EVENT, onEvent)
+    window.addEventListener(VIEW_DIAGRAM_EVENT, onDiagramEvent)
     const off = window.markdownApi.onViewImage((src) => setViewImage(src))
     return () => {
       window.removeEventListener(VIEW_IMAGE_EVENT, onEvent)
+      window.removeEventListener(VIEW_DIAGRAM_EVENT, onDiagramEvent)
       off()
     }
   }, [])
@@ -2193,6 +2203,16 @@ export default function App() {
           }}
           onClose={() => setViewImage(null)}
           onSave={() => void window.markdownApi.saveImageAs(viewImage)}
+        />
+      )}
+      {viewDiagram && (
+        <DiagramViewer
+          language={viewDiagram.language}
+          svg={viewDiagram.svg}
+          source={viewDiagram.source}
+          editable={viewDiagram.editable}
+          onEditSource={viewDiagram.onEditSource}
+          onClose={() => setViewDiagram(null)}
         />
       )}
       {!sourceMode && !readOnly && view.canvasVisible && (

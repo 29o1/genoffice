@@ -91,6 +91,12 @@ export function buildPrintHtml(editorRoot: HTMLElement, title: string): string {
   for (const block of clone.querySelectorAll('.md-codeblock.md-diagram-pending')) {
     block.classList.remove('md-diagram-pending')
   }
+  for (const block of clone.querySelectorAll('.md-diagram-zoomed')) {
+    block.classList.remove('md-diagram-zoomed')
+  }
+  for (const stage of clone.querySelectorAll<HTMLElement>('.md-diagram-stage[style]')) {
+    stage.removeAttribute('style')
+  }
   // lazy image hints are screen-only: print decodes synchronously and needs no loading hint
   for (const img of clone.querySelectorAll('img')) {
     img.removeAttribute('loading')

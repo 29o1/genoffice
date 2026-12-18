@@ -253,6 +253,15 @@ export const LocalImage = Image.extend({
       new Plugin({
         key: new PluginKey('localImageUpload'),
         props: {
+          handleClickOn(view, _pos, node, _nodePos, event) {
+            if (view.editable || node.type.name !== 'image') return false
+            const target = event.target as HTMLElement | null
+            if (target?.closest('a')) return false
+            const src = (target as HTMLImageElement | null)?.currentSrc
+            if (!src) return false
+            window.dispatchEvent(new CustomEvent(VIEW_IMAGE_EVENT, { detail: { src } }))
+            return true
+          },
           handleDoubleClickOn(_view, _pos, node, _nodePos, event) {
             if (node.type.name !== 'image') return false
             const src = (event.target as HTMLImageElement | null)?.currentSrc
