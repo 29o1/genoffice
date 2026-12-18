@@ -32,7 +32,15 @@
 // inside a vm sandbox (the packaging tests) that has no Buffer global.
 const { Buffer } = require('node:buffer')
 const { execFileSync } = require('node:child_process')
-const { closeSync, existsSync, openSync, readFileSync, readSync, rmSync } = require('node:fs')
+const {
+  closeSync,
+  existsSync,
+  openSync,
+  readdirSync,
+  readSync,
+  renameSync,
+  rmSync,
+} = require('node:fs')
 const { join } = require('node:path')
 
 function normalizeHttpsBaseUrl(name, value) {
@@ -140,10 +148,8 @@ const LINUX_SIDECAR =
 
 function assertExtraResourceSources() {
   for (const rel of [
-    '../../node_modules/electron/dist/LICENSES.chromium.html',
     '../../node_modules/@embedpdf/pdfium/dist/pdfium.wasm',
     '../pdf/node_modules/harfbuzzjs/hb-subset.wasm',
-    '../../node_modules/@rhwp/core/rhwp_bg.wasm',
   ]) {
     if (!existsSync(join(__dirname, rel))) {
       throw new Error(
@@ -265,8 +271,8 @@ function assertUniversalVisionOcr() {
 // missing that editor — it surfaces only when a user opens the tab.
 //
 // Runs from the beforePack hook, not at module load: gen-third-party-notices
-// requires this config to read extraResources, and the dist:* scripts run
-// notices before build:all, when the out dirs legitimately don't exist yet.
+// requires this config to read extraResources, before build:all has produced
+// the out dirs.
 // When the mac build packages BOTH arches (GENOFFICE_MAC_X64=1) its
 // extraResources entry is a single path shared by the two packs, so the
 // sidecar there must be a lipo fat binary — a host-arch-only build (the plain
@@ -306,8 +312,6 @@ function assertModuleTreesPresent() {
     '../markdown/out',
     '../html/out',
     '../whiteboard/out',
-    '../../packages/cli/dist/genoffice.cjs',
-    '../../packages/cli/dist/node_modules/jsdom',
   ]) {
     if (!existsSync(join(__dirname, rel))) {
       throw new Error(
@@ -317,75 +321,128 @@ function assertModuleTreesPresent() {
   }
 }
 
-const CLI_BUNDLE_REL = '../../packages/cli/dist/genoffice.cjs'
-const CLI_BUILD_REL = '../../packages/cli/build.mjs'
-const CLI_VERSION_ENV = 'GENOFFICE_APP_VERSION'
-const CLI_VERSION_BANNER = /^const __cliAppVersion = ("(?:[^"\\]|\\.)*");$/m
+// Each module's electron-vite output is copied to Resources/modules/<name>,
+// but only its preload/ and renderer/ trees are read at runtime: the shell
+// main bundles every module's main code into app.asar/out/main itself
+// (apps/shell/src/main/index.ts, the *_OUT constants). The modules' own main/
+// builds stay for the standalone dev entry points and are left out here.
+const MODULE_TREE_FILTER = ['**/*', '!main/**']
 
-/**
- * The version the packaged app reports: CI's -c.extraMetadata.version deep-merges
- * into the block below, and without it electron-builder ships apps/shell/package.json.
- */
-function packagedAppVersion() {
-  const injected = config.extraMetadata && config.extraMetadata.version
-  if (typeof injected === 'string' && injected.trim()) return injected.trim()
-  return require('./package.json').version
+function moduleTree(name) {
+  return { from: `../${name}/out`, to: `modules/${name}`, filter: MODULE_TREE_FILTER }
 }
 
-function bundledCliVersion(bundlePath) {
-  const baked = CLI_VERSION_BANNER.exec(readFileSync(bundlePath, 'utf-8'))
-  if (!baked) return null
-  try {
-    return JSON.parse(baked[1])
-  } catch {
-    return null
+// Chromium UI locales kept in the package: English and Chinese only. Every
+// other locale falls back to en-US for Chromium's own strings. The app UI
+// language does not depend on this set: the shell picks it from
+// app.getPreferredSystemLanguages(), which reads the OS list directly.
+// Grammatical-gender variants (*_FEMININE / *_MASCULINE / *_NEUTER) of the
+// kept locales stay as well: Chromium may select them by OS preference, and
+// they cost little next to the 200+ dropped locales.
+const KEPT_CHROMIUM_LOCALES = new Set(['en', 'en_us', 'en_gb', 'zh_cn', 'zh_tw'])
+const LOCALE_GENDER_SUFFIX = /_(feminine|masculine|neuter)$/
+
+/** Normalizes a locale entry (en_GB.lproj, en-GB.pak, zh_CN_NEUTER.lproj) to its base locale. */
+function chromiumLocaleBase(entry, ext) {
+  return entry
+    .slice(0, -ext.length)
+    .toLowerCase()
+    .replace(/-/g, '_')
+    .replace(LOCALE_GENDER_SUFFIX, '')
+}
+
+/** Where Chromium's locale packs live in the packed app, per platform. */
+function chromiumLocaleLayout(context) {
+  const platform = context.electronPlatformName
+  if (platform === 'darwin' || platform === 'mas') {
+    const appName = `${context.packager.appInfo.productFilename}.app`
+    return {
+      dir: join(
+        context.appOutDir,
+        appName,
+        'Contents/Frameworks/Electron Framework.framework/Versions/A/Resources',
+      ),
+      ext: '.lproj',
+      fallback: 'en',
+    }
   }
+  return { dir: join(context.appOutDir, 'locales'), ext: '.pak', fallback: 'en_us' }
 }
 
 /**
- * `genoffice --version` is baked into the CLI bundle, which is built before
- * electron-builder runs and therefore before a release version is known. Rebuild
- * it here with the app version whenever the two disagree, so the packaged
- * command line can never answer with the workspace CLI version.
+ * afterPack runs before signing, so the trimmed bundle is what gets signed and
+ * notarized. Refuses to touch anything when the fallback locale is missing:
+ * Chromium aborts at startup without it, and an unexpected layout means the
+ * Electron framework changed shape.
  */
-function ensureCliBundleCarriesAppVersion() {
-  const bundlePath = join(__dirname, CLI_BUNDLE_REL)
-  const appVersion = packagedAppVersion()
-  if (bundledCliVersion(bundlePath) === appVersion) return
-  execFileSync(process.execPath, [join(__dirname, CLI_BUILD_REL)], {
-    stdio: 'inherit',
-    env: { ...process.env, [CLI_VERSION_ENV]: appVersion },
-  })
-  const baked = bundledCliVersion(bundlePath)
-  if (baked !== appVersion) {
-    throw new Error(
-      `packaged genoffice CLI reports ${baked ?? 'no version'} but the app ships ${appVersion} ` +
-        `(rebuild it with ${CLI_VERSION_ENV}=${appVersion})`,
+function trimChromiumLocales(context) {
+  const { dir, ext, fallback } = chromiumLocaleLayout(context)
+  if (!existsSync(dir)) {
+    throw new Error(`Chromium locale directory missing: ${dir} (Electron layout changed?)`)
+  }
+  const entries = readdirSync(dir).filter((entry) => entry.endsWith(ext))
+  if (
+    !entries.some(
+      (entry) => entry.slice(0, -ext.length).toLowerCase().replace(/-/g, '_') === fallback,
     )
+  ) {
+    throw new Error(`Chromium fallback locale ${fallback}${ext} missing in ${dir}`)
   }
+  const removed = entries.filter(
+    (entry) => !KEPT_CHROMIUM_LOCALES.has(chromiumLocaleBase(entry, ext)),
+  )
+  for (const entry of removed) rmSync(join(dir, entry), { recursive: true, force: true })
+  return { dir, kept: entries.length - removed.length, removed: removed.length }
 }
 
-const NOTICE_PATH = join(__dirname, 'build/THIRD-PARTY-NOTICES.txt')
-const PDFIUM_NOTICE_TERMS = ['@embedpdf/pdfium', 'Copyright 2014 PDFium Authors', 'Apache License']
+// The final dmg is LZMA-compressed (ULMO, macOS 10.15+). electron-builder's
+// config schema only accepts UDRW/UDRO/UDCO/UDZO/UDBZ/ULFO for dmg.format and
+// rejects anything else before building, so dmgbuild writes an uncompressed
+// read-only image (UDRO, which skips a wasted zlib pass) and the
+// artifactBuildCompleted hook converts it. That hook runs after electron-builder
+// has signed the image and hashed it for the update feed but before anything is
+// published or notarized, so it re-signs the converted image and refreshes the
+// blockmap and the feed entry in place.
+const MAC_DMG_BUILD_FORMAT = 'UDRO'
+const MAC_DMG_FINAL_FORMAT = 'ULMO'
 
-function hasValidThirdPartyNotice() {
-  if (!existsSync(NOTICE_PATH)) return false
+function isCodeSigned(file) {
   try {
-    const text = readFileSync(NOTICE_PATH, 'utf8')
-    return PDFIUM_NOTICE_TERMS.every((term) => text.includes(term))
+    execFileSync('codesign', ['--display', file], { stdio: 'ignore' })
+    return true
   } catch {
     return false
   }
 }
 
-function ensureThirdPartyNotices() {
-  if (!hasValidThirdPartyNotice()) {
-    execFileSync(process.execPath, [join(__dirname, '../../tools/gen-third-party-notices.mjs')], {
-      stdio: 'inherit',
-    })
+async function convertDmgToLzma(event) {
+  const file = event.file
+  if (typeof file !== 'string' || !file.endsWith('.dmg')) return
+  const wasSigned = isCodeSigned(file)
+  const converted = `${file.slice(0, -'.dmg'.length)}.${MAC_DMG_FINAL_FORMAT.toLowerCase()}.dmg`
+  rmSync(converted, { force: true })
+  execFileSync(
+    'hdiutil',
+    ['convert', file, '-format', MAC_DMG_FINAL_FORMAT, '-o', converted, '-quiet'],
+    { stdio: 'inherit' },
+  )
+  renameSync(converted, file)
+  if (wasSigned) {
+    // conversion writes a new image, which drops the signature electron-builder applied
+    const target = event.target
+    if (target && typeof target.signDmg === 'function') await target.signDmg(file)
+    if (!isCodeSigned(file)) {
+      throw new Error(`${file}: signature lost converting the dmg to ${MAC_DMG_FINAL_FORMAT}`)
+    }
   }
-  if (!hasValidThirdPartyNotice()) {
-    throw new Error('third-party notice missing PDFium redistribution terms')
+  if (event.updateInfo) {
+    // app-builder-lib is hoisted to the repo root or kept under apps/shell
+    const { buildBlockMap } = require(
+      require.resolve('app-builder-lib/out/targets/blockmap/blockmap', {
+        paths: [__dirname, join(__dirname, '../..')],
+      }),
+    )
+    Object.assign(event.updateInfo, await buildBlockMap(file, 'gzip', `${file}.blockmap`))
   }
 }
 
@@ -513,14 +570,6 @@ const FILE_ASSOCIATIONS = [
     mimeType: 'application/hwp+zip',
   },
   {
-    // import-only, like .hwpx: HWP binaries are read through rhwp into HWPX first
-    ext: 'hwp',
-    name: 'Hancom HWP Document',
-    role: 'Editor',
-    icon: 'docx',
-    mimeType: 'application/x-hwp',
-  },
-  {
     // import-only: opens as a converted .pptx copy, GenOffice never writes ODF
     ext: 'odp',
     name: 'OpenDocument Presentation',
@@ -622,39 +671,13 @@ const config = {
   },
   files: ['out/**'],
   extraResources: [
-    {
-      from: 'build/THIRD-PARTY-NOTICES.txt',
-      to: 'THIRD-PARTY-NOTICES.txt',
-    },
-    {
-      from: '../../node_modules/electron/dist/LICENSES.chromium.html',
-      to: 'LICENSES.chromium.html',
-    },
-    {
-      from: '../docs/out',
-      to: 'modules/docs',
-    },
-    {
-      from: '../sheets/out',
-      to: 'modules/sheets',
-    },
-    {
-      from: '../slides/out',
-      to: 'modules/slides',
-    },
-    {
-      from: '../pdf/out',
-      to: 'modules/pdf',
-    },
-    {
-      from: '../markdown/out',
-      to: 'modules/markdown',
-    },
-    {
-      from: '../html/out',
-      to: 'modules/html',
-    },
-    { from: '../whiteboard/out', to: 'modules/whiteboard' },
+    moduleTree('docs'),
+    moduleTree('sheets'),
+    moduleTree('slides'),
+    moduleTree('pdf'),
+    moduleTree('markdown'),
+    moduleTree('html'),
+    moduleTree('whiteboard'),
     // PDF text editing engines: the bundled main resolves these under
     // Resources/wasm when node_modules is absent (apps/pdf/src/main/wasm-path.ts)
     {
@@ -664,11 +687,6 @@ const config = {
     {
       from: '../pdf/node_modules/harfbuzzjs/hb-subset.wasm',
       to: 'wasm/hb-subset.wasm',
-    },
-    // .hwp import (packages/hwp2docx/src/hwp.ts): rhwp reads HWP binaries into HWPX
-    {
-      from: '../../node_modules/@rhwp/core/rhwp_bg.wasm',
-      to: 'wasm/rhwp_bg.wasm',
     },
     // platform system-OCR helpers for scanned-page recovery (each exists only
     // on its own build platform; electron-builder skips absent sources and the
@@ -680,33 +698,6 @@ const config = {
     {
       from: '../../packages/pdf2docx/ocr-helper/win-ocr.exe',
       to: 'ocr/win-ocr.exe',
-    },
-    // genoffice command line: runs on the app binary with ELECTRON_RUN_AS_NODE,
-    // so the RunAsNode fuse must stay enabled.
-    // Layout (Resources/cli next to wasm/, native/, ocr/) is what
-    // packages/cli/src/resources.ts expects.
-    {
-      from: '../../packages/cli/dist/genoffice.cjs',
-      to: 'cli/genoffice.cjs',
-    },
-    {
-      from: '../../packages/cli/bin/genoffice',
-      to: 'cli/genoffice',
-    },
-    {
-      from: '../../packages/cli/bin/genoffice.cmd',
-      to: 'cli/genoffice.cmd',
-    },
-    // the CLI's version (Settings → Integrations shows it); bytes identical to the repo file
-    {
-      from: '../../packages/cli/package.json',
-      to: 'cli/package.json',
-    },
-    // runtime deps the genoffice bundle leaves external (jsdom for the Word/Markdown
-    // paths); collected by packages/cli/collect-deps.mjs during its build
-    {
-      from: '../../packages/cli/dist/node_modules',
-      to: 'cli/node_modules',
     },
   ],
   // `mimeType` is read only by the Linux target, where it becomes the
@@ -903,9 +894,7 @@ const config = {
   beforePack: async (context) => {
     ensurePlatformHelpers()
     assertExtraResourceSources()
-    ensureThirdPartyNotices()
     assertModuleTreesPresent()
-    ensureCliBundleCarriesAppVersion()
     if (context.electronPlatformName === 'darwin') {
       assertMacSidecar()
       if (includeMacX64) assertUniversalVisionOcr()
@@ -933,9 +922,14 @@ const config = {
       assertLinuxSidecarArch(sidecar, linuxArm64)
     }
   },
+  afterPack: async (context) => {
+    trimChromiumLocales(context)
+  },
   dmg: {
+    format: MAC_DMG_BUILD_FORMAT,
     sign: true,
   },
+  artifactBuildCompleted: convertDmgToLzma,
   afterAllArtifactBuild: 'build/notarize-dmg.js',
 }
 

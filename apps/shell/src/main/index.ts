@@ -655,7 +655,10 @@ function currentLang(): Lang {
   }
   const saved = readAppSettings(APP_SETTINGS_PATH()).language
   if (isLang(saved)) uiLang = saved
-  uiLang ??= normalizeLang(app.getLocale())
+  // The OS language list, not app.getLocale(): packaging keeps only the en/zh
+  // Chromium locales, and getLocale() collapses every other system language to
+  // en-US, which would hide the UI's other languages from first-run detection.
+  uiLang ??= normalizeLang(app.getPreferredSystemLanguages()[0] ?? app.getLocale())
   setUiLang(uiLang)
   return uiLang
 }
@@ -7411,11 +7414,17 @@ ipcMain.handle(PDF_CHANNELS.convertOffice, async (e, format: unknown) => {
   else if (format === 'pptx') await exportPdfAsPptxLocal()
 })
 
-function openThirdPartyNotices(): Promise<string> {
+const THIRD_PARTY_NOTICES_URL = 'https://github.com/genspark-ai/genoffice/blob/main/NOTICE'
+
+/** Opens a local notice file when one exists (source checkouts that ran
+ *  `npm run notices`); packaged builds no longer bundle it, so the menu item
+ *  falls back to the published notice instead of failing silently. */
+async function openThirdPartyNotices(): Promise<void> {
   const path = app.isPackaged
     ? join(process.resourcesPath, 'THIRD-PARTY-NOTICES.txt')
     : join(app.getAppPath(), 'build', 'THIRD-PARTY-NOTICES.txt')
-  return shell.openPath(path)
+  if (existsSync(path) && !(await shell.openPath(path))) return
+  await shell.openExternal(THIRD_PARTY_NOTICES_URL).catch(() => undefined)
 }
 
 /** every module's File menu gets a way back to the launcher */

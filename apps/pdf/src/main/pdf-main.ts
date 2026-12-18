@@ -1260,7 +1260,9 @@ function registerPdfIpc(): void {
   // them), the standard papers elsewhere and for "Any printer"
   // ('*' = "Any printer"; '' = the system's default printer)
   ipcMain.handle(PDF_CHANNELS.paperSizes, async (_e, queue: unknown) => {
-    const standard = standardPapers(app.getLocale())
+    // the system locale carries the region (A4 vs Letter) and, unlike
+    // app.getLocale(), is not narrowed to the Chromium locales the package keeps
+    const standard = standardPapers(app.getSystemLocale())
     if (process.platform !== 'darwin' || typeof queue !== 'string' || queue === '*') return standard
     const name = queue || (await defaultPrinterName())
     if (!name) return standard

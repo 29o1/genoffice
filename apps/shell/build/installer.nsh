@@ -1,6 +1,7 @@
-; Keeps the genoffice command line (resources\cli, holding genoffice.cmd and the
-; extension-less genoffice for Git Bash) on the installing user's PATH for the
-; lifetime of the install. The value is read and written unexpanded
+; Earlier releases shipped a genoffice command line in resources\cli and put
+; that directory on the installing user's PATH. The package no longer carries
+; it, so both the installer (upgrades over such a release) and the uninstaller
+; drop the stale entry. The value is read and written unexpanded
 ; (REG_EXPAND_SZ) so entries such as %USERPROFILE%\bin survive, and Explorer
 ; is told about the change so terminals opened afterwards see it.
 ; electron-builder compiles the script twice (the second pass, with
@@ -70,8 +71,6 @@
   ${nsProcess::Unload}
 !macroend
 
-!define GENOFFICE_PATH_MAX 7900
-
 ; Scope templates to our ProgIDs (electron-builder uses fileAssociations.name).
 ; A shared .ext\ShellNew would overwrite Office/WPS templates. OOXML files
 ; must be copied from valid packages, never created with NullFile.
@@ -90,7 +89,7 @@
 
 !macro customInstall
   Push "$INSTDIR\resources\cli"
-  Call GenOfficeAddToUserPath
+  Call GenOfficeRemoveFromUserPath
   !insertmacro GenOfficeRegisterShellNew "docx" "Word Document"
   !insertmacro GenOfficeRegisterShellNew "xlsx" "Excel Workbook"
   !insertmacro GenOfficeRegisterShellNew "pptx" "PowerPoint Presentation"
@@ -110,27 +109,24 @@
 
 !ifndef BUILD_UNINSTALLER
 ${StrStr}
+${StrRep}
 
-Function GenOfficeAddToUserPath
+Function GenOfficeRemoveFromUserPath
   Exch $0 ; directory
   Push $1
   Push $2
-  Push $3
   ReadRegStr $1 HKCU "Environment" "Path"
-  StrLen $2 $1
-  ; leave an already oversized PATH alone rather than truncate it
-  IntCmp $2 ${GENOFFICE_PATH_MAX} done 0 done
-  ${StrStr} $3 ";$1;" ";$0;"
-  StrCmp $3 "" 0 done
-  StrCmp $1 "" 0 +3
-    StrCpy $1 "$0"
-    Goto write
-  StrCpy $1 "$1;$0"
-write:
+  StrCmp $1 "" done
+  ${StrStr} $2 ";$1;" ";$0;"
+  StrCmp $2 "" done
+  StrCpy $1 ";$1;"
+  ${StrRep} $1 $1 ";$0;" ";"
+  ; strip the sentinels added above
+  StrCpy $1 $1 -1
+  StrCpy $1 $1 "" 1
   WriteRegExpandStr HKCU "Environment" "Path" $1
   SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
 done:
-  Pop $3
   Pop $2
   Pop $1
   Pop $0
