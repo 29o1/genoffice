@@ -33,21 +33,4 @@ Ayarlar, GenOffice'i .docx / .xlsx / .pptx / .pdf ve benzerleri için işleyici 
 
 ## Üçüncü taraf bildirimleri ve güncellemeler
 
-- Yardım ▸ Üçüncü taraf bildirimleri: uygulamayla gönderilen tam açık kaynak lisans envanteri.
 - Yardım ▸ Güncellemeleri denetle: elle denetimi tetikler; daha yeni bir sürüm yükleme ister.
-
-## MCP tümleştirmesi (ileri düzey kullanıcılar / MCP istemcileri için)
-
-**Tümleştirmeler**, GenOffice'i harici araçlara ve kodlama aracılarına bağlayan bölmedir ve kendi makalesi vardır: Kodlama aracısı bağlama. Kısa sürüm — yerel komut satırını veya MCP'yi kullanın, o bölümü izleyin, sonra istemcinizden bir oturum başlatın.
-
-![Ayarlar ▸ Tümleştirmeler: CLI başlatıcı durumu ve MCP yapılandırma seçenekleri](img/settings-integrations.png)
-
-**Yerel HTTP sunucusu** altında uygulama sunucuyu kendisi çalıştırabilir — bir etkinleştirme anahtarı, bir bağlantı noktası — ve **Gelişmiş**, durum denetimi URL'si ile günlük dosyasını ekler. Yalnızca localhost üzerinde dinler.
-
-## Komut satırı kopya kağıdı
-
-| Komut              | Ne yapar                      |
-| ------------------ | ----------------------------- |
-| `genoffice <file>` | bir dosya açar                |
-| `genoffice mcp`    | yerel MCP sunucusunu başlatır |
-| `genoffice --help` | tüm komutlar ve bayraklar     |

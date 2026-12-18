@@ -33,21 +33,4 @@ Met de instellingen kun je GenOffice registreren als verwerker van .docx / .xlsx
 
 ## Mededelingen over software van derden en updates
 
-- Help ▸ Kennisgevingen over software van derden: het volledige overzicht van opensourcelicenties dat met de app is meegeleverd.
 - Help ▸ Controleren op updates…: start een handmatige controle; bij een nieuwere versie wordt je gevraagd die te installeren.
-
-## MCP-integratie (voor gevorderde gebruikers / MCP-clients)
-
-**Integraties** is het paneel dat GenOffice met externe hulpprogramma's en coding agents verbindt, en daarvoor is er een eigen artikel: Verbinden met een coding agent. De korte versie — gebruik de lokale opdrachtregel of MCP, volg dat onderdeel en start daarna een sessie vanuit je client.
-
-![Instellingen ▸ Integraties: status van de CLI-launcher en MCP-configuratieopties](img/settings-integrations.png)
-
-Onder **Lokale HTTP-server** kan de app de server ook zelf draaien — een inschakelschakelaar en een poort —, terwijl **Geavanceerd** de URL voor de statuscontrole en het logbestand toevoegt, in plaats van hem over te laten aan de assistent. Hij luistert alleen op localhost.
-
-## Commandoregel in één oogopslag
-
-| Opdracht              | Wat het doet               |
-| --------------------- | -------------------------- |
-| `genoffice <bestand>` | opent een bestand          |
-| `genoffice mcp`       | start de lokale MCP-server |
-| `genoffice --help`    | alle opdrachten en opties  |

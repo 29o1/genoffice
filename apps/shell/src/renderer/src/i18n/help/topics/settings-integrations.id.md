@@ -33,21 +33,4 @@ Pengaturan dapat mendaftarkan GenOffice sebagai aplikasi penangan .docx / .xlsx 
 
 ## Pemberitahuan pihak ketiga dan pembaruan
 
-- Bantuan ▸ Pemberitahuan Perangkat Lunak Pihak Ketiga: inventaris lengkap lisensi OSS yang disertakan dengan aplikasi.
 - Bantuan ▸ Periksa Pembaruan…: memicu pemeriksaan manual; versi yang lebih baru menawarkan dipasang.
-
-## Integrasi MCP (untuk pengguna lanjutan / klien MCP)
-
-**Integrasi** adalah panel yang menghubungkan GenOffice dengan alat eksternal dan agen coding, dan ia punya artikel tersendiri: Menghubungkan agen coding. Versi singkat — gunakan baris perintah lokal atau MCP, ikuti bagian itu, lalu mulai sesi dari klien Anda.
-
-![Pengaturan ▸ Integrasi: status peluncur CLI dan opsi konfigurasi MCP](img/settings-integrations.png)
-
-Di bawah **Server HTTP lokal**, aplikasi dapat menjalankan server itu sendiri — sakelar aktif dan port — dan **Lanjutan** menambahkan URL pemeriksaan kesehatan serta file log. Ia hanya mendengarkan di localhost.
-
-## Lembar pintasan baris perintah
-
-| Perintah           | Fungsinya                |
-| ------------------ | ------------------------ |
-| `genoffice <file>` | membuka sebuah file      |
-| `genoffice mcp`    | memulai server MCP lokal |
-| `genoffice --help` | semua perintah dan opsi  |

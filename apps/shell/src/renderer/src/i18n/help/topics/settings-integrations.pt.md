@@ -33,21 +33,4 @@ As Configurações podem registrar o GenOffice como o aplicativo que abre arquiv
 
 ## Avisos de software de terceiros e atualizações
 
-- Ajuda ▸ Avisos de software de terceiros: o inventário completo das licenças de código aberto que acompanha o aplicativo.
 - Ajuda ▸ Procurar atualizações…: inicia uma verificação manual; e se houver uma versão mais recente, o GenOffice propõe a instalação.
-
-## Integração MCP (para usuários avançados / clientes MCP)
-
-**Integrações** é o painel que liga o GenOffice a ferramentas externas e agentes de programação, e tem o seu próprio artigo: Ligar um agente de programação. A versão curta — use a linha de comandos local ou MCP, siga essa seção e depois inicie uma sessão a partir do seu cliente.
-
-![Configurações ▸ Integrações: o estado do iniciador da CLI e as opções de configuração de MCP](img/settings-integrations.png)
-
-Em **Servidor HTTP local**, o aplicativo também pode arrancar o servidor por si — um interruptor de ativação e uma porta —, enquanto **Avançado** acrescenta o URL de verificação de integridade e o arquivo de registro, em vez de o deixar ao assistente. Escuta apenas em localhost.
-
-## Folha de referência da linha de comandos
-
-| Comando            | O que faz                    |
-| ------------------ | ---------------------------- |
-| `genoffice <file>` | abrir um arquivo             |
-| `genoffice mcp`    | iniciar o servidor MCP local |
-| `genoffice --help` | todos os comandos e opções   |

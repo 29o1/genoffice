@@ -33,21 +33,4 @@ Cài đặt có thể đăng ký GenOffice làm ứng dụng xử lý .docx / .x
 
 ## Thông báo bên thứ ba và cập nhật
 
-- Trợ giúp ▸ Thông báo của bên thứ ba: danh mục giấy phép nguồn mở đầy đủ đi kèm ứng dụng.
 - Trợ giúp ▸ Kiểm tra bản cập nhật: kích hoạt một lần kiểm tra thủ công; nếu có bản mới sẽ nhắc cài đặt.
-
-## Tích hợp MCP (dành cho người dùng nâng cao / ứng dụng khách MCP)
-
-**Tích hợp** là bảng kết nối GenOffice với các công cụ bên ngoài và tác nhân lập trình, và nó có bài riêng: Kết nối tác nhân lập trình. Nói ngắn gọn — dùng dòng lệnh cục bộ hoặc MCP, làm theo phần đó, rồi bắt đầu một phiên từ ứng dụng khách của bạn.
-
-![Cài đặt ▸ Tích hợp: trạng thái trình khởi chạy CLI và các tùy chọn cấu hình MCP](img/settings-integrations.png)
-
-Dưới **Máy chủ HTTP cục bộ**, ứng dụng có thể tự chạy máy chủ đó — một công tắc bật và một cổng —, còn **Nâng cao** thêm URL kiểm tra tình trạng và tệp nhật ký. Nó chỉ lắng nghe trên localhost.
-
-## Bảng tra nhanh dòng lệnh
-
-| Lệnh               | Tác dụng                     |
-| ------------------ | ---------------------------- |
-| `genoffice <file>` | mở một tập tin               |
-| `genoffice mcp`    | khởi động máy chủ MCP cục bộ |
-| `genoffice --help` | mọi lệnh và tuỳ chọn         |
