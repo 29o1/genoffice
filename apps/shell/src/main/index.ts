@@ -7857,7 +7857,7 @@ app.whenReady().then(async () => {
   installUiScale()
   installTabKeys()
   createShellWindow()
-  // deferred to ready: labels need currentLang(), which reads app.getLocale()
+  // deferred to ready: labels need currentLang(), which reads the system languages
   installBackToHomeItems()
   installDockMenu()
   setUpdateCheckInvoker(() => void checkForUpdatesNow())
