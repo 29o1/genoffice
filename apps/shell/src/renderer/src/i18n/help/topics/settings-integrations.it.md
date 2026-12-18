@@ -1,8 +1,8 @@
-# Impostazioni, lingua, tema e integrazioni MCP
+# Impostazioni, lingua e tema
 
 ## Apertura delle impostazioni
 
-Il pulsante delle impostazioni in basso a sinistra in Home apre il pannello delle impostazioni. Ha tre sezioni: Generale, Integrazioni e Informazioni.
+Il pulsante delle impostazioni in basso a sinistra in Home apre il pannello delle impostazioni. Ha due sezioni: Generale e Informazioni.
 
 ![Impostazioni ▸ Generale, dove si trovano la lingua, il tema, il salvataggio automatico e l'interruttore delle statistiche di utilizzo](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Chiaro / Scuro / Segui il sistema. L'opzione Segui il sistema segue l'aspetto de
 
 Le impostazioni possono registrare GenOffice come gestore dei file .docx / .xlsx / .pptx / .pdf e simili (registrazione dell'app predefinita a livello di sistema; conferma quando richiesto).
 
-## Note sul software di terze parti e aggiornamenti
+## Aggiornamenti
 
-- Aiuto ▸ Note sul software di terze parti: l'elenco completo delle licenze open source incluso nell'app.
 - Aiuto ▸ Controlla aggiornamenti…: avvia un controllo manuale; se c'è una versione più recente ti propone di installarla.
-
-## Integrazione MCP (per utenti avanzati / client MCP)
-
-**Integrazioni** è il riquadro che collega GenOffice a strumenti esterni e agenti di programmazione, e ha un articolo tutto suo: Collegare un agente di programmazione. In breve — usa la riga di comando locale oppure MCP, segui quella sezione, poi avvia una sessione dal tuo client.
-
-![Impostazioni ▸ Integrazioni: lo stato del launcher CLI e le opzioni di configurazione MCP](img/settings-integrations.png)
-
-Sotto **Server HTTP locale** l'app può anche eseguire il server per conto proprio — un interruttore di attivazione e una porta — e **Avanzato** aggiunge l'URL di controllo integrità e il file di registro, invece di lasciarlo all'assistente. Ascolta solo su localhost.
-
-## Riepilogo rapido dei comandi
-
-| Comando            | Cosa fa                      |
-| ------------------ | ---------------------------- |
-| `genoffice <file>` | apre un file                 |
-| `genoffice mcp`    | avvia il server MCP locale   |
-| `genoffice --help` | tutti i comandi e le opzioni |

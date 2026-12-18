@@ -88,4 +88,4 @@ Maka ⌥⌘D kekal bebas untuk GenOffice gunakan pada macOS, jika ada perintah p
 
 - Di mana fail berada: [Skrin Laman Utama](help://home-screen).
 - Menguruskan ramai fail yang dibuka: [Tab dan pengurusan tingkap](help://tabs-and-windows).
-- Bahasa, tema, aplikasi lalai: [Tetapan, bahasa, tema dan integrasi MCP](help://settings-integrations).
+- Bahasa, tema, aplikasi lalai: [Tetapan, bahasa dan tema](help://settings-integrations).

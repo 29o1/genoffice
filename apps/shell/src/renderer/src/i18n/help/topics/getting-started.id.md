@@ -88,4 +88,4 @@ Dengan begitu ⌥⌘D tetap bebas untuk dipakai GenOffice di macOS, bila suatu p
 
 - Letak file Anda: [Layar Beranda](help://home-screen).
 - Mengelola banyak file terbuka: [Tab dan pengelolaan jendela](help://tabs-and-windows).
-- Bahasa, tema, aplikasi default: [Pengaturan, bahasa, tema, dan integrasi MCP](help://settings-integrations).
+- Bahasa, tema, aplikasi default: [Pengaturan, bahasa, dan tema](help://settings-integrations).

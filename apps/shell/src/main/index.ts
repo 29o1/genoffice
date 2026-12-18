@@ -56,9 +56,6 @@ import {
   registerWhiteboardIpc,
   requestWhiteboardSave,
   whiteboardFileRenamed,
-  discardWhiteboardRecovery,
-  saveWhiteboardTo,
-  whiteboardBoard,
   legacyVisioMessage,
 } from '../../../whiteboard/src/main/whiteboard-main'
 import type { BoardPicture } from '../../../whiteboard/src/main/board-picture'
@@ -139,11 +136,9 @@ import {
   type LastSessionConsumption,
   type RestoreRelease,
 } from './last-session'
-import { startControlServer, type ControlServer } from './control-server'
-import { controlHandler, gotoTabTarget, parseOpenPage } from './control-handlers'
-import { installCliLinkBestEffort } from './cli-link'
+import { gotoTabTarget, parseOpenPage } from './control-handlers'
 import { createDefaultAppService, execFileRunner } from './default-app'
-import { registerIntegrationsIpc } from './integrations-ipc'
+import { createDocsCommandBridge, installDocsBridge } from './docs-command-bridge'
 import {
   ANALYTICS_ENABLED_KEY,
   analyticsEnabledFrom,
@@ -195,34 +190,10 @@ import {
   setDocsFileOpenedHook,
   defaultSaveDir,
   uniquePathIn,
-  authorizeMcpDocWrite,
 } from '../../../docs/src/main/docs-main'
 import { blankXlsxBuffer } from '@genoffice/xlsx-gateway/gateway/csv-import-xlsx'
 import { blankPdfBuffer } from '../../../pdf/src/main/blank-pdf'
-import {
-  applyMcpSettings,
-  clearMcpLogs,
-  configureMcpRuntime,
-  getMcpRecentLogs,
-  mcpLogFilePath,
-  mcpStatus,
-  revealMcpLogFile,
-  startMcpFromSettings,
-  stopMcpSync,
-  type McpSettings,
-} from './mcp/app-mcp'
-import { createCliRunner } from './mcp/cli-runner'
-import { DEFAULT_MCP_PORT } from './mcp/mcp-server'
-import { createDocsControl, installDocsBridge } from './mcp/docs-bridge'
-import { createSlidesControl } from './mcp/slides-bridge'
-import { createSheetsControl, installSheetsBridge } from './mcp/sheets-bridge'
-import {
-  createOpenDocumentsControl,
-  createOpenTargetResolver,
-  type OpenTargetDeps,
-} from './mcp/open-documents-bridge'
-import { createWhiteboardControl, createWhiteboardTargetResolver } from './mcp/whiteboard-bridge'
-import { boardReadout } from './mcp/tools/whiteboard-tools'
+import { sessions as slidesSessions } from '../../../slides/src/main/session-state'
 import {
   configureSheetsRuntime,
   exportSheetsPdfHeadless,
@@ -234,7 +205,6 @@ import {
   pendingUnsavedNewRecoveries,
   unmarkSheetsUnsavedNew,
   sheetsSuggestedPathTaken,
-  authorizeMcpSheetWrite,
   sendSheetsMenuAction,
   sheetsFileRenamed,
   setSheetsActivateTabHook,
@@ -249,7 +219,6 @@ import {
 import { setDelimitedImportLimit } from '../../../sheets/src/main/csv-import-limit'
 import {
   configureSlidesRuntime,
-  discardSlidesRecovery,
   exportSlidesPdfHeadless,
   installSlidesMenu,
   readSlidesRecentFiles,
@@ -287,10 +256,7 @@ import { closePdfPasswordDialog, promptPdfPassword } from './pdf-password-dialog
 import {
   configureMarkdownRuntime,
   exportMarkdownPdfHeadless,
-  markdownDiscardPendingAssets,
   markdownFileRenamed,
-  markdownReadText,
-  markdownSaveToPath,
   requestMarkdownSave,
   sendMarkdownExportRequest,
   sendMarkdownPrintRequest,
@@ -300,10 +266,7 @@ import {
 import {
   configureHtmlRuntime,
   exportHtmlHeadless,
-  htmlDiscardPendingAssets,
   htmlFileRenamed,
-  htmlReadText,
-  htmlSaveToPath,
   registerPrivilegedSchemes,
   requestHtmlSave,
   sendHtmlExportRequest,
@@ -404,14 +367,11 @@ import { installShellCloseGuard } from './window-close-guard'
 import {
   activateDetached,
   closeDetachedForWebContents,
-  closeDetachedWithoutPrompt,
   describeDetachedWebContents,
   createDetachedEditorWindow,
   detachedFilePaths,
-  detachedOpenDocuments,
   detachedRenameFile,
   detachedSetFileFor,
-  detachedWebContentsFor,
   detachedSetTitleFor,
   detachedWindowForWebContents,
   detachedTabsOf,
@@ -426,7 +386,6 @@ import {
   focusedDetachedKind,
   focusedDetachedTab,
   isDetachedEditorWindow,
-  isDetachedTabId,
   isTearingOff,
   setDetachedChangedListener,
   setDockHost,
@@ -524,20 +483,6 @@ const SLIDES_OUT = app.isPackaged
 const PDF_OUT = app.isPackaged
   ? join(process.resourcesPath, 'modules', 'pdf')
   : join(APPS_ROOT, 'pdf', 'out')
-let cliRunner: ReturnType<typeof createCliRunner> | null = null
-/** the bundled genoffice CLI on the app's own Node runtime (MCP headless tools) */
-function bundledCliRunner(): ReturnType<typeof createCliRunner> {
-  cliRunner ??= createCliRunner({
-    executable: process.execPath,
-    entry: app.isPackaged
-      ? join(process.resourcesPath, 'cli', 'genoffice.cjs')
-      : join(APPS_ROOT, '..', 'packages', 'cli', 'dist', 'genoffice.cjs'),
-    // the sheets engine the app itself runs; the CLI's own lookup only knows the packaged layout and a checkout
-    env: existsSync(SIDECAR_BIN) ? { XLSX_SIDECAR_PATH: SIDECAR_BIN } : {},
-  })
-  return cliRunner
-}
-
 const MARKDOWN_OUT = app.isPackaged
   ? join(process.resourcesPath, 'modules', 'markdown')
   : join(APPS_ROOT, 'markdown', 'out')
@@ -733,21 +678,6 @@ function currentAutoSaveDefault(): AutoSaveDefault {
     updatedAt: typeof updatedAt === 'number' && updatedAt > 0 ? updatedAt : 0,
   }
   return cachedAutoSaveDefault
-}
-
-/** MCP server settings (persisted in userData/app-settings.json; default off). */
-function currentMcpSettings(): McpSettings {
-  const saved = readAppSettings(APP_SETTINGS_PATH())
-  const port = saved.mcpPort
-  return {
-    enabled: saved.mcpEnabled === true,
-    port:
-      typeof port === 'number' && Number.isInteger(port) && port > 0 && port < 65536
-        ? port
-        : DEFAULT_MCP_PORT,
-    background: saved.mcpBackground === true,
-    logging: saved.mcpLogging === true,
-  }
 }
 
 let cachedTabSleepEnabled: boolean | null = null
@@ -5174,8 +5104,8 @@ function newDocTab(): void {
   }
 }
 
-/** MCP: open a blank docs tab and return its webContents id, for the visible-editor bridge */
-function openBlankDocsTabForMcp(): number {
+/** Open a blank docs tab and return its webContents id (used by whiteboard-to-docs insert). */
+function openBlankDocsTabForInsert(): number {
   if (!tabManager) throw new Error('GenOffice is not ready')
   const tabId = tabManager.openDocsTab(undefined, { newBlank: true })
   const view = tabManager.docsTabs().find((t) => t.id === tabId)
@@ -5185,70 +5115,8 @@ function openBlankDocsTabForMcp(): number {
   return view.webContents.id
 }
 
-/**
- * MCP: open a blank sheets tab and return its webContents id, for the
- * visible-grid bridge. Like the app's own "new spreadsheet", a real blank
- * .xlsx is created up front (the save pipeline needs an on-disk workbook;
- * the fallback in-memory demo grid cannot save) — but the AI auto-rename
- * marking is skipped, the file name is the agent's business.
- */
-async function openBlankSheetsTabForMcp(): Promise<number> {
-  if (!tabManager) throw new Error('GenOffice is not ready')
-  const filePath = uniquePathIn(defaultSaveDir(), `${tm('untitledSheet')}.xlsx`)
-  await atomicWriteFile(filePath, await blankXlsxBuffer())
-  const tabId = tabManager.openSheetsTab(filePath)
-  const view = tabManager.sheetsTabs().find((t) => t.id === tabId)
-  if (!view) {
-    // the tab never appeared, so nothing will ever consume this file
-    try {
-      rmSync(filePath)
-    } catch (error) {
-      console.warn('[mcp] could not remove the unused blank workbook:', error)
-    }
-    throw new Error('the new spreadsheet tab could not be opened')
-  }
-  const wcId = view.webContents.id
-  mcpBlankSheetPaths.set(wcId, filePath)
-  view.webContents.once('destroyed', () => mcpBlankSheetPaths.delete(wcId))
-  // Same nudge the interactive path uses: the renderer subscribes to the open
-  // action only after Univer mounts, so a single push can land in the void on a
-  // cold start and leave the tab sitting on a blank in-memory workbook.
-  startQueuedWorkbookNudge()
-  recordStarPromptDocOpen()
-  analytics.track('file_new', { kind: 'xlsx' })
-  return view.webContents.id
-}
-
-/** backing files of blank sheets tabs created by the MCP session tools */
-const mcpBlankSheetPaths = new Map<number, string>()
-
-/**
- * MCP: drop a blank sheets tab whose session never became ready, and delete the
- * empty workbook created for it. Without this a failed `create_session` leaves
- * an orphan tab plus an .xlsx in the default save folder that the user never
- * asked for — and nothing in the MCP surface can clean either one up.
- */
-function abandonBlankSheetsTabForMcp(wcId: number): void {
-  const manager = tabManager
-  const filePath = mcpBlankSheetPaths.get(wcId)
-  mcpBlankSheetPaths.delete(wcId)
-  if (!manager) return
-  // the grid may already be usable while the MCP bridge is not: keep anything the user typed
-  if (manager.dirtySheetsTabs().some((t) => t.webContents.id === wcId)) return
-  if (!abandonBlankTabForMcp(manager.sheetsTabs(), wcId)) return
-  if (!filePath) return
-  try {
-    if (existsSync(filePath)) rmSync(filePath)
-  } catch (error) {
-    console.warn('[mcp] could not remove the unused blank workbook:', error)
-  }
-}
-
-/**
- * MCP: close a tab whose session never became ready. Returns false when the
- * tab could not be closed (it is already gone, or the close failed).
- */
-function abandonBlankTabForMcp(
+/** Close a blank tab that never became ready for insertion. */
+function abandonBlankTab(
   tabs: Array<{ id: string; webContents: WebContents }>,
   wcId: number,
 ): boolean {
@@ -5257,13 +5125,13 @@ function abandonBlankTabForMcp(
   try {
     return tabManager.closeTabWithoutPrompt(tab.id)
   } catch (error) {
-    console.warn('[mcp] could not close the unused tab:', error)
+    console.warn('[shell] could not close the unused tab:', error)
     return false
   }
 }
 
-/** MCP: open a blank slides tab and return its webContents id, for the visible-deck bridge */
-function openBlankSlidesTabForMcp(): number {
+/** Open a blank slides tab and return its webContents id (used by whiteboard-to-slides insert). */
+function openBlankSlidesTabForInsert(): number {
   if (!tabManager) throw new Error('GenOffice is not ready')
   const tabId = tabManager.openSlidesTab()
   const view = tabManager.slidesTabs().find((t) => t.id === tabId)
@@ -5271,6 +5139,22 @@ function openBlankSlidesTabForMcp(): number {
   recordStarPromptDocOpen()
   analytics.track('file_new', { kind: 'pptx' })
   return view.webContents.id
+}
+
+/** Wait until a newly opened slides tab has registered its editing session. */
+async function waitSlidesSession(wcId: number, timeoutMs = 20_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    if (slidesSessions.has(wcId)) return
+    const wc = webContents.fromId(wcId)
+    if (!wc || wc.isDestroyed()) {
+      throw new Error('the presentation tab was closed before it became ready')
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`the presentation did not become ready within ${timeoutMs}ms`)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
 }
 
 function newSlideTab(): void {
@@ -5845,54 +5729,6 @@ function registerHomeIpc(): void {
       properties: ['openDirectory', 'createDirectory'],
     })
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]!
-  })
-
-  ipcMain.handle(HOME_CHANNELS.getMcpStatus, () => mcpStatus())
-
-  ipcMain.handle(HOME_CHANNELS.setMcpSettings, async (_event, patch: unknown) => {
-    if (!patch || typeof patch !== 'object') return mcpStatus()
-    const request = patch as {
-      enabled?: unknown
-      port?: unknown
-      background?: unknown
-      logging?: unknown
-    }
-    const current = currentMcpSettings()
-    const enabled = typeof request.enabled === 'boolean' ? request.enabled : current.enabled
-    const port =
-      typeof request.port === 'number' &&
-      Number.isInteger(request.port) &&
-      request.port > 0 &&
-      request.port < 65536
-        ? request.port
-        : current.port
-    const background =
-      typeof request.background === 'boolean' ? request.background : current.background
-    const logging = typeof request.logging === 'boolean' ? request.logging : current.logging
-    writeAppSettings(APP_SETTINGS_PATH(), {
-      mcpEnabled: enabled,
-      mcpPort: port,
-      mcpBackground: background,
-      mcpLogging: logging,
-    })
-    try {
-      return await applyMcpSettings({ enabled, port, background, logging })
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      return { ...mcpStatus(), error: message }
-    }
-  })
-
-  ipcMain.handle(HOME_CHANNELS.getMcpLogs, () => getMcpRecentLogs())
-
-  ipcMain.handle(HOME_CHANNELS.clearMcpLogs, () => {
-    clearMcpLogs()
-  })
-
-  ipcMain.handle(HOME_CHANNELS.openMcpLogFile, () => {
-    revealMcpLogFile()
-    const logPath = mcpLogFilePath()
-    if (logPath) shell.showItemInFolder(logPath)
   })
 
   ipcMain.handle(HOME_CHANNELS.getAnalyticsEnabled, (): boolean => analyticsEnabled())
@@ -7521,7 +7357,6 @@ async function installMainProcessProxy(): Promise<void> {
 // ---- lifecycle (the shell is the only owner) ----
 
 let pendingLaunchPaths = collectLaunchPaths(process.argv)
-let controlServer: ControlServer | null = null
 
 // show() does not un-minimize, and on macOS ⌘W destroys the shell window while the
 // app keeps running — either way a file opened from Finder would land out of sight.
@@ -7562,14 +7397,6 @@ installNavigationGuard(app)
 installContextMenu(app, () => contextMenuLabels(currentLang()))
 registerDocsIpc()
 registerHomeIpc()
-registerIntegrationsIpc({
-  cliDir: app.isPackaged
-    ? join(process.resourcesPath, 'cli')
-    : join(APPS_ROOT, '..', 'packages', 'cli', 'bin'),
-  cliPackageJson: app.isPackaged
-    ? join(process.resourcesPath, 'cli', 'package.json')
-    : join(APPS_ROOT, '..', 'packages', 'cli', 'package.json'),
-})
 registerTabsIpc()
 registerDroppedFilesIpc()
 
@@ -7732,44 +7559,39 @@ app.whenReady().then(async () => {
     // settings write failures must never block startup
   }
   // off the startup path: a symlink / registry write nobody is waiting for
-  setTimeout(() => installCliLinkBestEffort(APP_SETTINGS_PATH()), 3000)
   initAnalytics()
   analytics.track('app_launch')
   startSheetsCaptureServer()
-  // Register the docs renderer bridge listeners before the MCP server can take
-  // a visible-editing request.
+  // Register the docs renderer command bridge for whiteboard-to-docs insertion.
   installDocsBridge()
-  installSheetsBridge()
-  // MCP server: localhost-only, docx generation for external agents. Deps are
-  // injected so the mcp module never imports this file back.
-  // family controls are referenced twice (their own tools + the open-documents
-  // tool), so create them once here
-  const mcpDocsControl = createDocsControl({
-    openBlankTab: () => openBlankDocsTabForMcp(),
-    authorizeSave: authorizeMcpDocWrite,
+  const docsBridge = createDocsCommandBridge({
+    openBlankTab: () => openBlankDocsTabForInsert(),
     abandonBlankTab: (wcId) => {
-      if (tabManager) abandonBlankTabForMcp(tabManager.docsTabs(), wcId)
-    },
-  })
-  const mcpSlidesControl = createSlidesControl({
-    openBlankTab: () => openBlankSlidesTabForMcp(),
-    abandonBlankTab: (wcId) => {
-      if (tabManager) abandonBlankTabForMcp(tabManager.slidesTabs(), wcId)
+      if (tabManager) abandonBlankTab(tabManager.docsTabs(), wcId)
     },
   })
   const insertTabs = (kind: 'docs' | 'slides') =>
     (kind === 'docs' ? tabManager?.docsTabs() : tabManager?.slidesTabs()) ?? []
   boardInsertHost = {
     latestTab: (kind) => tabManager?.latestLiveTab(kind)?.webContents.id,
-    openBlankTab: (kind) =>
-      kind === 'docs' ? mcpDocsControl.openBlankTab() : mcpSlidesControl.openBlankTab(),
-    abandonBlankTab: (kind, wcId) => void abandonBlankTabForMcp(insertTabs(kind), wcId),
+    openBlankTab: async (kind) => {
+      if (kind === 'docs') return docsBridge.openBlankTab()
+      const wcId = openBlankSlidesTabForInsert()
+      try {
+        await waitSlidesSession(wcId)
+      } catch (error) {
+        abandonBlankTab(insertTabs('slides'), wcId)
+        throw error
+      }
+      return wcId
+    },
+    abandonBlankTab: (kind, wcId) => void abandonBlankTab(insertTabs(kind), wcId),
     insert: async (kind, wcId, picture) => {
       if (kind === 'slides') {
         const { base64, width, height } = picture
         return insertPictureInTab(wcId, { base64, width, height })
       }
-      await mcpDocsControl.runCommand(wcId, 'insert_picture_at_selection', {
+      await docsBridge.runCommand(wcId, 'insert_picture_at_selection', {
         dataUrl: picture.dataUrl,
       })
     },
@@ -7778,81 +7600,6 @@ app.whenReady().then(async () => {
       if (tab) tabManager?.activateTab(tab.id)
     },
   }
-  const mcpSheetsControl = createSheetsControl({
-    openBlankTab: () => openBlankSheetsTabForMcp(),
-    authorizeSave: authorizeMcpSheetWrite,
-    abandonBlankTab: (wcId) => abandonBlankSheetsTabForMcp(wcId),
-  })
-  const mcpWhiteboardControl = createWhiteboardControl()
-  const mcpOpenTargets: OpenTargetDeps = {
-    list: async () => {
-      const tabs = tabManager ? await tabManager.openDocuments() : []
-      return [...tabs, ...(await detachedOpenDocuments())]
-    },
-    webContentsFor: (tabId) =>
-      tabManager?.webContentsForTab(tabId) ?? detachedWebContentsFor(tabId),
-    // an agent editing a background tab would otherwise work where nobody can
-    // see it: switch to that tab and bring its window forward first
-    activate: (tabId) => {
-      if (!activateDetached(tabId)) tabManager?.activateTab(tabId)
-    },
-    revealWindow: (tabId) => {
-      if (!isDetachedTabId(tabId)) revealShellWindow()
-    },
-  }
-  configureMcpRuntime({
-    version: app.getVersion(),
-    defaultSaveDir: () => defaultSaveDir(),
-    openPath: (filePath) => routeDocumentPath(filePath),
-    docsControl: mcpDocsControl,
-    slidesControl: mcpSlidesControl,
-    sheetsControl: mcpSheetsControl,
-    // documents the user has open: the tab list plus each family's own bridge,
-    // so an agent reaches a tab nobody but the user opened
-    openDocumentsControl: createOpenDocumentsControl({
-      list: async () => {
-        const tabs = tabManager ? await tabManager.openDocuments() : []
-        return [...tabs, ...(await detachedOpenDocuments())]
-      },
-      webContentsFor: (tabId) =>
-        tabManager?.webContentsForTab(tabId) ?? detachedWebContentsFor(tabId),
-      closeTab: (tabId) =>
-        closeDetachedWithoutPrompt(tabId) || (tabManager?.closeTabWithoutPrompt(tabId) ?? false),
-      defaultSaveDir: () => defaultSaveDir(),
-      docs: mcpDocsControl,
-      sheets: mcpSheetsControl,
-      slides: mcpSlidesControl,
-      slidesDiscard: discardSlidesRecovery,
-      markdown: {
-        read: markdownReadText,
-        save: markdownSaveToPath,
-        discard: markdownDiscardPendingAssets,
-      },
-      html: {
-        read: htmlReadText,
-        save: htmlSaveToPath,
-        discard: htmlDiscardPendingAssets,
-      },
-      whiteboard: {
-        read: async (contents) => boardReadout(await whiteboardBoard(contents)),
-        save: saveWhiteboardTo,
-        discard: discardWhiteboardRecovery,
-      },
-    }),
-    // the headless create_*/read_* tools delegate to the bundled genoffice CLI
-    // (the same engines, no second implementation); it runs on the app's own
-    // Node runtime via ELECTRON_RUN_AS_NODE
-    cliRunner: bundledCliRunner(),
-    // lets the content tools take a `document` argument (tab id or path) and edit
-    // a tab the *user* has open, with no create_session involved
-    resolveTarget: createOpenTargetResolver(mcpOpenTargets),
-    whiteboardControl: mcpWhiteboardControl,
-    resolveWhiteboardTarget: createWhiteboardTargetResolver(mcpOpenTargets),
-    logFilePath: join(app.getPath('userData'), 'mcp-log.txt'),
-  })
-  void startMcpFromSettings(currentMcpSettings()).catch((error) => {
-    console.error('[mcp] failed to start on boot:', error)
-  })
   installGrantRelease()
   installUiScale()
   installTabKeys()
@@ -7920,23 +7667,6 @@ app.whenReady().then(async () => {
   openWithLastSession(pendingLaunchPaths)
   pendingLaunchPaths = []
   for (const recoverAs of pendingUnsavedNewRecoveries()) void newSheetTab(recoverAs)
-
-  startControlServer(
-    app.getPath('userData'),
-    controlHandler({
-      reveal: revealShellWindow,
-      openDocument: openDocumentPath,
-      activateTab: (id) => {
-        if (!activateDetached(id)) tabManager?.activateTab(id)
-      },
-      findTab: (path) => tabManager?.findTabByPath(path) ?? findDetachedTabByPath(path),
-    }),
-  ).then(
-    (server) => {
-      controlServer = server
-    },
-    (err: unknown) => console.warn('[control] not listening:', err),
-  )
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length > 0) return
@@ -8029,9 +7759,6 @@ app.on('before-quit', () => {
   // No close prompt may fall through to "Save" during shutdown
   markSheetsShuttingDown()
   stopSheetsSidecar()
-  // release the MCP port synchronously (macOS keeps the process alive after
-  // the last window closes, so window-all-closed is not enough)
-  stopMcpSync()
   // a quit path that skips the window 'closed' event must not leave a
   // still-armed restore behind: it would count as a crashed attempt at the
   // next launch (review of genoffice#2905). Idempotent with the closed-handler flush.
@@ -8043,7 +7770,6 @@ app.on('will-quit', () => {
   fileIndexer?.stop()
   fileIndexStore?.close()
   for (const watcher of folderWatchers.values()) watcher.close()
-  controlServer?.close()
   // a second instance that lost the lock quits too; it must not delete the running editor's list
   if (ownsOpenDocumentsRegistry) clearOpenDocuments(OPEN_DOCUMENTS_PATH())
 })

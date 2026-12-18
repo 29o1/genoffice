@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { parseDocx } from '../../docx-engine/src/index'
-import { bmpToPng, convertHwpxToDocx, HwpConvertError } from '../src/index'
+import { bmpToPng, convertHwpToDocx, convertHwpxToDocx, HwpConvertError } from '../src/index'
 
 const NS =
   'xmlns:hp="http://www.hancom.co.kr/hwpml/2011/paragraph" xmlns:hs="http://www.hancom.co.kr/hwpml/2011/section"' +
@@ -410,6 +410,9 @@ describe('convertHwpxToDocx', () => {
     const ole = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0])
     await expect(convertHwpxToDocx(ole)).rejects.toBeInstanceOf(HwpConvertError)
     await expect(convertHwpxToDocx(ole)).rejects.toMatchObject({ code: 'hwp-binary' })
+    await expect(convertHwpToDocx(ole)).rejects.toMatchObject({ code: 'hwp-binary' })
+    const hwp3 = new TextEncoder().encode('HWP Document File V3.00')
+    await expect(convertHwpToDocx(hwp3)).rejects.toMatchObject({ code: 'hwp-binary' })
   })
 
   it('rejects a zip that is not an HWPX package', async () => {

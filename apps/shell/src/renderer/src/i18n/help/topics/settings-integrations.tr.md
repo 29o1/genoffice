@@ -1,8 +1,8 @@
-# Ayarlar, dil, tema ve MCP tümleştirmeleri
+# Ayarlar, dil ve tema
 
 ## Ayarları açma
 
-Giriş'in sol altındaki ayarlar düğmesi ayarlar panelini açar. Üç bölümü vardır: Genel, Tümleştirmeler ve Hakkında.
+Giriş'in sol altındaki ayarlar düğmesi ayarlar panelini açar. İki bölümü vardır: Genel ve Hakkında.
 
 ![Ayarlar ▸ Genel: dil, tema, Otomatik Kaydet ve kullanım istatistikleri anahtarının bulunduğu yer](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Açık / Koyu / Sistem. Sistem, işletim sisteminin görünümünü izler ve dü
 
 Ayarlar, GenOffice'i .docx / .xlsx / .pptx / .pdf ve benzerleri için işleyici olarak kaydedebilir (platform düzeyinde varsayılan uygulama kaydı; istendiğinde onaylayın).
 
-## Üçüncü taraf bildirimleri ve güncellemeler
+## Güncellemeler
 
-- Yardım ▸ Üçüncü taraf bildirimleri: uygulamayla gönderilen tam açık kaynak lisans envanteri.
 - Yardım ▸ Güncellemeleri denetle: elle denetimi tetikler; daha yeni bir sürüm yükleme ister.
-
-## MCP tümleştirmesi (ileri düzey kullanıcılar / MCP istemcileri için)
-
-**Tümleştirmeler**, GenOffice'i harici araçlara ve kodlama aracılarına bağlayan bölmedir ve kendi makalesi vardır: Kodlama aracısı bağlama. Kısa sürüm — yerel komut satırını veya MCP'yi kullanın, o bölümü izleyin, sonra istemcinizden bir oturum başlatın.
-
-![Ayarlar ▸ Tümleştirmeler: CLI başlatıcı durumu ve MCP yapılandırma seçenekleri](img/settings-integrations.png)
-
-**Yerel HTTP sunucusu** altında uygulama sunucuyu kendisi çalıştırabilir — bir etkinleştirme anahtarı, bir bağlantı noktası — ve **Gelişmiş**, durum denetimi URL'si ile günlük dosyasını ekler. Yalnızca localhost üzerinde dinler.
-
-## Komut satırı kopya kağıdı
-
-| Komut              | Ne yapar                      |
-| ------------------ | ----------------------------- |
-| `genoffice <file>` | bir dosya açar                |
-| `genoffice mcp`    | yerel MCP sunucusunu başlatır |
-| `genoffice --help` | tüm komutlar ve bayraklar     |

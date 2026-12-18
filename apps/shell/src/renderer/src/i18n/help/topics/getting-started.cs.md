@@ -88,4 +88,4 @@ Tím pádem zůstává ⌥⌘D volný, aby ho GenOffice na macOS mohla použít,
 
 - Kde jsou soubory: [Obrazovka domovské stránky](help://home-screen).
 - Správa mnoha otevřených souborů: [Karty a správa oken](help://tabs-and-windows).
-- Jazyk, motiv, výchozí aplikace: [Nastavení, jazyk, motiv a integrace MCP](help://settings-integrations).
+- Jazyk, motiv, výchozí aplikace: [Nastavení, jazyk a motiv](help://settings-integrations).

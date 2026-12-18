@@ -1,16 +1,14 @@
 /**
  * A cell border the user removes is written as "nil". Word lets a cell's
  * "none" fall back to the table's own borders and draws them, so the page
- * (no line) and the file (a line in Word) disagreed. Both writers are covered:
- * Table Design > Borders > No Border and the AI table tool.
+ * (no line) and the file (a line in Word) disagreed.
  */
 import { test, expect, type Page } from '@playwright/test'
 import JSZip from 'jszip'
-import http from 'node:http'
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { launchShell, closeAndSaveVideo, waitForPageWithUrl, freeMcpPort } from './helpers'
+import { launchShell, closeAndSaveVideo, waitForPageWithUrl } from './helpers'
 import { docxWith, para, saveFromMenu } from './docs-objects-fixture'
 
 const VIDEO_DIR = 'docs-table-border-nil'
@@ -109,122 +107,6 @@ test('No Border on a bordered table writes nil on every cell, and the file reads
     await close(session)
     session = await open(docPath)
     expect(await drawnSides(session.page)).toEqual(BARE)
-  } finally {
-    await close(session)
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-interface Rpc {
-  headers: http.IncomingHttpHeaders
-  body: { result?: { isError?: boolean; content?: Array<{ text?: string }> } } | null
-}
-
-function postMcp(port: number, sessionId: string | null, payload: unknown): Promise<Rpc> {
-  return new Promise((resolve, reject) => {
-    const data = JSON.stringify(payload)
-    const req = http.request(
-      {
-        hostname: '127.0.0.1',
-        port,
-        path: '/mcp',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(data),
-          Accept: 'application/json, text/event-stream',
-          ...(sessionId ? { 'Mcp-Session-Id': sessionId } : {}),
-        },
-      },
-      (res) => {
-        let text = ''
-        res.on('data', (c) => (text += c))
-        res.on('end', () => {
-          const json = text.trim().startsWith('{')
-            ? text
-            : (text
-                .split('\n')
-                .find((l) => l.startsWith('data: '))
-                ?.slice(6) ?? 'null')
-          resolve({ headers: res.headers, body: JSON.parse(json) as Rpc['body'] })
-        })
-      },
-    )
-    req.on('error', reject)
-    req.end(data)
-  })
-}
-
-const healthy = (port: number) =>
-  new Promise<boolean>((resolve) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path: '/health' }, (res) => {
-      res.resume()
-      resolve(res.statusCode === 200)
-    })
-    req.on('error', () => resolve(false))
-  })
-
-test('the AI table tool writes nil for borders it removes, whether asked with null or with "none"', async () => {
-  test.setTimeout(180_000)
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'genoffice-e2e-border-nil-')))
-  const docPath = join(dir, 'ai-no-border.docx')
-  writeFileSync(docPath, await docxWith(para('Before') + TABLE + para('After')))
-  const port = await freeMcpPort()
-  let session = await open(docPath, { mcpEnabled: true, mcpPort: port })
-  try {
-    const { app, page } = session
-    await expect.poll(() => healthy(port), { timeout: 20_000 }).toBe(true)
-    const init = await postMcp(port, null, {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'initialize',
-      params: {
-        protocolVersion: '2024-11-05',
-        capabilities: {},
-        clientInfo: { name: 'e2e', version: '1.0' },
-      },
-    })
-    const sessionId = String(init.headers['mcp-session-id'] ?? '')
-    await postMcp(port, sessionId, { jsonrpc: '2.0', method: 'notifications/initialized' })
-    const target = { blockIndexes: [1] }
-    const applied = await postMcp(port, sessionId, {
-      jsonrpc: '2.0',
-      id: 2,
-      method: 'tools/call',
-      params: {
-        name: 'apply_ops',
-        arguments: {
-          document: docPath,
-          ops: [
-            { op: 'setTableCellFormat', target, borders: null },
-            {
-              op: 'setTableCellFormat',
-              target,
-              range: { row: 2, col: 0, colEnd: 2 },
-              borders: { bottom: { style: 'single', width: 1.5 }, top: { style: 'none' } },
-            },
-          ],
-        },
-      },
-    })
-    expect(
-      applied.body?.result?.isError,
-      applied.body?.result?.content?.map((c) => c.text).join(''),
-    ).toBeFalsy()
-    const lastRow = ['Bottom', 'Bottom', 'Bottom']
-    await expect.poll(() => drawnSides(page)).toEqual([BARE[0], BARE[0], lastRow])
-
-    await saveFromMenu(app)
-    await expect
-      .poll(() => savedCellBorders(docPath), { timeout: 30_000 })
-      .toEqual([
-        ...Array.from({ length: 6 }, () => NIL),
-        ...Array.from({ length: 3 }, () => ({ ...NIL, bottom: 'single' })),
-      ])
-
-    await close(session)
-    session = await open(docPath)
-    expect(await drawnSides(session.page)).toEqual([BARE[0], BARE[0], lastRow])
   } finally {
     await close(session)
     rmSync(dir, { recursive: true, force: true })

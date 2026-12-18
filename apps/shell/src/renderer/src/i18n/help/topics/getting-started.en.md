@@ -88,4 +88,4 @@ That leaves ⌥⌘D free for GenOffice to use on macOS, if a future command want
 
 - Where files live: [The Home screen](help://home-screen).
 - Managing many open files: [Tabs and window management](help://tabs-and-windows).
-- Language, theme, default apps: [Settings, language, theme and MCP integrations](help://settings-integrations).
+- Language, theme, default apps: [Settings, language and theme](help://settings-integrations).

@@ -88,4 +88,4 @@ Windows 并不是把 Mac 上那两个组合改写一遍。Excel for Mac 给 Shee
 
 - 想知道文件都放哪了：看[主屏（Home）](help://home-screen)一章。
 - 想管理一堆打开的文件：看[标签页与窗口管理](help://tabs-and-windows)。
-- 想改语言、主题、默认应用：看[设置、语言、主题与 MCP 集成](help://settings-integrations)。
+- 想改语言、主题、默认应用：看[设置、语言与主题](help://settings-integrations)。

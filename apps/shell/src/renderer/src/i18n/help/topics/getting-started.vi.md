@@ -88,4 +88,4 @@ Như vậy ⌥⌘D vẫn còn trống để GenOffice dùng trên macOS, nếu m
 
 - Tập tin nằm ở đâu: [Màn hình Trang chủ](help://home-screen).
 - Quản lý nhiều tập tin đang mở: [Quản lý thẻ và cửa sổ](help://tabs-and-windows).
-- Ngôn ngữ, chủ đề, ứng dụng mặc định: [Cài đặt, ngôn ngữ, chủ đề và tích hợp MCP](help://settings-integrations).
+- Ngôn ngữ, chủ đề, ứng dụng mặc định: [Cài đặt, ngôn ngữ và chủ đề](help://settings-integrations).

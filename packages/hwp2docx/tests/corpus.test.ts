@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import { parseDocx } from '../../docx-engine/src/index'
-import { convertHwpToDocx, convertHwpxToDocx, hwpToHwpx } from '../src/index'
+import { convertHwpToDocx } from '../src/index'
 
 const dir = process.env.HWPX_CORPUS_DIR
 
@@ -19,7 +19,7 @@ function walk(root: string): string[] {
   for (const name of readdirSync(root)) {
     const path = join(root, name)
     if (statSync(path).isDirectory()) out.push(...walk(path))
-    else if (/\.hwpx?$/i.test(name)) out.push(path)
+    else if (/\.hwpx$/i.test(name)) out.push(path)
   }
   return out
 }
@@ -66,15 +66,10 @@ describe.skipIf(!dir)('hwpx corpus', () => {
   for (const file of files) {
     it(file.slice(dir!.length + 1), async () => {
       const bytes = new Uint8Array(readFileSync(file))
-      const binary = bytes[0] === 0xd0 && bytes[1] === 0xcf
-      if (binary) {
-        // the strict HWPX entry point refuses it; the content-routed one converts it
-        await expect(convertHwpxToDocx(bytes)).rejects.toMatchObject({ code: 'hwp-binary' })
-      }
       const result = await convertHwpToDocx(bytes)
       const parsed = await parseDocx(result.docx)
       expect(parsed.blocks.length).toBeGreaterThan(0)
-      const source = await hwpxText(binary ? await hwpToHwpx(bytes) : bytes)
+      const source = await hwpxText(bytes)
       const converted = await docxText(result.docx)
       // character multiset overlap: how much of the source text the .docx carries
       // (order-insensitive, so one missing caption cannot cascade into a miss)

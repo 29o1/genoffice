@@ -1,8 +1,8 @@
-# Ustawienia, język, motyw i integracje MCP
+# Ustawienia, język i motyw
 
 ## Otwieranie ustawień
 
-Przycisk ustawień w lewym dolnym rogu strony głównej otwiera panel ustawień. Ma trzy sekcje: Ogólne, Integracje i O aplikacji.
+Przycisk ustawień w lewym dolnym rogu strony głównej otwiera panel ustawień. Ma dwie sekcje: Ogólne i O aplikacji.
 
 ![Ustawienia ▸ Ogólne, gdzie znajdują się język, motyw, automatyczny zapis i przełącznik statystyk użycia](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Jasny / Ciemny / Zgodnie z systemem. Opcja Zgodnie z systemem podąża za wyglą
 
 Ustawienia mogą zarejestrować GenOffice jako obsługę plików .docx / .xlsx / .pptx / .pdf i podobnych (rejestracja aplikacji domyślnej na poziomie systemu; potwierdzenie, gdy aplikacja o to poprosi).
 
-## Informacje o oprogramowaniu innych firm i aktualizacje
+## Aktualizacje
 
-- Pomoc ▸ Informacje o oprogramowaniu innych firm: pełny wykaz licencji open source dołączony do aplikacji.
 - Pomoc ▸ Sprawdź aktualizacje…: uruchamia ręczne sprawdzenie; nowsza wersja wyświetla monit o instalacji.
-
-## Integracja MCP (dla zaawansowanych użytkowników i klientów MCP)
-
-**Integracje** to panel łączący GenOffice z zewnętrznymi narzędziami i agentami programistycznymi; ma własny artykuł: Podłączenie z agentem programistycznym. Wersja skrócona — skorzystaj z lokalnego wiersza poleceń albo MCP, wykonaj kroki z wybranej sekcji, a potem rozpocznij sesję w swoim kliencie.
-
-![Ustawienia ▸ Integracje: stan uruchamiania CLI i opcje konfiguracji MCP](img/settings-integrations.png)
-
-W sekcji **Lokalny serwer HTTP** aplikacja może też sama uruchomić ten serwer — przełącznik włączania i port —, a **Zaawansowane** dodaje adres sprawdzenia stanu i plik dziennika, zamiast zostawiać serwer asystentowi. Nasłuchuje wyłącznie na localhost.
-
-## Ściągawka z poleceń
-
-| Polecenie          | Co robi                      |
-| ------------------ | ---------------------------- |
-| `genoffice <plik>` | otwiera plik                 |
-| `genoffice mcp`    | uruchamia lokalny serwer MCP |
-| `genoffice --help` | wszystkie polecenia i opcje  |

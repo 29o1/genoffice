@@ -1,8 +1,8 @@
-# Pengaturan, bahasa, tema, dan integrasi MCP
+# Pengaturan, bahasa, dan tema
 
 ## Membuka pengaturan
 
-Tombol pengaturan di kiri bawah Beranda membuka panel pengaturan. Panel ini memiliki tiga bagian: Umum, Integrasi, dan Tentang.
+Tombol pengaturan di kiri bawah Beranda membuka panel pengaturan. Panel ini memiliki dua bagian: Umum dan Tentang.
 
 ![Pengaturan ▸ Umum, tempat bahasa, tema, Autosave, dan sakelar statistik penggunaan berada](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Terang / Gelap / Ikuti Sistem. Mode Ikuti Sistem mengikuti tampilan sistem opera
 
 Pengaturan dapat mendaftarkan GenOffice sebagai aplikasi penangan .docx / .xlsx / .pptx / .pdf dan sejenisnya (pendaftaran aplikasi predefinida tingkat sistem; konfirmasi saat diminta).
 
-## Pemberitahuan pihak ketiga dan pembaruan
+## Pembaruan
 
-- Bantuan ▸ Pemberitahuan Perangkat Lunak Pihak Ketiga: inventaris lengkap lisensi OSS yang disertakan dengan aplikasi.
 - Bantuan ▸ Periksa Pembaruan…: memicu pemeriksaan manual; versi yang lebih baru menawarkan dipasang.
-
-## Integrasi MCP (untuk pengguna lanjutan / klien MCP)
-
-**Integrasi** adalah panel yang menghubungkan GenOffice dengan alat eksternal dan agen coding, dan ia punya artikel tersendiri: Menghubungkan agen coding. Versi singkat — gunakan baris perintah lokal atau MCP, ikuti bagian itu, lalu mulai sesi dari klien Anda.
-
-![Pengaturan ▸ Integrasi: status peluncur CLI dan opsi konfigurasi MCP](img/settings-integrations.png)
-
-Di bawah **Server HTTP lokal**, aplikasi dapat menjalankan server itu sendiri — sakelar aktif dan port — dan **Lanjutan** menambahkan URL pemeriksaan kesehatan serta file log. Ia hanya mendengarkan di localhost.
-
-## Lembar pintasan baris perintah
-
-| Perintah           | Fungsinya                |
-| ------------------ | ------------------------ |
-| `genoffice <file>` | membuka sebuah file      |
-| `genoffice mcp`    | memulai server MCP lokal |
-| `genoffice --help` | semua perintah dan opsi  |

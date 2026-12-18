@@ -88,4 +88,4 @@ To zostawia ⌥⌘D wolny dla GenOffice na macOS, gdyby jakieś przyszłe polece
 
 - Gdzie są pliki: [Ekran strony głównej](help://home-screen).
 - Zarządzanie wieloma otwartymi plikami: [Karty i zarządzanie oknami](help://tabs-and-windows).
-- Język, motyw, aplikacje domyślne: [Ustawienia, język, motyw i integracje MCP](help://settings-integrations).
+- Język, motyw, aplikacje domyślne: [Ustawienia, język i motyw](help://settings-integrations).

@@ -1,8 +1,8 @@
-# Settings, language, theme and MCP integrations
+# Settings, language and theme
 
 ## Opening settings
 
-The settings button at the bottom left of Home opens the settings panel. It has three sections: General, Integrations and About.
+The settings button at the bottom left of Home opens the settings panel. It has two sections: General and About.
 
 ![Settings ▸ General, where language, theme, AutoSave and the usage-statistics switch live](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Light / Dark / System. System follows the OS appearance, and the editors re-skin
 
 Settings can register GenOffice as the handler for .docx / .xlsx / .pptx / .pdf and friends (platform-level default-app registration; confirm when prompted).
 
-## Third-party notices and updates
+## Updates
 
-- Help ▸ Third-party notices: the full OSS license inventory shipped with the app.
 - Help ▸ Check for updates: triggers a manual check; a newer version prompts to install.
-
-## MCP integration (for advanced users / MCP clients)
-
-**Integrations** is the pane that connects GenOffice to external tools and coding agents, and it has its own article: Connecting a coding agent. The short version — use the local command line or MCP, follow that section, then start a session from your client.
-
-![Settings ▸ Integrations: the CLI launcher status and MCP configuration options](img/settings-integrations.png)
-
-Under **Local HTTP server** the app can run the server itself — an enable switch, a port — and **Advanced** adds the health-check URL and the log file. It listens on localhost only.
-
-## Command-line cheat sheet
-
-| Command            | What it does               |
-| ------------------ | -------------------------- |
-| `genoffice <file>` | open a file                |
-| `genoffice mcp`    | start the local MCP server |
-| `genoffice --help` | every command and flag     |

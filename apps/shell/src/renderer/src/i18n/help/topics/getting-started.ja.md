@@ -88,4 +88,4 @@ Windows は Mac 側の 2 つを書き直したものではありません。Exce
 
 - ファイルの置き場所：[ホーム画面](help://home-screen)。
 - 開いているファイルが多いときの管理：[タブとウィンドウの管理](help://tabs-and-windows)。
-- 言語、テーマ、既定のアプリ：[設定、言語、テーマと MCP 連携](help://settings-integrations)。
+- 言語、テーマ、既定のアプリ：[設定、言語とテーマ](help://settings-integrations)。

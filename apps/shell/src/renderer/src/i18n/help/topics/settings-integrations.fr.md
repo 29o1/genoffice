@@ -1,8 +1,8 @@
-# Paramètres, langue, thème et intégrations MCP
+# Paramètres, langue et thème
 
 ## Ouvrir les paramètres
 
-Le bouton des paramètres en bas à gauche de l’accueil ouvre le panneau des paramètres. Il comporte trois sections : Général, Intégrations et À propos.
+Le bouton des paramètres en bas à gauche de l’accueil ouvre le panneau des paramètres. Il comporte deux sections : Général et À propos.
 
 ![Paramètres ▸ Général, où se trouvent la langue, le thème, l’enregistrement automatique et l’interrupteur des statistiques d’utilisation](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Clair / Sombre / Suivre le système. Suivre le système suit l’apparence de l�
 
 Les paramètres peuvent enregistrer GenOffice comme gestionnaire de .docx / .xlsx / .pptx / .pdf et formats similaires (enregistrement d’application par défaut au niveau de la plateforme ; confirmez lorsque l’on vous le demande).
 
-## Mentions relatives aux logiciels tiers et mises à jour
+## Mises à jour
 
-- Aide ▸ Mentions relatives aux logiciels tiers : l’inventaire complet des licences open source livré avec l’application.
 - Aide ▸ Vérifier les mises à jour : déclenche une vérification manuelle ; une version plus récente propose l’installation.
-
-## Intégration MCP (pour les utilisateurs avancés / clients MCP)
-
-**Intégrations** est le panneau qui relie GenOffice aux outils externes et aux agents de codage, et il a son propre article : Connecter un agent de codage. La version courte — utilisez la ligne de commande locale ou MCP, suivez la section correspondante, puis démarrez une session depuis votre client.
-
-![Paramètres ▸ Intégrations : l’état du lanceur CLI et les options de configuration MCP](img/settings-integrations.png)
-
-Sous **Serveur HTTP local**, l’application peut aussi lancer le serveur elle-même — un interrupteur d’activation et un port —, et **Avancé** ajoute l’URL du test de santé et le fichier journal, au lieu de le laisser à l’assistant. Elle n’écoute que sur localhost.
-
-## Aide-mémoire de la ligne de commande
-
-| Commande           | Ce qu’elle fait                 |
-| ------------------ | ------------------------------- |
-| `genoffice <file>` | ouvrir un fichier               |
-| `genoffice mcp`    | démarrer le serveur MCP local   |
-| `genoffice --help` | toutes les commandes et options |

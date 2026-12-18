@@ -88,4 +88,4 @@ Ne feledd, hogy **a ⌥⌘0 a Docsban a Normál stílust, a Sheetsben pedig a K�
 
 - Hol vannak a fájlok: [A kezdőképernyő](help://home-screen).
 - Sok megnyitott fájl kezelése: [Lapok és ablakkezelés](help://tabs-and-windows).
-- Nyelv, téma, alapértelmezett alkalmazások: [Beállítások, nyelv, téma és MCP-integrációk](help://settings-integrations).
+- Nyelv, téma, alapértelmezett alkalmazások: [Beállítások, nyelv és téma](help://settings-integrations).

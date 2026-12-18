@@ -88,4 +88,4 @@ Damit bleibt ⌥⌘D auf macOS frei, falls GenOffice ihn irgendwann für einen n
 
 - Wo Dateien liegen: [Der Startbildschirm](help://home-screen).
 - Viele geöffnete Dateien verwalten: [Tabs und Fensterverwaltung](help://tabs-and-windows).
-- Sprache, Design, Standard-Apps: [Einstellungen, Sprache, Design und MCP-Integrationen](help://settings-integrations).
+- Sprache, Design, Standard-Apps: [Einstellungen, Sprache und Design](help://settings-integrations).

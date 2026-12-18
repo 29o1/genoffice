@@ -42,14 +42,20 @@ describe('findOpenableDocPath', () => {
  */
 describe('OPENABLE_DOC_EXTENSIONS', () => {
   it('covers every extension the argv route and the guard accept', () => {
-    expect(OPENABLE_DOC_EXTENSIONS).toEqual(['docx', 'odt', 'ott', 'doc', 'dot', 'hwpx', 'hwp'])
+    expect(OPENABLE_DOC_EXTENSIONS).toEqual(['docx', 'odt', 'ott', 'doc', 'dot', 'hwpx'])
     for (const extension of OPENABLE_DOC_EXTENSIONS) {
       expect(isOpenableDocPath(`/tmp/Quarterly Plan.${extension.toUpperCase()}`)).toBe(true)
     }
   })
 
   it('rejects the neighbouring formats Docs does not open', () => {
-    for (const path of ['/tmp/notes.txt', '/tmp/legacy.rtf', '/tmp/deck.odp', '/tmp/book.ods']) {
+    for (const path of [
+      '/tmp/notes.txt',
+      '/tmp/legacy.rtf',
+      '/tmp/legacy.hwp',
+      '/tmp/deck.odp',
+      '/tmp/book.ods',
+    ]) {
       expect(isOpenableDocPath(path)).toBe(false)
     }
   })
@@ -61,6 +67,8 @@ describe('docImportKindForPath', () => {
     expect(docImportKindForPath('/tmp/LETTER.OTT')).toBe('odf')
     expect(docImportKindForPath('/tmp/legacy.doc')).toBe('word97')
     expect(docImportKindForPath('/tmp/TEMPLATE.DOT')).toBe('word97')
+    expect(docImportKindForPath('/tmp/form.hwpx')).toBe('hwp')
+    expect(docImportKindForPath('/tmp/legacy.hwp')).toBeNull()
     expect(docImportKindForPath('/tmp/report.docx')).toBeNull()
     expect(docImportKindForPath('/tmp/notes.txt')).toBeNull()
     expect(docImportKindForPath('/tmp/noextension')).toBeNull()
@@ -84,7 +92,7 @@ describe('the open dialog and the external-open guard', () => {
     expect(source).toContain('if (!isOpenableDocPath(filePath)) return')
   })
 
-  it('opens .hwp/.hwpx as a converted .docx copy, like .odt', () => {
+  it('opens .hwpx as a converted .docx copy, like .odt', () => {
     const prepare = source.slice(
       source.indexOf('async function prepareDocumentForOpen('),
       source.indexOf('async function loadDocx('),
@@ -92,7 +100,7 @@ describe('the open dialog and the external-open guard', () => {
     expect(prepare).toContain("const isHwp = importKind === 'hwp'")
     expect(prepare).toContain("isHwp ? 'hwpImportDetail' : 'odtImportDetail'")
     expect(prepare).toContain('? await convertHwpToDocx(source)')
-    expect(prepare).toContain(".replace(/\\.(odt|ott|hwpx?|doc|dot)$/i, '.docx')")
+    expect(prepare).toContain(".replace(/\\.(odt|ott|hwpx|doc|dot)$/i, '.docx')")
     // loadDocx itself still opens nothing but .docx
     expect(source).toContain('!/\\.docx$/i.test(filePath)) return null')
   })

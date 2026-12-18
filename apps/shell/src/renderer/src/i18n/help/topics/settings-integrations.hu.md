@@ -1,8 +1,8 @@
-# Beállítások, nyelv, téma és MCP-integrációk
+# Beállítások, nyelv és téma
 
 ## A beállítások megnyitása
 
-A Kezdőképernyő bal alsó sarkában lévő Beállítások gomb megnyitja a Beállítások panelt. Három szakasza van: Általános, Integrációk és Névjegy.
+A Kezdőképernyő bal alsó sarkában lévő Beállítások gomb megnyitja a Beállítások panelt. Két szakasza van: Általános és Névjegy.
 
 ![Beállítások ▸ Általános: itt állíthatod be a nyelvet, a témát, az automatikus mentést és a használati statisztika kapcsolóját](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Világos / sötét / rendszer szerinti. A „rendszer szerinti” az operációs
 
 A Beállításokban a GenOffice beállítható alapértelmezett kezelőként a .docx / .xlsx / .pptx / .pdf és hasonló fájltípusokhoz (ez rendszerszintű beállítás; ha a rendszer kéri, hagyd jóvá).
 
-## Harmadik felek közleményei és frissítések
+## Frissítések
 
-- Súgó ▸ Harmadik felek közleményei: az alkalmazással szállított nyílt forráskódú összetevők teljes licenclistája.
 - Súgó ▸ Frissítések keresése: kézi ellenőrzést indít; ha van újabb verzió, felajánlja a telepítést.
-
-## MCP-integráció (haladó felhasználóknak / MCP-klienseknek)
-
-Az **Integrációk** az a panel, amely összeköti a GenOffice-ot külső eszközökkel és kódoló ügynökökkel, és külön cikk is szól róla: Kódoló ügynök csatlakoztatása. Röviden: használd a helyi parancssort vagy az MCP-t, kövesd az adott szakaszt, majd indíts munkamenetet a kliensedből.
-
-![Beállítások ▸ Integrációk: a CLI-indító állapota és az MCP-konfigurációs beállítások](img/settings-integrations.png)
-
-A **Helyi HTTP-kiszolgáló** alatt az alkalmazás maga is futtathatja a kiszolgálót — van hozzá egy engedélyezési kapcsoló és egy port —, a **Speciális** rész pedig az állapotellenőrző URL-t és a naplófájlt is megjeleníti. Csak a localhoston figyel.
-
-## Parancssori gyorsreferencia
-
-| Parancs            | Mit csinál                        |
-| ------------------ | --------------------------------- |
-| `genoffice <file>` | fájl megnyitása                   |
-| `genoffice mcp`    | a helyi MCP-kiszolgáló elindítása |
-| `genoffice --help` | az összes parancs és kapcsoló     |

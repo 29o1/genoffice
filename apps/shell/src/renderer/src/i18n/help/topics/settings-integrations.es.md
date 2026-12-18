@@ -1,8 +1,8 @@
-# Configuración, idioma, tema e integraciones MCP
+# Configuración, idioma y tema
 
 ## Abrir la configuración
 
-El botón de configuración en la parte inferior izquierda de Inicio abre el panel de configuración. Tiene tres secciones: General, Integraciones y Acerca de.
+El botón de configuración en la parte inferior izquierda de Inicio abre el panel de configuración. Tiene dos secciones: General y Acerca de.
 
 ![Configuración ▸ General, donde están el idioma, el tema, el guardado automático y el interruptor de estadísticas de uso](img/settings-general.png)
 
@@ -31,23 +31,6 @@ Claro / Oscuro / Seguir el sistema. «Seguir el sistema» sigue la apariencia de
 
 La configuración puede registrar GenOffice como programa predeterminado para .docx / .xlsx / .pptx / .pdf y formatos similares (registro de aplicación predeterminada a nivel de plataforma; confirme cuando se le pida).
 
-## Avisos de software de terceros y actualizaciones
+## Actualizaciones
 
-- Ayuda ▸ Avisos de software de terceros: el inventario completo de licencias de código abierto que se distribuye con la aplicación.
 - Ayuda ▸ Buscar actualizaciones: lanza una comprobación manual; si hay una versión más reciente, ofrece instalarla.
-
-## Integración MCP (para usuarios avanzados / clientes MCP)
-
-**Integraciones** es el panel que conecta GenOffice con herramientas externas y agentes de programación, y tiene su propio artículo: Conectar un agente de programación. La versión corta: use la línea de comandos local o MCP, siga esa sección y después inicie una sesión desde su cliente.
-
-![Configuración ▸ Integraciones: el estado del lanzador de la CLI y las opciones de configuración de MCP](img/settings-integrations.png)
-
-En **Servidor HTTP local**, la aplicación también puede ejecutar el servidor por su cuenta —un interruptor de activación y un puerto— y **Avanzado** añade la URL de comprobación de estado y el archivo de registro, en lugar de dejarlo en manos del asistente. Solo escucha en localhost.
-
-## Chuleta de la línea de comandos
-
-| Comando            | Qué hace                      |
-| ------------------ | ----------------------------- |
-| `genoffice <file>` | abrir un archivo              |
-| `genoffice mcp`    | iniciar el servidor MCP local |
-| `genoffice --help` | todos los comandos y opciones |

@@ -88,4 +88,4 @@ Windows가 Mac 쪽 두 개를 그대로 옮긴 것은 아닙니다. Excel for Ma
 
 - 파일이 어디에 있는지: [홈 화면](help://home-screen).
 - 열어 둔 파일이 많을 때 관리하기: [탭과 창 관리](help://tabs-and-windows).
-- 언어, 테마, 기본 앱: [설정, 언어, 테마와 MCP 연동](help://settings-integrations).
+- 언어, 테마, 기본 앱: [설정, 언어 및 테마](help://settings-integrations).

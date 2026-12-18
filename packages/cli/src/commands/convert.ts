@@ -201,15 +201,12 @@ async function run(
     return { bytes: r.bytes, detail: r.detail }
   }
   if (from === 'hwpx' || from === 'hwp') {
-    // Binary HWP goes into the rhwp WASM module as one whole buffer, whose
-    // memory and CPU behavior on hostile input is not auditable here — the
-    // size cap is the guard this side can apply. Aligned with the app's
-    // 512 MB open cap for .docx (docs-main MAX_OPEN_BYTES).
+    // Aligned with the app's 512 MB open cap for .docx (docs-main MAX_OPEN_BYTES).
     const bytes = readInput(input)
     if (bytes.byteLength > MAX_HWP_INPUT_BYTES) {
       throw new CliError(
         EXIT.conversion,
-        `input .hwp is larger than the 512 MB cap (${Math.ceil(bytes.byteLength / (1024 * 1024))} MB)`,
+        `input .hwpx is larger than the 512 MB cap (${Math.ceil(bytes.byteLength / (1024 * 1024))} MB)`,
         { reason: 'input-too-large' },
       )
     }

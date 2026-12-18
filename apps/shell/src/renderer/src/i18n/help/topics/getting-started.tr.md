@@ -88,4 +88,4 @@ Böylece ⌥⌘D, gelecekteki bir komut isterse GenOffice'in macOS'ta kullanmas�
 
 - Dosyalar nerede yaşar: [Giriş ekranı](help://home-screen).
 - Çok sayıda açık dosyayı yönetme: [Sekmeler ve pencere yönetimi](help://tabs-and-windows).
-- Dil, tema, varsayılan uygulamalar: [Ayarlar, dil, tema ve MCP entegrasyonları](help://settings-integrations).
+- Dil, tema, varsayılan uygulamalar: [Ayarlar, dil ve tema](help://settings-integrations).
