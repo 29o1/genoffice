@@ -1375,26 +1375,6 @@ html.markdown-graph-open .ribbon-tabs {
   min-width: 0;
 }
 
-.md-read-progress {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  pointer-events: none;
-  background: var(--accent);
-  transform: scaleX(var(--md-progress, 0));
-  transform-origin: left center;
-  transition: opacity 0.15s;
-  z-index: 2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .md-read-progress {
-    transition: none;
-  }
-}
-
 .disk-notice {
   display: flex;
   align-items: center;

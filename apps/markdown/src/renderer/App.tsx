@@ -476,7 +476,6 @@ export default function App() {
   const wikiSuggestMenuRef = useRef<WikiSuggestMenuHandle>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const pendingJumpPosRef = useRef<number | null>(null)
-  const progressBarRef = useRef<HTMLDivElement>(null)
   const splitBodyRef = useRef<HTMLDivElement>(null)
   const sourceTextareaRef = useRef<HTMLTextAreaElement>(null)
   const splitDraggingRef = useRef(false)
@@ -761,40 +760,6 @@ export default function App() {
       clearTimer()
     }
   }, [editor])
-
-  // reading progress hairline: passive rAF scroll listener writing one custom property
-  useEffect(() => {
-    if (sourceMode || !view.canvasVisible) return
-    const scroller = scrollRef.current
-    const bar = progressBarRef.current
-    if (!scroller || !bar) return
-    let frame: number | null = null
-    const update = () => {
-      frame = null
-      const max = scroller.scrollHeight - scroller.clientHeight
-      const ratio = max > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / max)) : 0
-      bar.style.setProperty('--md-progress', String(ratio))
-    }
-    const onScroll = () => {
-      if (frame !== null) return
-      frame = window.requestAnimationFrame(update)
-    }
-    const observer =
-      typeof ResizeObserver === 'function' ? new ResizeObserver(() => onScroll()) : null
-    if (observer) {
-      observer.observe(scroller)
-      const page = scroller.querySelector<HTMLElement>('.doc-page')
-      if (page) observer.observe(page)
-    }
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    // Measure on the next frame so opening never forces a synchronous full-document layout.
-    frame = window.requestAnimationFrame(update)
-    return () => {
-      scroller.removeEventListener('scroll', onScroll)
-      observer?.disconnect()
-      if (frame !== null) window.cancelAnimationFrame(frame)
-    }
-  }, [sourceMode, status, view.canvasVisible, viewMode, readingWidth, zoom, mdPageSize, largeDoc])
 
   useEffect(() => {
     localStorage.setItem('mdapp.spellcheck', spellcheck ? '1' : '0')
@@ -1989,9 +1954,6 @@ export default function App() {
           <TagsPane onOpen={(path) => void window.markdownApi.openSourcePath(path)} />
         )}
         <div className="app-content">
-          {!sourceMode && view.canvasVisible && (
-            <div className="md-read-progress" ref={progressBarRef} aria-hidden="true" />
-          )}
           {diskNotice && (
             <div className="disk-notice" role="status">
               <span>{t(diskNotice === 'changed' ? 'diskChangedMsg' : 'diskConflictMsg')}</span>
