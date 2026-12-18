@@ -1,8 +1,8 @@
-# Pengaturan, bahasa, tema, dan integrasi MCP
+# Pengaturan, bahasa, dan tema
 
 ## Membuka pengaturan
 
-Tombol pengaturan di kiri bawah Beranda membuka panel pengaturan. Panel ini memiliki tiga bagian: Umum, Integrasi, dan Tentang.
+Tombol pengaturan di kiri bawah Beranda membuka panel pengaturan. Panel ini memiliki dua bagian: Umum dan Tentang.
 
 ![Pengaturan ▸ Umum, tempat bahasa, tema, Autosave, dan sakelar statistik penggunaan berada](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Terang / Gelap / Ikuti Sistem. Mode Ikuti Sistem mengikuti tampilan sistem opera
 
 Pengaturan dapat mendaftarkan GenOffice sebagai aplikasi penangan .docx / .xlsx / .pptx / .pdf dan sejenisnya (pendaftaran aplikasi predefinida tingkat sistem; konfirmasi saat diminta).
 
-## Pemberitahuan pihak ketiga dan pembaruan
+## Pembaruan
 
 - Bantuan ▸ Periksa Pembaruan…: memicu pemeriksaan manual; versi yang lebih baru menawarkan dipasang.

@@ -1,8 +1,8 @@
-# Paramètres, langue, thème et intégrations MCP
+# Paramètres, langue et thème
 
 ## Ouvrir les paramètres
 
-Le bouton des paramètres en bas à gauche de l’accueil ouvre le panneau des paramètres. Il comporte trois sections : Général, Intégrations et À propos.
+Le bouton des paramètres en bas à gauche de l’accueil ouvre le panneau des paramètres. Il comporte deux sections : Général et À propos.
 
 ![Paramètres ▸ Général, où se trouvent la langue, le thème, l’enregistrement automatique et l’interrupteur des statistiques d’utilisation](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Clair / Sombre / Suivre le système. Suivre le système suit l’apparence de l�
 
 Les paramètres peuvent enregistrer GenOffice comme gestionnaire de .docx / .xlsx / .pptx / .pdf et formats similaires (enregistrement d’application par défaut au niveau de la plateforme ; confirmez lorsque l’on vous le demande).
 
-## Mentions relatives aux logiciels tiers et mises à jour
+## Mises à jour
 
 - Aide ▸ Vérifier les mises à jour : déclenche une vérification manuelle ; une version plus récente propose l’installation.

@@ -88,4 +88,4 @@ Daarmee blijft ⌥⌘D vrij voor GenOffice om op macOS te gebruiken, als een toe
 
 - Waar je bestanden staan: [Het startscherm](help://home-screen).
 - Veel geopende bestanden beheren: [Tabbladen en vensterbeheer](help://tabs-and-windows).
-- Taal, thema, standaardapps: [Instellingen, taal, thema en MCP-integraties](help://settings-integrations).
+- Taal, thema, standaardapps: [Instellingen, taal en thema](help://settings-integrations).

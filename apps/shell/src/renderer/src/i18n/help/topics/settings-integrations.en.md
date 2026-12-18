@@ -1,8 +1,8 @@
-# Settings, language, theme and MCP integrations
+# Settings, language and theme
 
 ## Opening settings
 
-The settings button at the bottom left of Home opens the settings panel. It has three sections: General, Integrations and About.
+The settings button at the bottom left of Home opens the settings panel. It has two sections: General and About.
 
 ![Settings ▸ General, where language, theme, AutoSave and the usage-statistics switch live](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Light / Dark / System. System follows the OS appearance, and the editors re-skin
 
 Settings can register GenOffice as the handler for .docx / .xlsx / .pptx / .pdf and friends (platform-level default-app registration; confirm when prompted).
 
-## Third-party notices and updates
+## Updates
 
 - Help ▸ Check for updates: triggers a manual check; a newer version prompts to install.

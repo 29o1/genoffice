@@ -1,8 +1,8 @@
-# Tetapan, bahasa, tema dan integrasi MCP
+# Tetapan, bahasa dan tema
 
 ## Membuka tetapan
 
-Butang tetapan di penjuru kiri bawah pada Laman Utama membuka panel tetapan. Panel ini mempunyai tiga bahagian: Umum, Integrasi dan Perihal.
+Butang tetapan di penjuru kiri bawah pada Laman Utama membuka panel tetapan. Panel ini mempunyai dua bahagian: Umum dan Perihal.
 
 ![Tetapan ▸ Umum, tempat bahasa, tema, autosimpan dan suis statistik penggunaan berada](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Tiga pilihan ialah Cerah, Gelap, dan Ikut Sistem. Mod Ikut Sistem mengikut rupa 
 
 Tetapan boleh mendaftar GenOffice sebagai aplikasi yang mengendalikan fail .docx, .xlsx, .pptx, .pdf, dan yang lain. Pendaftaran ini dilakukan pada peringkat sistem, dan pengesahan diperlukan apabila diminta.
 
-## Notis perisian pihak ketiga dan kemas kini
+## Kemas kini
 
 - Bantuan ▸ Semak Kemas Kini memulakan pemeriksaan secara manual. Jika terdapat versi yang lebih baharu, aplikasi akan meminta anda memasangnya.

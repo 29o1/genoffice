@@ -1,8 +1,8 @@
-# Nastavení, jazyk, motiv a integrace MCP
+# Nastavení, jazyk a motiv
 
 ## Otevření nastavení
 
-Tlačítko nastavení vlevo dole na domovské stránce otevře panel nastavení. Má tři části: Obecné, Integrace a O aplikaci.
+Tlačítko nastavení vlevo dole na domovské stránce otevře panel nastavení. Má dvě části: Obecné a O aplikaci.
 
 ![Nastavení ▸ Obecné, kde žijí jazyk, motiv, automatické ukládání a přepínač statistik používání](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Světlý / Tmavý / Podle systému. Volba Podle systému sleduje vzhled operačn
 
 Nastavení může zaregistrovat GenOffice jako aplikaci pro soubory .docx / .xlsx / .pptx / .pdf a podobné (registrace výchozí aplikace na úrovni systému; potvrzení, když o něj systém požádá).
 
-## Informace o softwaru třetích stran a aktualizace
+## Aktualizace
 
 - Nápověda ▸ Zkontrolovat aktualizace…: spustí ruční kontrolu; novější verze vyzve k instalaci.

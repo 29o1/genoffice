@@ -1,8 +1,8 @@
-# Configuración, idioma, tema e integraciones MCP
+# Configuración, idioma y tema
 
 ## Abrir la configuración
 
-El botón de configuración en la parte inferior izquierda de Inicio abre el panel de configuración. Tiene tres secciones: General, Integraciones y Acerca de.
+El botón de configuración en la parte inferior izquierda de Inicio abre el panel de configuración. Tiene dos secciones: General y Acerca de.
 
 ![Configuración ▸ General, donde están el idioma, el tema, el guardado automático y el interruptor de estadísticas de uso](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Claro / Oscuro / Seguir el sistema. «Seguir el sistema» sigue la apariencia de
 
 La configuración puede registrar GenOffice como programa predeterminado para .docx / .xlsx / .pptx / .pdf y formatos similares (registro de aplicación predeterminada a nivel de plataforma; confirme cuando se le pida).
 
-## Avisos de software de terceros y actualizaciones
+## Actualizaciones
 
 - Ayuda ▸ Buscar actualizaciones: lanza una comprobación manual; si hay una versión más reciente, ofrece instalarla.

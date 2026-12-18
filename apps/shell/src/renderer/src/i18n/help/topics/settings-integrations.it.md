@@ -1,8 +1,8 @@
-# Impostazioni, lingua, tema e integrazioni MCP
+# Impostazioni, lingua e tema
 
 ## Apertura delle impostazioni
 
-Il pulsante delle impostazioni in basso a sinistra in Home apre il pannello delle impostazioni. Ha tre sezioni: Generale, Integrazioni e Informazioni.
+Il pulsante delle impostazioni in basso a sinistra in Home apre il pannello delle impostazioni. Ha due sezioni: Generale e Informazioni.
 
 ![Impostazioni ▸ Generale, dove si trovano la lingua, il tema, il salvataggio automatico e l'interruttore delle statistiche di utilizzo](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Chiaro / Scuro / Segui il sistema. L'opzione Segui il sistema segue l'aspetto de
 
 Le impostazioni possono registrare GenOffice come gestore dei file .docx / .xlsx / .pptx / .pdf e simili (registrazione dell'app predefinita a livello di sistema; conferma quando richiesto).
 
-## Note sul software di terze parti e aggiornamenti
+## Aggiornamenti
 
 - Aiuto ▸ Controlla aggiornamenti…: avvia un controllo manuale; se c'è una versione più recente ti propone di installarla.

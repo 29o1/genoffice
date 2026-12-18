@@ -1,8 +1,8 @@
-# Cài đặt, ngôn ngữ, chủ đề và tích hợp MCP
+# Cài đặt, ngôn ngữ và chủ đề
 
 ## Mở cài đặt
 
-Nút cài đặt ở góc dưới bên trái của Trang chủ mở bảng cài đặt. Bảng đó có ba mục: Chung, Tích hợp và Giới thiệu.
+Nút cài đặt ở góc dưới bên trái của Trang chủ mở bảng cài đặt. Bảng đó có hai mục: Chung và Giới thiệu.
 
 ![Cài đặt ▸ Chung, nơi có ngôn ngữ, chủ đề, tự động lưu và công tắc thống kê sử dụng](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Sáng / Tối / Theo hệ thống. Khi chọn Theo hệ thống, giao diện bá
 
 Cài đặt có thể đăng ký GenOffice làm ứng dụng xử lý .docx / .xlsx / .pptx / .pdf và các định dạng liên quan (đăng ký ứng dụng mặc định ở cấp nền tảng; xác nhận khi được hỏi).
 
-## Thông báo bên thứ ba và cập nhật
+## Cập nhật
 
 - Trợ giúp ▸ Kiểm tra bản cập nhật: kích hoạt một lần kiểm tra thủ công; nếu có bản mới sẽ nhắc cài đặt.

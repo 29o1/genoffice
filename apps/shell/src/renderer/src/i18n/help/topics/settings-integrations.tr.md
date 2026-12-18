@@ -1,8 +1,8 @@
-# Ayarlar, dil, tema ve MCP tümleştirmeleri
+# Ayarlar, dil ve tema
 
 ## Ayarları açma
 
-Giriş'in sol altındaki ayarlar düğmesi ayarlar panelini açar. Üç bölümü vardır: Genel, Tümleştirmeler ve Hakkında.
+Giriş'in sol altındaki ayarlar düğmesi ayarlar panelini açar. İki bölümü vardır: Genel ve Hakkında.
 
 ![Ayarlar ▸ Genel: dil, tema, Otomatik Kaydet ve kullanım istatistikleri anahtarının bulunduğu yer](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Açık / Koyu / Sistem. Sistem, işletim sisteminin görünümünü izler ve dü
 
 Ayarlar, GenOffice'i .docx / .xlsx / .pptx / .pdf ve benzerleri için işleyici olarak kaydedebilir (platform düzeyinde varsayılan uygulama kaydı; istendiğinde onaylayın).
 
-## Üçüncü taraf bildirimleri ve güncellemeler
+## Güncellemeler
 
 - Yardım ▸ Güncellemeleri denetle: elle denetimi tetikler; daha yeni bir sürüm yükleme ister.

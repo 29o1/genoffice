@@ -1,8 +1,8 @@
-# Einstellungen, Sprache, Design und MCP-Integrationen
+# Einstellungen, Sprache und Design
 
 ## Einstellungen öffnen
 
-Die Schaltfläche „Einstellungen“ unten links auf der Startseite öffnet den Einstellungsbereich. Er hat drei Abschnitte: Allgemein, Integrationen und Über.
+Die Schaltfläche „Einstellungen“ unten links auf der Startseite öffnet den Einstellungsbereich. Er hat zwei Abschnitte: Allgemein und Über.
 
 ![Einstellungen ▸ Allgemein, wo Sprache, Design, AutoSave und der Schalter für die Nutzungsstatistik liegen](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Hell / Dunkel / System folgen. „System folgen“ richtet sich nach dem Erschei
 
 Die Einstellungen können GenOffice als Programm für .docx / .xlsx / .pptx / .pdf und verwandte Formate hinterlegen (Registrierung als Standard-App auf Plattformebene; bestätigen Sie, wenn Sie dazu aufgefordert werden).
 
-## Hinweise zu Drittanbietersoftware und Updates
+## Updates
 
 - Hilfe ▸ Nach Updates suchen: löst eine manuelle Prüfung aus; bei einer neueren Version werden Sie zur Installation aufgefordert.

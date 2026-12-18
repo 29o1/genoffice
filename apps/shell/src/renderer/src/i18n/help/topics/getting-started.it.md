@@ -88,4 +88,4 @@ Così ⌥⌘D resta libero perché GenOffice lo usi su macOS, se un futuro coman
 
 - Dove si trovano i file: [La schermata Home](help://home-screen).
 - Gestire molti file aperti: [Schede e gestione delle finestre](help://tabs-and-windows).
-- Lingua, tema, app predefinite: [Impostazioni, lingua, tema e integrazioni MCP](help://settings-integrations).
+- Lingua, tema, app predefinite: [Impostazioni, lingua e tema](help://settings-integrations).

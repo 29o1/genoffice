@@ -1,8 +1,8 @@
-# Instellingen, taal, thema en MCP-integraties
+# Instellingen, taal en thema
 
 ## Instellingen openen
 
-De instellingenknop linksonder op Start opent het instellingenpaneel. Het paneel heeft drie secties: Algemeen, Integraties en Over.
+De instellingenknop linksonder op Start opent het instellingenpaneel. Het paneel heeft twee secties: Algemeen en Over.
 
 ![Instellingen ▸ Algemeen, waar taal, thema, automatisch opslaan en de schakelaar voor gebruiksstatistieken staan](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Licht / Donker / Systeem volgen. Systeem volgen volgt het uiterlijk van het best
 
 Met de instellingen kun je GenOffice registreren als verwerker van .docx / .xlsx / .pptx / .pdf en vergelijkbare bestanden (registratie van de standaardapp op systeemniveau; bevestiging wanneer daarom wordt gevraagd).
 
-## Mededelingen over software van derden en updates
+## Updates
 
 - Help ▸ Controleren op updates…: start een handmatige controle; bij een nieuwere versie wordt je gevraagd die te installeren.

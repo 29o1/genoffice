@@ -1,8 +1,8 @@
-# Beállítások, nyelv, téma és MCP-integrációk
+# Beállítások, nyelv és téma
 
 ## A beállítások megnyitása
 
-A Kezdőképernyő bal alsó sarkában lévő Beállítások gomb megnyitja a Beállítások panelt. Három szakasza van: Általános, Integrációk és Névjegy.
+A Kezdőképernyő bal alsó sarkában lévő Beállítások gomb megnyitja a Beállítások panelt. Két szakasza van: Általános és Névjegy.
 
 ![Beállítások ▸ Általános: itt állíthatod be a nyelvet, a témát, az automatikus mentést és a használati statisztika kapcsolóját](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Világos / sötét / rendszer szerinti. A „rendszer szerinti” az operációs
 
 A Beállításokban a GenOffice beállítható alapértelmezett kezelőként a .docx / .xlsx / .pptx / .pdf és hasonló fájltípusokhoz (ez rendszerszintű beállítás; ha a rendszer kéri, hagyd jóvá).
 
-## Harmadik felek közleményei és frissítések
+## Frissítések
 
 - Súgó ▸ Frissítések keresése: kézi ellenőrzést indít; ha van újabb verzió, felajánlja a telepítést.

@@ -1,8 +1,8 @@
-# Ustawienia, język, motyw i integracje MCP
+# Ustawienia, język i motyw
 
 ## Otwieranie ustawień
 
-Przycisk ustawień w lewym dolnym rogu strony głównej otwiera panel ustawień. Ma trzy sekcje: Ogólne, Integracje i O aplikacji.
+Przycisk ustawień w lewym dolnym rogu strony głównej otwiera panel ustawień. Ma dwie sekcje: Ogólne i O aplikacji.
 
 ![Ustawienia ▸ Ogólne, gdzie znajdują się język, motyw, automatyczny zapis i przełącznik statystyk użycia](img/settings-general.png)
 
@@ -31,6 +31,6 @@ Jasny / Ciemny / Zgodnie z systemem. Opcja Zgodnie z systemem podąża za wyglą
 
 Ustawienia mogą zarejestrować GenOffice jako obsługę plików .docx / .xlsx / .pptx / .pdf i podobnych (rejestracja aplikacji domyślnej na poziomie systemu; potwierdzenie, gdy aplikacja o to poprosi).
 
-## Informacje o oprogramowaniu innych firm i aktualizacje
+## Aktualizacje
 
 - Pomoc ▸ Sprawdź aktualizacje…: uruchamia ręczne sprawdzenie; nowsza wersja wyświetla monit o instalacji.

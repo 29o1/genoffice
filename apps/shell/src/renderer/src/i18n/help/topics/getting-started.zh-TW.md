@@ -88,4 +88,4 @@ Windows 並不是把 Mac 上那兩個組合改寫一次。Excel for Mac 給 Shee
 
 - 檔案放在哪裡：[首頁（Home）：檔案都在哪裡](help://home-screen)。
 - 同時管理多個開啟中的檔案：[分頁與視窗管理](help://tabs-and-windows)。
-- 語言、主題、預設應用程式：[設定、語言、主題與 MCP 整合](help://settings-integrations)。
+- 語言、主題、預設應用程式：[設定、語言與主題](help://settings-integrations)。
