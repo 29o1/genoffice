@@ -398,12 +398,12 @@ export const FACE_CHAIN_RULES: ChainRule[] = [
       // MS Gothic family renders real in Word (half-width mono Latin / proportional kana); the
       // range-limited aliases reproduce those advances. MS Mincho (Word probe 2026-09-17: real
       // MS-Mincho, digits 0.5em, fullwidth colon 1em) shares the fixed-pitch Latin alias;
-      // MS PMincho has its own proportional Latin and kana
+      // MS PMincho has its own proportional Latin
       const msGothic = /^ms (ui )?(p)?(gothic|\u30b4\u30b7\u30c3\u30af)$/i.exec(nfkc.trim())
       const msMincho = /^ms (p)?(mincho|\u660e\u671d)$/i.exec(nfkc.trim())
       const msAlias = msMincho
         ? msMincho[1]
-          ? ['MS PMincho GO', 'MS PMincho JA GO']
+          ? ['MS PMincho GO']
           : ['MS Mincho GO']
         : !msGothic
           ? []

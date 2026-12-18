@@ -1,0 +1,19 @@
+{
+  "family": "GenOffice Fullwidth TC",
+  "source": {
+    "kind": "hmtx",
+    "date": "2026-12-18",
+    "fonts": ["NotoSerifCJKsc-Regular-subset.woff2 (removed bundle)"],
+    "probe": "content box carried over from the formerly bundled subset's hhea (1151/-286/0 per 1000)"
+  },
+  "note": "macOS's PMingLiU stand-in (Songti TC) draws U+FF0D/FF0F/FF3C/FF3F/FF5E at ~0.2-0.5em\nof ink inside the 1em advance. These fullwidth forms come from an installed Noto/PingFang\nface instead; real PMingLiU still precedes this face in the TC serif chain.",
+  "faces": [
+    {
+      "src": "local('Noto Serif CJK TC'), local('NotoSerifCJKtc-Regular'), local('Noto Serif CJK SC'), local('NotoSerifCJKsc-Regular'), local('PingFang TC Regular'), local('PingFangTC-Regular'), local('Microsoft JhengHei')",
+      "unicodeRange": "U+FF0D, U+FF0F, U+FF3C, U+FF3F, U+FF5E",
+      "ascentOverride": 115.1,
+      "descentOverride": 28.6,
+      "lineGapOverride": 0
+    }
+  ]
+}

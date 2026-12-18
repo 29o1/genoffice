@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { woff2FontAssets } from '../../tools/vite-woff2-font-assets.mjs'
 
 export default defineConfig({
   main: {
@@ -26,6 +27,7 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['@genoffice/electron-utils', '@genoffice/ui'] })],
   },
   renderer: {
-    plugins: [react()],
+    // the Carlito faces are TrueType masters shared with slides main; ship WOFF2
+    plugins: [react(), woff2FontAssets()],
   },
 })

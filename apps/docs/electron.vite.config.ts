@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { woff2FontAssets } from '../../tools/vite-woff2-font-assets.mjs'
 
 // Resolve workspace packages from this checkout's sources: in a git worktree
 // node_modules is a symlink into the main checkout, so bare specifiers would
@@ -42,7 +43,8 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['@genoffice/electron-utils'] })],
   },
   renderer: {
-    plugins: [react()],
+    // fonts.css names TrueType masters (tests and font tools read them); ship WOFF2
+    plugins: [react(), woff2FontAssets()],
     resolve: { alias: localAlias },
     server: {
       // Overridable so multiple genoffice dev instances can coexist (default 5173).

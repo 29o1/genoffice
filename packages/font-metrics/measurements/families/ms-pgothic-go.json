@@ -1,7 +1,10 @@
 {
   "family": "MS PGothic GO",
   "standsInFor": "MS PGothic",
-  "standInChain": { "tail": "ja-sans", "companions": ["MS PGothic JA GO"] },
+  "standInChain": {
+    "tail": "ja-sans",
+    "companions": ["MS PGothic JA GO"]
+  },
   "source": {
     "kind": "probe",
     "date": "2026-09-03",
@@ -19,13 +22,10 @@
       "unicodeRange": "U+0020, U+00A0"
     },
     {
-      "src": "url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2')",
-      "unicodeRange": "U+00A7, U+00B1, U+00D7, U+00F7"
-    },
-    {
       "src": "url('./LiberationMono-Regular.ttf') format('truetype')",
       "sizeAdjust": 166.667,
       "unicodeRange": "U+00B0"
     }
-  ]
+  ],
+  "note": "EN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) is no longer bundled; those characters fall\nthrough to the installed faces later in the chain."
 }

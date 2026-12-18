@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as opentype from 'opentype.js'
 import { describe, expect, it } from 'vitest'
-import { advanceEm, readWoff2 } from './helpers/woff2-metrics'
 
 const FONTS = join(__dirname, '../src/renderer/fonts')
 const css = readFileSync(join(FONTS, 'fonts.generated.css'), 'utf8')
@@ -53,14 +52,11 @@ describe('MS Gothic GO', () => {
     }
   })
 
-  it('draws the Latin-1 symbols MS Gothic has fullwidth at a 1em advance', () => {
+  it('leaves the Latin-1 symbols MS Gothic draws fullwidth to the CJK chain', () => {
+    // EN/ZH builds bundle no fullwidth symbol face; the system JP/CJK faces draw them
     expect(claims(latin.ranges, 0xe9)).toBe(true)
-    for (const cp of [0xa7, 0xa8, 0xb0, 0xb1, 0xb4, 0xb6, 0xd7, 0xf7]) {
+    for (const cp of [0xa7, 0xa8, 0xb0, 0xb1, 0xb4, 0xb6, 0xd7, 0xf7])
       expect(claims(latin.ranges, cp)).toBe(false)
-      const owners = all.filter((f) => claims(f.ranges, cp))
-      expect(owners).toHaveLength(1)
-      expect(fullwidthAdvance(owners[0], cp)).toBeCloseTo(1, 2)
-    }
   })
 })
 
@@ -69,14 +65,6 @@ describe.each(['MS PGothic', 'MS UI Gothic'])('%s GO + JA GO', (family) => {
   const jaFaces = faces(`${family} JA GO`)
   const all = [...latinFaces, ...jaFaces]
   const at = (cp: number) => all.filter((f) => claims(f.ranges, cp))
-
-  it('draws the fullwidth Latin-1 symbols at 1em like the real face', () => {
-    for (const cp of [0xa7, 0xb0, 0xb1, 0xd7, 0xf7]) {
-      const owners = at(cp)
-      expect(owners).toHaveLength(1)
-      expect(fullwidthAdvance(owners[0], cp)).toBeCloseTo(1, 2)
-    }
-  })
 
   it('splits Latin and kana ranges across the two families', () => {
     for (const f of latinFaces)
@@ -124,15 +112,6 @@ it('MS UI Gothic kana run narrower than MS PGothic kana', () => {
   const kana = (family: string) => faces(family).find((f) => claims(f.ranges, 0x3042))!.sizeAdjust
   expect(kana('MS UI Gothic JA GO')).toBeLessThan(kana('MS PGothic JA GO'))
 })
-
-/** advance the face yields for a codepoint served from a bundled file */
-function fullwidthAdvance(face: Face, cp: number): number {
-  const file = /url\('\.\/([^']+)'\)/.exec(face.src)![1]
-  const em = file.endsWith('.woff2')
-    ? advanceEm(readWoff2(join(FONTS, file)), cp)
-    : advanceEmTtf(file, String.fromCodePoint(cp))
-  return em * (face.sizeAdjust / 100)
-}
 
 function claims(ranges: string, cp: number): boolean {
   return ranges.split(',').some((r) => {

@@ -49,17 +49,42 @@ import {
   type ShapedPrefFace,
   gtMeasure,
 } from './shaped-metrics'
-import carlitoRegular from '@genoffice/ui/fonts/Carlito-Regular.ttf?asset'
-import carlitoBold from '@genoffice/ui/fonts/Carlito-Bold.ttf?asset'
-import carlitoItalic from '@genoffice/ui/fonts/Carlito-Italic.ttf?asset'
-import carlitoBoldItalic from '@genoffice/ui/fonts/Carlito-BoldItalic.ttf?asset'
+/**
+ * Fonts shipped with the app (metric substitutes for fonts most decks assume, e.g.
+ * Calibri→Carlito). The main bundle carries no copy of its own: the files are the
+ * slides renderer's (`assets/Carlito-<cut>-<hash>.ttf` in a build, the
+ * `@genoffice/ui` sources in a checkout), located through setBundledFontDirs.
+ */
+const BUNDLED_CUTS = ['Carlito-Regular', 'Carlito-Bold', 'Carlito-Italic', 'Carlito-BoldItalic']
+let bundledFontDirs: readonly string[] = []
 
-/** Fonts shipped with the app (metric substitutes for fonts most decks assume, e.g. Calibri→Carlito). */
-const BUNDLED_FONTS: Record<string, string> = {
-  'Carlito-Regular': carlitoRegular,
-  'Carlito-Bold': carlitoBold,
-  'Carlito-Italic': carlitoItalic,
-  'Carlito-BoldItalic': carlitoBoldItalic,
+/** Directories searched (in order) for the BUNDLED_CUTS files; resets the font index. */
+export function setBundledFontDirs(dirs: readonly string[]): void {
+  bundledFontDirs = [...dirs]
+  resetFontRegistry()
+}
+
+/** BUNDLED_CUTS name -> file: `<cut>.ttf` or a build-hashed `<cut>-<hash>.ttf` */
+export function bundledFontFiles(): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const dir of bundledFontDirs) {
+    let names: string[]
+    try {
+      names = readdirSync(dir)
+    } catch {
+      continue
+    }
+    for (const cut of BUNDLED_CUTS) {
+      if (out[cut]) continue
+      const file = names.find(
+        (n) =>
+          n === `${cut}.ttf` ||
+          (n.startsWith(`${cut}-`) && /^[\w-]+\.ttf$/.test(n.slice(cut.length + 1))),
+      )
+      if (file) out[cut] = join(dir, file)
+    }
+  }
+  return out
 }
 
 /**
@@ -808,7 +833,7 @@ class FontRegistry {
   private buildIndex(): void {
     if (this.indexed) return
     this.indexed = true
-    for (const [name, path] of Object.entries(BUNDLED_FONTS)) {
+    for (const [name, path] of Object.entries(bundledFontFiles())) {
       this.index.set(norm(name), path)
     }
     // System dirs first so same-named Office copies (arial.ttf…) resolve non-private

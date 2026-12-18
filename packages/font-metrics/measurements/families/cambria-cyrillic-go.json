@@ -9,7 +9,7 @@
     ],
     "probe": "advance-matched Liberation Serif derivative (tools/build-metric-fonts.py) over the Cyrillic block: hmtx = Cambria DFonts advances; Word probe 2026-11-08 lays a 12 pt Cyrillic line in Cambria 270.8 pt wide where Times is 252.7"
   },
-  "note": "Caladea, the Cambria stand-in, has no Cyrillic, so every Cyrillic letter under\na Cambria chain (declared Cambria, or the missing-name fallback) fell to the\nNoto Serif CJK tail, wider and in a different design. This family follows\nCaladea in the Cambria chains: its rangeless faces are Caladea itself (same\nline box, nothing new for the glyphs Caladea has) and the ranged faces are\nLiberation Serif Cyrillic outlines scaled to Cambria's advances, one per cut.",
+  "note": "Caladea, the Cambria stand-in, has no Cyrillic, so every Cyrillic letter under\na Cambria chain (declared Cambria, or the missing-name fallback) fell to the\nNoto Serif CJK tail, wider and in a different design. This family follows\nCaladea in the Cambria chains: its rangeless faces are Caladea itself (same\nline box, nothing new for the glyphs Caladea has) and the ranged faces are\nLiberation Serif Cyrillic outlines scaled to Cambria's advances, one per cut.\n\nEN/ZH build (2026-12-18): the advance-matched Cyrillic faces (CambriaCyrillicGO-*.ttf) are no longer bundled; those characters fall\nthrough to the installed faces later in the chain.",
   "faces": [
     {
       "src": "url('./Caladea-Regular.ttf')"
@@ -24,26 +24,6 @@
     },
     {
       "src": "url('./Caladea-BoldItalic.ttf')",
-      "weight": "bold",
-      "style": "italic"
-    },
-    {
-      "src": "url('./CambriaCyrillicGO-Regular.ttf')",
-      "unicodeRange": "U+0400-04FF"
-    },
-    {
-      "src": "url('./CambriaCyrillicGO-Bold.ttf')",
-      "unicodeRange": "U+0400-04FF",
-      "weight": "bold"
-    },
-    {
-      "src": "url('./CambriaCyrillicGO-Italic.ttf')",
-      "unicodeRange": "U+0400-04FF",
-      "style": "italic"
-    },
-    {
-      "src": "url('./CambriaCyrillicGO-BoldItalic.ttf')",
-      "unicodeRange": "U+0400-04FF",
       "weight": "bold",
       "style": "italic"
     }

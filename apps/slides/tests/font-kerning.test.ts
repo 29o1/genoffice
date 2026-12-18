@@ -3,18 +3,6 @@ import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import * as opentype from 'opentype.js'
 
-vi.mock('@genoffice/ui/fonts/Carlito-Regular.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Regular.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-Bold.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Bold.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-Italic.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-Italic.ttf'),
-}))
-vi.mock('@genoffice/ui/fonts/Carlito-BoldItalic.ttf?asset', () => ({
-  default: resolve(process.cwd(), '../../packages/ui/src/fonts/Carlito-BoldItalic.ttf'),
-}))
 vi.mock('../src/main/shaped-metrics', () => ({
   initShapedMetrics: () => {},
   shapedMeasure: () => null,
@@ -23,7 +11,10 @@ vi.mock('../src/main/shaped-metrics', () => ({
   complexScriptOf: () => null,
 }))
 
-import { wrapSafeAdvance } from '../src/main/fonts'
+import { setBundledFontDirs, wrapSafeAdvance } from '../src/main/fonts'
+
+// main resolves the bundled Carlito files from the renderer assets; tests read the sources
+setBundledFontDirs([resolve(process.cwd(), '../../packages/ui/src/fonts')])
 
 const TNR = '/System/Library/Fonts/Supplemental/Times New Roman.ttf'
 const ARIAL = '/System/Library/Fonts/Supplemental/Arial.ttf'

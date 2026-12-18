@@ -19,8 +19,10 @@ import { isEastAsianFaceName as isCjkFontName } from '../face-info'
  * changes neither width doesn't exist.
  */
 /**
- * Bundled web fonts (fonts.css). The canvas probe resolves them, but they are
- * last-resort subset faces, so substitution decisions treat them as missing.
+ * Web faces registered by fonts.css / fonts.generated.css. The canvas probe
+ * resolves them, but they are last-resort stand-ins (bundled subsets, or local()
+ * aliases of system faces such as the CJK/KR families), so substitution
+ * decisions treat them as missing.
  */
 export const BUNDLED_FONTS = new Set([
   'Noto Sans CJK SC',
@@ -31,10 +33,8 @@ export const BUNDLED_FONTS = new Set([
   'GenOffice Poppins',
   'GenOffice DM Sans',
   'GenOffice Barlow',
-  'GenOffice Tamil',
   'GenOffice Cordia',
   'GenOffice Sarabun',
-  'GenOffice Bengali',
   'GenOffice Fullwidth TC',
   'GenOffice Songti SC',
   'GenOffice Songti TC',

@@ -1,0 +1,19 @@
+{
+  "family": "Noto Serif CJK GO",
+  "source": {
+    "kind": "hmtx",
+    "date": "2026-12-18",
+    "fonts": ["NotoSerifCJKsc-Regular-subset.woff2 (removed bundle)"],
+    "probe": "content box carried over from the formerly bundled subset's hhea (1151/-286/0 per 1000)"
+  },
+  "note": "CJK-range-only view of Noto Serif CJK SC for unknown Latin-named fonts (see Noto Sans\nCJK GO). Resolves to the installed system CJK serif face.",
+  "faces": [
+    {
+      "src": "local('Noto Serif CJK SC'), local('NotoSerifCJKsc-Regular'), local('Source Han Serif SC'), local('SourceHanSerifSC-Regular'), local('Songti SC Regular'), local('STSongti-SC-Regular'), local('SimSun'), local('STSong'), local('AR PL UMing CN')",
+      "unicodeRange": "U+2E80-303F, U+3041-33FF, U+3400-4DBF, U+4E00-9FFF, U+AC00-D7A3, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-2FA1F",
+      "ascentOverride": 115.1,
+      "descentOverride": 28.6,
+      "lineGapOverride": 0
+    }
+  ]
+}

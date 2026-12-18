@@ -461,9 +461,15 @@ import {
   windowRefs,
   type OpLogEntry,
   type Session,
+  bundledFontDirsFor,
 } from './session-state'
 import { engineChartKind, isHorizontalBarKind } from '../shared/chart-kinds'
-import { listPrivateFontFaces, getPrivateFontData, registerEmbeddedFonts } from './fonts'
+import {
+  listPrivateFontFaces,
+  getPrivateFontData,
+  registerEmbeddedFonts,
+  setBundledFontDirs,
+} from './fonts'
 import { listMetafileFonts } from './metafile-fonts'
 import {
   downloadFontFamily,
@@ -7661,6 +7667,8 @@ export function installSlidesMenu(): void {
 }
 
 export function startSlidesStandalone(): void {
+  // standalone runs skip configureSlidesRuntime: locate Carlito from the default paths
+  setBundledFontDirs(bundledFontDirsFor(runtime.rendererFilePath))
   registerRendererScheme()
   installNavigationGuard(app)
   installContextMenu(app, () => contextMenuLabels(getUiLang()))

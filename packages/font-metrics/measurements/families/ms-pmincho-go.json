@@ -2,15 +2,14 @@
   "family": "MS PMincho GO",
   "standsInFor": "MS PMincho",
   "standInChain": {
-    "tail": "ja-serif",
-    "companions": ["MS PMincho JA GO"]
+    "tail": "ja-serif"
   },
   "source": {
     "kind": "probe",
     "date": "2026-11-20",
     "probe": "advances from Word msmincho.ttc (MS PMincho hmtx) confirmed by a Word PDF: digits 0.5em, proportional serif Latin bucketed per 3% over Liberation Serif, 0.5em symbols from the fixed-pitch face"
   },
-  "note": "MS PMincho renders real in Word for Mac (Office-private msmincho.ttc).\nBox: overrides divided by each face's size-adjust give every face the real hhea of msmincho.ttc (0.8594 / 0.1406, no line gap).",
+  "note": "MS PMincho renders real in Word for Mac (Office-private msmincho.ttc).\nBox: overrides divided by each face's size-adjust give every face the real hhea of msmincho.ttc (0.8594 / 0.1406, no line gap).\n\nEN/ZH build (2026-12-18): the fullwidth symbol face (Noto Sans CJK SC subset) and the kana companion (GenOfficePMinchoKanaJP) are no longer bundled; those characters fall\nthrough to the installed faces later in the chain.",
   "faces": [
     {
       "src": "url('./LiberationSerif-Regular.ttf') format('truetype')",
@@ -202,13 +201,6 @@
       "unicodeRange": "U+0025, U+002B, U+002D, U+002F, U+003C-003F, U+005C, U+00A8, U+00B4, U+00B6",
       "ascentOverride": 103.13,
       "descentOverride": 16.87,
-      "lineGapOverride": 0
-    },
-    {
-      "src": "url('./NotoSansCJKsc-Regular-subset.woff2') format('woff2')",
-      "unicodeRange": "U+00A7, U+00B1, U+00D7, U+00F7",
-      "ascentOverride": 85.94,
-      "descentOverride": 14.06,
       "lineGapOverride": 0
     },
     {
