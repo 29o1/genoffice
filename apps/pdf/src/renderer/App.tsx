@@ -5,7 +5,6 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 // Electron V8 lacks, making embedded font parsing fail and whole pages render as garbled raw char codes
 import { GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { loadSavedAnnots } from './annotation-catalog'
 import {
   AUTO_OCR_PAGE_CAP,
@@ -251,6 +250,7 @@ import type {
   TextInsertInput,
 } from '../shared/ipc'
 import {
+  ASSET_BASE,
   ZOOM_STEPS,
   MIN_SCALE,
   MAX_SCALE,
@@ -418,7 +418,7 @@ import {
   IconOpacity,
 } from './icons'
 
-GlobalWorkerOptions.workerSrc = workerUrl
+GlobalWorkerOptions.workerSrc = `${ASSET_BASE}pdf.worker.min.mjs`
 
 /** How close (display px) a click or the eraser must come to a drawn shape's stroke */
 const ERASE_REACH_PX = 8

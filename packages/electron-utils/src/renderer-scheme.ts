@@ -101,6 +101,18 @@ export function resolveRendererFile(
   // Treat backslashes as separators too: %5c decodes to `\`, which resolves
   // as a directory separator on Windows but not on POSIX.
   const relative = pathname.replace(/\\/g, '/').replace(/^\/+/, '')
+  // Serve shared pdf.js assets under the caller's own origin so Web Workers
+  // and dynamic ESM imports stay same-origin without duplicating pdfjs across modules.
+  const SHARED_PDFJS_PREFIX = 'shared-pdfjs/'
+  const pdfRoot = roots.get('pdf')
+  if (pdfRoot && relative.startsWith(SHARED_PDFJS_PREFIX)) {
+    const sub = relative.slice(SHARED_PDFJS_PREFIX.length)
+    if (!sub) return null
+    const sharedBase = resolve(pdfRoot, 'pdfjs')
+    const sharedFile = resolve(sharedBase, sub)
+    if (sharedFile === sharedBase) return null
+    return sharedFile.startsWith(sharedBase + sep) ? sharedFile : null
+  }
   // Normalize the root first so trailing slashes or mixed separators cannot
   // break the containment check below.
   const base = resolve(root)

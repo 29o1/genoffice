@@ -80,4 +80,26 @@ describe('resolveRendererFile', () => {
   it('rejects overlong and NUL paths', () => {
     expect(resolveRendererFile(roots, `genoffice-app://sheets/${'a'.repeat(5000)}.js`)).toBeNull()
   })
+
+  it('routes /shared-pdfjs/* from any registered host to the pdf module pdfjs directory', () => {
+    const pdfRoot = resolve('/out/pdf/renderer')
+    const mdRoot = resolve('/out/markdown/renderer')
+    const multi = new Map([
+      ['pdf', pdfRoot],
+      ['markdown', mdRoot],
+    ])
+    expect(
+      resolveRendererFile(multi, 'genoffice-app://markdown/shared-pdfjs/pdf.worker.min.mjs'),
+    ).toBe(join(pdfRoot, 'pdfjs', 'pdf.worker.min.mjs'))
+    expect(resolveRendererFile(multi, 'genoffice-app://markdown/shared-pdfjs/pdf.min.mjs')).toBe(
+      join(pdfRoot, 'pdfjs', 'pdf.min.mjs'),
+    )
+    expect(resolveRendererFile(multi, 'genoffice-app://markdown/shared-pdfjs/')).toBeNull()
+    expect(
+      resolveRendererFile(multi, 'genoffice-app://markdown/shared-pdfjs/%2e%2e%2fetc%2fpasswd'),
+    ).toBeNull()
+    expect(
+      resolveRendererFile(multi, 'genoffice-app://unknown/shared-pdfjs/pdf.min.mjs'),
+    ).toBeNull()
+  })
 })

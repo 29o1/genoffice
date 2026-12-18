@@ -11,8 +11,13 @@ export async function exportImages(
   let task: import('pdfjs-dist').PDFDocumentLoadingTask | undefined
   let canvas: HTMLCanvasElement | undefined
   try {
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    const { default: workerUrl } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
+    // Load the canonical pdf.js runtime shared via /shared-pdfjs/* (same-origin
+    // in both genoffice-app:// packaged builds and the Vite dev server).
+    const pdfjsUrl = new URL('/shared-pdfjs/pdf.min.mjs', document.baseURI).href
+    const workerUrl = new URL('/shared-pdfjs/pdf.worker.min.mjs', document.baseURI).href
+    const pdfjs = (await import(
+      /* @vite-ignore */ pdfjsUrl
+    )) as typeof import('pdfjs-dist/legacy/build/pdf.mjs')
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
     task = pdfjs.getDocument({
       data: Uint8Array.from(atob(target.pdfBase64), (char) => char.charCodeAt(0)),

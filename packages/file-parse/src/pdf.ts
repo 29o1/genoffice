@@ -1,19 +1,49 @@
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-// pdfjs needs the standard_fonts data directory for non-embedded standard fonts
-// (Helvetica etc.); under Node a filesystem path works (same usage as the official
-// Node example). The packaged build may fail require.resolve (only out/** is bundled),
-// so return undefined and omit it — degrading to "non-embedded standard fonts may be
-// slightly incomplete" (most embedded-font PDFs unaffected) instead of crashing parsing.
-function standardFontDataUrl(): string | undefined {
-  try {
-    const require = createRequire(import.meta.url)
-    const pdfPath = require.resolve('pdfjs-dist/legacy/build/pdf.mjs')
-    return `${join(dirname(pdfPath), '..', '..', 'standard_fonts')}/`
-  } catch {
-    return undefined
+type PdfjsModule = typeof import('pdfjs-dist/legacy/build/pdf.mjs')
+
+interface PdfjsRuntimePaths {
+  pdfModulePath: string
+  workerModulePath: string
+  standardFontDataUrl?: string
+}
+
+// Locate the single canonical pdf.js runtime: in packaged Electron builds it
+// lives in Resources/modules/pdf/renderer/pdfjs/ alongside standard_fonts; in
+// dev/test/CLI environments fall back to node_modules/pdfjs-dist.
+function resolvePdfjsRuntimePaths(): PdfjsRuntimePaths {
+  const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+  if (resourcesPath) {
+    const packagedDir = join(resourcesPath, 'modules', 'pdf', 'renderer', 'pdfjs')
+    const pdfModulePath = join(packagedDir, 'pdf.min.mjs')
+    const workerModulePath = join(packagedDir, 'pdf.worker.min.mjs')
+    if (existsSync(pdfModulePath) && existsSync(workerModulePath)) {
+      const fontsDir = join(packagedDir, 'standard_fonts')
+      return {
+        pdfModulePath,
+        workerModulePath,
+        standardFontDataUrl: existsSync(fontsDir) ? `${fontsDir}/` : undefined,
+      }
+    }
   }
+  const require = createRequire(import.meta.url)
+  const pdfModulePath = require.resolve('pdfjs-dist/legacy/build/pdf.min.mjs')
+  const workerModulePath = require.resolve('pdfjs-dist/legacy/build/pdf.worker.min.mjs')
+  const fontsDir = join(dirname(pdfModulePath), '..', '..', 'standard_fonts')
+  return {
+    pdfModulePath,
+    workerModulePath,
+    standardFontDataUrl: existsSync(fontsDir) ? `${fontsDir}/` : undefined,
+  }
+}
+
+// Dynamic ESM import with a runtime file:// URL so app.asar never bundles
+// duplicate copies of pdf.worker.mjs (2.34 MB) or pdf.mjs (1.01 MB).
+function runtimeImport(filePath: string): Promise<unknown> {
+  return import(/* @vite-ignore */ pathToFileURL(filePath).href)
 }
 
 /**
@@ -142,14 +172,13 @@ export interface PdfToTextOptions {
 /** extract text from a pdf with pdfjs-dist (pure JS, no native deps), one section per page */
 export async function pdfToText(bytes: Uint8Array, opts: PdfToTextOptions = {}): Promise<string> {
   installDomMatrixPolyfill()
+  const paths = resolvePdfjsRuntimePaths()
   // Explicitly import the worker module (its top level registers globalThis.pdfjsWorker,
   // which the fake worker prefers) — otherwise pdfjs looks up pdf.worker.mjs by path at
-  // runtime, the file isn't next to the bundled chunk, and it fails with "Setting up fake
-  // worker failed". A literal specifier lets the bundler include it in the output.
-  // @ts-expect-error the worker build artifact has no type declarations; imported only for its top-level side effect (registering globalThis.pdfjsWorker)
-  await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
-  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  const fontUrl = standardFontDataUrl()
+  // runtime and fails with "Setting up fake worker failed".
+  await runtimeImport(paths.workerModulePath)
+  const { getDocument } = (await runtimeImport(paths.pdfModulePath)) as PdfjsModule
+  const fontUrl = paths.standardFontDataUrl
   // pdfjs-dist 6.x removed PDFDocumentProxy.destroy(); cleanup goes through the loading task
   const loadingTask = getDocument({
     // pdfjs transfers the given buffer, so pass a copy

@@ -10,25 +10,39 @@ import {
 } from '../src/renderer/univer-locales'
 
 describe('univerLocaleFor', () => {
-  it('maps every app language Univer has packs for', () => {
+  it('maps bundled Chinese languages to Univer locales', () => {
     expect(univerLocaleFor('zh')).toBe(LocaleType.ZH_CN)
     expect(univerLocaleFor('zh-TW')).toBe(LocaleType.ZH_TW)
-    expect(univerLocaleFor('ja')).toBe(LocaleType.JA_JP)
-    expect(univerLocaleFor('ko')).toBe(LocaleType.KO_KR)
-    expect(univerLocaleFor('ar')).toBe(LocaleType.AR_SA)
   })
 
-  it('falls back to English where Univer ships no pack', () => {
-    for (const lang of ['en', 'th', 'nl', 'ms', 'he', 'hi', 'tr', 'hu']) {
+  it('falls back to English for English and unbundled locales', () => {
+    for (const lang of [
+      'en',
+      'ja',
+      'ko',
+      'ar',
+      'de',
+      'fr',
+      'th',
+      'nl',
+      'ms',
+      'he',
+      'hi',
+      'tr',
+      'hu',
+    ]) {
       expect(univerLocaleFor(lang)).toBeNull()
     }
   })
 
-  it('zh packs resolve and localize the DV rule name', async () => {
-    const pack = (await import('@univerjs/preset-sheets-data-validation/locales/zh-CN')) as {
-      default: Record<string, { list?: { name?: string } }>
-    }
-    expect(pack.default['sheets-data-validation']?.list?.name).toBe('值必须是列表中的值')
+  it('zh and zh-TW packs resolve and localize the DV rule name', async () => {
+    const zh = await loadUniverLocale('zh')
+    expect(zh).not.toBeNull()
+    const dv = zh?.['sheets-data-validation'] as { list?: { name?: string } } | undefined
+    expect(dv?.list?.name).toBe('值必须是列表中的值')
+    expect(await loadUniverLocale('zh-TW')).not.toBeNull()
+    expect(await loadUniverLocale('ja')).toBeNull()
+    expect(await loadUniverLocale('ko')).toBeNull()
   })
 })
 
@@ -105,59 +119,27 @@ describe('insertRowsBelowLocale', () => {
   })
 })
 
-type Flat = Record<string, string>
-
-function flatten(node: unknown, prefix = '', out: Flat = {}): Flat {
-  if (typeof node === 'string') out[prefix] = node
-  else if (node && typeof node === 'object')
-    for (const [key, value] of Object.entries(node)) flatten(value, `${prefix}/${key}`, out)
-  return out
-}
-
-describe('Korean override layer (genoffice#3221)', () => {
-  const load = async () => ({
-    raw: flatten(await loadUniverLocale('ko', false)),
-    ko: flatten(await loadUniverLocale('ko')),
-  })
-
-  it('leaves no zh text and no English function help in the ko pack', async () => {
-    const { raw, ko } = await load()
-    expect(Object.values(raw).some((text) => /\p{Script=Han}/u.test(text))).toBe(true)
-    const leaked = Object.entries(ko).filter(([, text]) => /\p{Script=Han}/u.test(text))
-    expect(leaked).toEqual([])
-    const help = /\/functionList\/.*\/(description|abstract|detail|title)$/
-    const english = Object.entries(ko).filter(
-      ([key, text]) => help.test(key) && !/\p{Script=Hangul}/u.test(text),
-    )
-    expect(english).toEqual([])
-  })
-
-  it('translates the status bar, table menu and protection entries', async () => {
-    const { ko } = await load()
-    for (const key of [
-      '/sheets-ui/statusbar/sum',
-      '/sheets-ui/statusbar/average',
-      '/sheets-ui/statusbar/min',
-      '/sheets-ui/statusbar/max',
-      '/sheets-ui/statusbar/count',
-      '/sheets-ui/statusbar/countA',
-      '/sheets-ui/rightClick/editProtectRange',
-      '/sheets-ui/info/noName',
-      '/sheets-ui/info/wait',
-      '/sheets-table-ui/renamePlaceholder',
-      '/sheets-table-ui/columnMenu/insert-left',
-      '/sheets-table-ui/columnMenu/insert-right',
-      '/sheets-table-ui/columnMenu/delete',
-    ]) {
-      expect(ko[key], key).toMatch(/\p{Script=Hangul}/u)
+describe('overrideLocale', () => {
+  it('replaces untranslated function link titles without mutating the base pack', () => {
+    const pack = {
+      ns: { a: 'A' },
+      'sheets-formula': {
+        functionList: {
+          SUM: { links: [{ title: 'Instruction', url: 'https://example.com' }] },
+        },
+      },
     }
-  })
-
-  it('only overrides keys the pack has, and keeps argument names', async () => {
-    const { raw, ko } = await load()
-    expect(Object.keys(ko).sort()).toEqual(Object.keys(raw).sort())
-    const names = Object.keys(raw).filter((key) => key.endsWith('/name'))
-    for (const key of names) expect(ko[key]).toBe(raw[key])
+    const merged = overrideLocale(pack, {
+      default: { ns: { a: 'B' } },
+      functionLinkTitle: 'Help',
+    })
+    expect(pack.ns.a).toBe('A')
+    expect((merged.ns as { a: string }).a).toBe('B')
+    const sum = (
+      merged['sheets-formula'] as { functionList: { SUM: { links: { title: string }[] } } }
+    ).functionList.SUM
+    expect(sum.links[0]?.title).toBe('Help')
+    expect(pack['sheets-formula'].functionList.SUM.links[0]?.title).toBe('Instruction')
   })
 
   it('does not mutate the pack it is laid over', () => {

@@ -1,5 +1,30 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import type { Plugin } from 'vite'
+
+const ENGINE_RENDER_ENTRY_RE = /@univerjs[\\/]engine-render[\\/]lib[\\/]es[\\/]index\.js$/
+const PATTERN_LOADERS_BLOCK_RE = /const PATTERN_LOADERS = \{[\s\S]*?\};/
+const PATTERN_LOADER_ENTRY_RE = /\["([a-z0-9-]+)"\]:\s*\(\)\s*=>\s*import\("\.\/[^"]+"\)/g
+const KEPT_HYPHEN_LOCALES = new Set(['en-us', 'en-gb', 'zh-latn-pinyin'])
+
+/**
+ * Strip non-EN/ZH TeX hyphenation pattern chunks from @univerjs/engine-render.
+ * Hyphen.loadPattern gracefully no-ops when a loader resolves to an empty object.
+ */
+function trimUniverHyphenationPlugin(): Plugin {
+  return {
+    name: 'trim-univer-hyphenation',
+    transform(code, id) {
+      if (!ENGINE_RENDER_ENTRY_RE.test(id)) return null
+      const next = code.replace(PATTERN_LOADERS_BLOCK_RE, (block) =>
+        block.replace(PATTERN_LOADER_ENTRY_RE, (match, lang: string) =>
+          KEPT_HYPHEN_LOCALES.has(lang) ? match : `["${lang}"]: () => Promise.resolve({})`,
+        ),
+      )
+      return next === code ? null : { code: next, map: null }
+    },
+  }
+}
 
 export default defineConfig({
   main: {
@@ -26,6 +51,6 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin({ exclude: ['@genoffice/electron-utils', '@genoffice/ui'] })],
   },
   renderer: {
-    plugins: [react()],
+    plugins: [react(), trimUniverHyphenationPlugin()],
   },
 })

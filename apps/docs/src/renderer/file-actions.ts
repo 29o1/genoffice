@@ -1463,8 +1463,11 @@ async function printedFirstPageJpeg(ctx: FileActionContext): Promise<ArrayBuffer
       scale,
     )
     if (!pdf.ok || !pdf.base64) return null
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    const { default: workerUrl } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
+    const pdfjsUrl = new URL('/shared-pdfjs/pdf.min.mjs', document.baseURI).href
+    const workerUrl = new URL('/shared-pdfjs/pdf.worker.min.mjs', document.baseURI).href
+    const pdfjs = (await import(
+      /* @vite-ignore */ pdfjsUrl
+    )) as typeof import('pdfjs-dist/legacy/build/pdf.mjs')
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
     const task = pdfjs.getDocument({
       data: Uint8Array.from(atob(pdf.base64), (c) => c.charCodeAt(0)),
@@ -2385,8 +2388,11 @@ export async function exportImages(ctx: FileActionContext): Promise<boolean> {
   if (!pdf.ok || !pdf.base64) return fail(pdf.error ?? '')
   const baseName = doc.fileName.replace(/\.docx$/i, '')
   try {
-    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-    const { default: workerUrl } = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')
+    const pdfjsUrl = new URL('/shared-pdfjs/pdf.min.mjs', document.baseURI).href
+    const workerUrl = new URL('/shared-pdfjs/pdf.worker.min.mjs', document.baseURI).href
+    const pdfjs = (await import(
+      /* @vite-ignore */ pdfjsUrl
+    )) as typeof import('pdfjs-dist/legacy/build/pdf.mjs')
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
     const bytes = Uint8Array.from(atob(pdf.base64), (c) => c.charCodeAt(0))
     const task = pdfjs.getDocument({ data: bytes, useWasm: false })

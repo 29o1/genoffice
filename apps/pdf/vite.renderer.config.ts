@@ -19,6 +19,9 @@ export default defineConfig({
         { src: pdfjsDir('cmaps'), dest: 'pdfjs' },
         { src: pdfjsDir('standard_fonts'), dest: 'pdfjs' },
         { src: pdfjsDir('wasm'), dest: 'pdfjs' },
+        // Single canonical pdf.js runtime shared across pdf, docs, markdown, and main file-parse.
+        { src: pdfjsDir('legacy/build/pdf.min.mjs'), dest: 'pdfjs' },
+        { src: pdfjsDir('legacy/build/pdf.worker.min.mjs'), dest: 'pdfjs' },
       ],
     }),
   ],
